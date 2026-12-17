@@ -1,0 +1,38 @@
+# Local development services. Production has its own compose file. The api and web services are added with their code.
+name: crm
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: crm_dev
+      POSTGRES_USER: crm
+      # Local development only. The port is bound to localhost.
+      POSTGRES_PASSWORD: crm_dev
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Creates or updates the tables: docker compose run --rm migrate
+  migrate:
+    image: flyway/flyway:12.11.0
+    profiles: [tools]
+    command: migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/crm_dev
+      FLYWAY_USER: crm
+      FLYWAY_PASSWORD: crm_dev
+    volumes:
+      - ./apps/api/crm-infrastructure/src/main/resources/db/migration:/flyway/sql:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

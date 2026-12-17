@@ -1,0 +1,25 @@
+# Node / frontend
+node_modules/
+dist/
+coverage/
+*.log
+
+# Java / Maven
+target/
+*.class
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+application-local.yml
+
+# Personal local files (not committed)
+*.local.md
+CLAUDE.local.md
+.claude/settings.local.json
+
+# IDE / OS
+.idea/
+.DS_Store
+Thumbs.db

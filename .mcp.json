@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "crm-db": {
+      "command": "npx",
+      "args": ["-y", "@bytebase/dbhub", "--dsn", "${CRM_DB_READONLY_URL}"]
+    }
+  }
+}

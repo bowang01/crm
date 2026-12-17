@@ -1,0 +1,24 @@
+name: CI
+
+# Branch protection on main and develop requires the jobs "api" and "web" by name.
+# There is no code yet, so they check nothing. Replace each one with the real checks together with the first code.
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: api
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "No backend code yet"
+
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "No frontend code yet"
