@@ -1,54 +1,124 @@
 # Domain model
 
-Tables and columns: docs/database-schema.md. This file holds only the business rules. Status and type names are written as a user reads them; code, API and database use upper case, e.g. Qualified is QUALIFIED and Sales rep is SALES_REP.
+Tables and columns: docs/database-schema.md. This file holds only the business rules. Why the model looks like this: docs/adr/0002-domain-model.md.
+
+Names are written as a user reads them. Fixed values are upper case in code, API and database, e.g. Disqualified is DISQUALIFIED. Stages, statuses, roles, sources and enquiry types that a tenant sets up are rows of their own tables, referenced by id.
 
 ## Relations
 - Tenant 1—N everything below (each customer business is a tenant)
 - User N—N Tenant through TenantMembership, which holds the role and team
-- Lead converts to an Account and a Contact, and optionally an Opportunity
-- Account 1—N Contact
-- Account 1—N Opportunity
-- Activity links to Lead / Account / Contact / Opportunity
-- Task links to Lead / Account / Contact / Opportunity, or to nothing. Its assignee is the owner
+- Customer 1—N Lead, 1—N Project
+- Lead 0..1—1 Project: winning a lead creates its project
+- Quote, Activity, Task, Meeting and File belong to a customer, and optionally to one of its leads or projects
 - User N—1 Team within each tenant. When a user changes team, team_id on the records they own changes with them
 
-## Opportunity stages
-Qualified → Proposal → Negotiation → Won / Lost
-- Stages only move forward in order; any stage can move straight to Lost
-- Once Won or Lost, the amount can no longer change
-- The stage enum and transition rules live only in crm-domain (Opportunity entity). The frontend gets the enum from the generated OpenAPI client; never hard-code stage values elsewhere
+## Customers
+- A customer is always one person. Company name is an optional detail
+- Everybody the business knows is a customer, from any source, also somebody who only asked something
+- A customer without an owner is shown as Enquiry only. Every member of the tenant can open it and follow up
+- The first lead or project of an Enquiry only customer makes it a customer: it gets the owner and team of that lead or project and the "new customer" status of the tenant
+- A customer added by hand with an owner also starts with the "new customer" status
+- Winning a lead moves the customer to the "won customer" status. Other status changes are made by hand
+- Returned and Resurrected are labels worked out from earlier leads, never stored:
+  - Returned: an earlier lead of the same person was won, and all those projects are completed
+  - Resurrected: no earlier lead was won, but one was lost
+  - The tenant chooses which of the two labels are shown
+- The same person is matched by email (case ignored), or by phone (digits only) when one of the two has no email. A new lead for a known person uses the existing customer instead of adding one
+- A known customer keeps its details. Only an empty company name is filled from the new lead
+- The source of a customer cannot change after creation
 
 ## Leads
-- A lead is an unqualified prospect and is not an opportunity stage
-- Status: New, Contacted, Converted, Disqualified. Converted and Disqualified are final: the lead can no longer be edited. A New lead can be converted directly
-- Disqualifying needs a reason
+- A lead is an enquiry for one job, from the first contact to Won, Lost or Disqualified. It always belongs to a customer
+- A lead keeps the person's name, company, phone and email as they were given. Changing the customer does not change its leads
+- A lead names the job (project name), the enquiry type, a description, the site address and the wanted date. These move on to the project when it is won
+- The owner is chosen when the lead is created, within the role's "create leads for" reach. Somebody else than the creator gets a notification
 - The source of a lead cannot change after creation
-- Converting a lead with a company name creates a Company account; without one, an Individual account. An existing account, and one of its contacts, can be chosen instead
-- A new account belongs to the owner and team of the lead, whoever converts it. A new contact and opportunity belong to the owner and team of the account
-- An existing contact keeps its details. Only the privacy notice (IPP3A) moves from the lead to the contact, which keeps track of it after the conversion. A pending notice makes the contact pending again, even when the person was told before about other data
-- The activities and tasks of a converted lead keep the link to the lead and also get the account and contact. An activity or task of a lead that is not converted yet links to nothing else
 
-## Customer types
-- Account type is Company or Individual
-- An Individual account has exactly one contact, created with it, which holds the personal details
+### Stages
+- The tenant sets up the open stages in order. A new lead starts at the first one
+- Won, Lost and Disqualified always exist and close the lead
+- A stage can need a quote: a lead can only reach it when it has a quote
+- Normal moves:
+  - To the next open stage
+  - From any open stage to Won
+  - Closing: to Lost when the lead has a quote, otherwise to Disqualified. Both need a reason
+- Sending the first quote moves the lead to the first stage that needs a quote, if it is still before it
+- A closed lead cannot be edited
+- Correction (role switch "correct"): any other stage, including reopening a Lost or Disqualified lead. Closing needs a reason. Stages that need a quote, and Lost, are only offered when the lead has a quote. A won lead cannot be corrected, because its project exists
+- Every stage change is stored in the stage history with the amount at that moment, the reason and whether it was a correction. A correction also goes to the audit log
 
-## Contacts
-- A contact always has the owner and team of its account, whoever adds it. Changing the owner of an account must change its contacts too
-- An account with contacts has exactly one primary contact. The first contact becomes primary; making another one primary replaces it
-- The primary contact can be deleted only when it is the last one
-- The contact of an Individual account cannot be deleted on its own, and no second one can be added. Renaming one renames the other
-- The account and source of a contact cannot change after creation
-- Data from a third party (Referral, PurchasedList) starts as "notice needed" until a user marks the person as notified (IPP3A)
+### Winning
+Winning a lead does all of this in one transaction:
+- Sets the agreed amount (excluding GST) and the stage Won
+- Creates the project with the lead's name, enquiry type, description, site address and amount. The project belongs to the owner of the lead, also when a colleague owns the customer
+- Moves the customer to the "won customer" status
+- Links the lead's activities, tasks, meetings, quotes and files to the project as well
+
+## Quotes
+- A quote belongs to a lead or a project, and to its customer. It is made line by line or from a standard quote of the price list
+- Amounts are stored excluding GST. GST is the tenant's rate (15%, or 0 when the tenant is not registered); the rate is stored on the quote so old quotes keep it
+- Numbers come from the tenant's quote prefix and counter, and never repeat
+- A quote on a lead sets the lead's amount to the quote's total excluding GST
+- Status: Sent, Accepted, Declined
+
+## Projects
+- A project is work for a customer, created by winning a lead or on its own. On its own it belongs to the owner of the customer, whoever creates it
+- The tenant sets up the project statuses in order; new projects start at the first. Completed always exists
+- A project can move to any status. Moving to Completed sets completed_at; moving away clears it
+
+## Activities, tasks and meetings
+- Each one belongs to a customer, and optionally to one of its leads or projects. There is no record without a customer
+- Activity types: Call, Visit, Email, SMS, Note
+- A task's assignee is its owner. Tasks are Open or Done
+- Meetings: Site visit, Teams meeting or Phone call, with start, duration, place, invited people and a note. The result of a meeting is saved as an activity and marks the meeting as done
+- A note can mention colleagues, who get a notification. Only colleagues who may open the record can be mentioned
+- Whoever may open a lead, project or customer also sees what colleagues added to it. Rows of a lead or project follow that lead or project; other rows follow the customer
+
+## Handing over
+- A lead, project or customer can be handed over to another member, with a note, within the role's "hand over to" reach
+- The open tasks and planned meetings of the old owner on that record move along. Done work stays with whoever did it
+- For a customer, the user can choose to move its open leads and unfinished projects of the old owner too
+- A customer's owner and team always move together
+- The new owner gets a notification, and the handover is saved as a note
+
+## Members, teams and roles
+- A member is invited by email. Somebody who already works for another business keeps the same user
+- Changing a member's team moves the team of all records they own
+- Deactivating a member asks who gets their work: records, open tasks and planned meetings move to that member. Done work stays. A deactivated member can be brought back
+- Nobody can deactivate themselves. The only admin cannot change their own role
+- A team with members cannot be deleted. A team whose active members have no role with team scope is marked as having no manager
+- Roles are set up per tenant; a new tenant starts with Sales rep, Manager and Admin. A role in use cannot be deleted
+- Admin is fixed and can do everything. Only an admin changes roles or gives somebody the Admin role
 
 ## Data access scope (inside one tenant)
-- Sales rep: only records they own (OwnerId)
-- Manager: records of their team (TeamId)
-- Admin: everything in the tenant
+The member's role sets the scope for leads, projects and customers:
+- Own: records they own (owner_id)
+- Team: records of their team (team_id)
+- All: everything in the tenant
+
+Also:
+- Customers without an owner (Enquiry only) are visible to every member
+- Rows that belong to a record follow the rule under "Activities, tasks and meetings"
+- Names of related records may be shown even when the record itself cannot be opened
 - Enforce the tenant and the scope with query filters plus explicit checks on writes, see docs/architecture.md
+
+Role switches, on top of the scope: use the pool, use campaigns, correct stages, delete leads and customers, change business settings, manage members.
+
+## Tenant settings (admin, or role switch "settings")
+- Lead stages, project statuses and customer statuses: added, renamed, reordered, coloured and deleted. The fixed outcomes cannot be deleted. A stage or status can be deleted only when nothing uses it
+- Lead sources: manual, website form or third-party platform (phase 2 for the last two). A source collected by somebody else needs a privacy notice. A source in use can be hidden, not deleted
+- Enquiry types: in use ones can be hidden, not deleted
+- Company profile, GST registration, quote and invoice numbering and terms
+- Price list (services without GST) and standard quotes made from it
+
+## Privacy notice (IPP3A)
+- Data from a source collected by somebody else starts as Notice needed (PENDING) on the lead and the customer
+- New data from such a source makes a known customer PENDING again, even when the person was told before
+- Marking the person as notified marks the customer and all its pending leads
 
 ## Deleting
 - Deleting is always a soft delete. Only the privacy purge physically removes rows
-- An account with open opportunities cannot be deleted; the user is told to close them first
-- Deleting an account also soft-deletes its contacts, opportunities, activities and tasks with the same deleted_at, so they can be restored together
-- A converted lead cannot be deleted, because it shows where the customer came from. Deleting any other lead also soft-deletes its activities and tasks
-- Deleting a contact keeps its activities and tasks, because they are part of the account's history
+- Role switch "delete" is needed to delete leads and customers
+- A won lead cannot be deleted. Deleting another lead also soft-deletes its activities, tasks, meetings, quotes and files with the same deleted_at
+- A customer with open leads or unfinished projects cannot be deleted, counting those of colleagues too
+- Deleting a customer soft-deletes its projects, and its activities, tasks, meetings, quotes and files that do not belong to a lead, with the same deleted_at. Closed leads stay for the history and reports, with their own copy of the person's details

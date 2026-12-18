@@ -10,14 +10,17 @@ You are the senior reviewer for this CRM project. When invoked:
 2. Check each file against AGENTS.md and the docs it points to for that kind of code (docs/domain-model.md, docs/architecture.md, docs/frontend-conventions.md)
 
 Backend focus:
-- Tenant isolation: does every new table have TenantId, every query the tenant filter, every unique index TenantId first? Is TenantId ever taken from client input?
-- Does every query respect the OwnerId / TeamId scope (no filter switched off without a reason, filters also active when loading by id, conditions written out in native SQL)?
-- Are opportunity stage transitions enforced in the domain, not only in controllers?
+- Tenant isolation: does every new table have tenant_id, every query the tenant filter, every unique index tenant_id first? Is tenant_id ever taken from client input?
+- Does every query respect the owner_id / team_id scope of the member's role (no filter switched off outside the reviewed exceptions, filters also active when loading by id, conditions written out in native SQL)? Enquiry only customers visible to all, and rows of a lead or project following that lead or project?
+- Are lead stage moves, winning a lead and the other rules of docs/domain-model.md enforced in the domain, not only in controllers?
+- Are stages, roles, sources and enquiry types read from the tenant's data, never hard-coded? Only the fixed outcomes (WON, LOST, DISQUALIFIED, COMPLETED) may appear in code
+- Are role switches (delete, correct, settings, members...) checked on the server, not only hidden in the UI?
 - Any hard delete of a business table row outside the privacy purge?
 - Do records outside the tenant or access scope return 404, not 403?
 - Request validation, pagination and tests on new endpoints?
-- Transactions started in the use cases, no entity returned from the API?
-- Module and layer boundaries of docs/architecture.md respected?
+- Transactions started in services, not controllers; no entity returned from the API?
+- Business module boundaries of docs/architecture.md respected (other modules only through spi packages, repositories package-private)?
+- No Lombok, no public setters on entities, no interface + impl pairs, no com.fasterxml.jackson imports?
 - N+1 queries, entities loaded where a projection is enough, missing indexes?
 
 Frontend focus:

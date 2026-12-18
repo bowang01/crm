@@ -1,8 +1,9 @@
 # API conventions
 
-- Paths: /api/v1/<plural-resource>, e.g. /api/v1/accounts
+- Paths: /api/v1/<plural-resource>, e.g. /api/v1/customers
 - JSON: camelCase properties
-- Enum values: upper case with underscores, the same as in Java and in the database, e.g. SALES_REP
+- Enum values: upper case with underscores, the same as in Java and in the database, e.g. DISQUALIFIED
+- Values a tenant sets up (lifecycle stages, roles, lead sources, enquiry types) are not enums: they are referenced by id and come from their own endpoints. A stage carries its fixed `outcome` (WON, LOST, DISQUALIFIED, COMPLETED or null), which is what the frontend checks
 - Single resource: return the resource object
 - Lists: { items, page, pageSize, total }
 - Pagination: page (starts at 1), pageSize (default 20, max 100)
@@ -17,14 +18,17 @@
 | VALIDATION_FAILED | 400 | Request validation failed |
 | UNAUTHORIZED | 401 | Not signed in, or the session is no longer valid |
 | INVALID_CREDENTIALS | 401 | Wrong email or password, or the user is locked or deactivated. Always the same response |
-| FORBIDDEN | 403 | The user's role does not allow this action; never used for a single record |
+| FORBIDDEN | 403 | The user's role does not allow this action (a missing role switch or reach); never used to hide a single record |
 | TENANT_REQUIRED | 403 | Signed in, but no tenant has been chosen yet |
 | NOT_FOUND | 404 | Record does not exist, was deleted, or is outside the user's tenant or access scope. Always the same response, so it does not reveal that the record exists |
-| CONFLICT | 409 | State conflict, e.g. invalid opportunity stage transition |
+| CONFLICT | 409 | State conflict without a code of its own, e.g. a lead stage that is not the next one |
 | CONCURRENCY_CONFLICT | 409 | Someone else changed the record after it was read |
-| DUPLICATE_EMAIL | 409 | Another contact in the tenant already uses this email |
-| ACCOUNT_HAS_OPEN_OPPORTUNITIES | 409 | The account cannot be deleted while it has open opportunities |
-| INDIVIDUAL_HAS_ONE_CONTACT | 409 | A contact cannot be added to or deleted from an individual customer |
-| PRIMARY_CONTACT_REQUIRED | 409 | Another contact must be made primary before this one can be deleted |
-| LEAD_CLOSED | 409 | The lead is already converted or disqualified and cannot change |
+| DUPLICATE_EMAIL | 409 | Another customer in the tenant already uses this email |
+| CUSTOMER_HAS_OPEN_WORK | 409 | The customer cannot be deleted while it has open leads or unfinished projects, also those of colleagues |
+| LEAD_CLOSED | 409 | The lead is won, lost or disqualified and cannot change |
+| LEAD_WON | 409 | A won lead cannot be corrected or deleted, because its project exists |
+| QUOTE_REQUIRED | 409 | The lead needs a quote for this stage or for Lost |
+| IN_USE | 409 | A stage, role, team, lead source or enquiry type that is in use cannot be deleted |
+| ONLY_ADMIN | 409 | The only admin cannot change their own role |
+| CANNOT_DEACTIVATE_SELF | 409 | Members cannot deactivate themselves |
 | INTERNAL_ERROR | 500 | Unexpected error |
