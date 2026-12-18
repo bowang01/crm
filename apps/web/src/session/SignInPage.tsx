@@ -1,0 +1,89 @@
+import {
+  Alert,
+  Button,
+  Center,
+  Paper,
+  PasswordInput,
+  Stack,
+  TextInput,
+  Title,
+} from "@mantine/core";
+import { isEmail, isNotEmpty, useForm } from "@mantine/form";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Navigate, useNavigate } from "react-router";
+import { useLogin } from "../api/generated/endpoints/auth-controller/auth-controller";
+import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
+import { apiErrorKey } from "../api/http";
+import { startNewSession } from "./sessionCache";
+
+export function SignInPage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // Also fetches the CSRF cookie the sign-in request needs
+  const session = useGetSession();
+  const login = useLogin({
+    mutation: {
+      onSuccess: (signedIn) => {
+        startNewSession(queryClient, signedIn);
+        void navigate(signedIn.currentTenant === undefined ? "/choose-business" : "/", {
+          replace: true,
+        });
+      },
+    },
+  });
+  const form = useForm({
+    mode: "uncontrolled",
+    initialValues: { email: "", password: "" },
+    validate: {
+      email: isEmail(t("signIn.emailInvalid")),
+      password: isNotEmpty(t("signIn.passwordRequired")),
+    },
+  });
+
+  if (session.isSuccess) {
+    return <Navigate to="/" replace />;
+  }
+
+  return (
+    <Center mih="100vh" p="md" bg="gray.0">
+      <Paper withBorder shadow="sm" p="xl" w="100%" maw={400}>
+        <form
+          noValidate
+          onSubmit={form.onSubmit((values) => {
+            login.mutate({ data: values });
+          })}
+        >
+          <Stack>
+            <Title order={2}>{t("signIn.title")}</Title>
+            {login.isError && (
+              <Alert color="red" role="alert">
+                {t(apiErrorKey(login.error))}
+              </Alert>
+            )}
+            <TextInput
+              label={t("signIn.email")}
+              type="email"
+              autoComplete="username"
+              withAsterisk
+              key={form.key("email")}
+              {...form.getInputProps("email")}
+            />
+            <PasswordInput
+              label={t("signIn.password")}
+              autoComplete="current-password"
+              withAsterisk
+              key={form.key("password")}
+              {...form.getInputProps("password")}
+            />
+            {/* The first session request also brings the CSRF cookie the sign-in needs */}
+            <Button type="submit" loading={login.isPending} disabled={session.isPending}>
+              {t("signIn.submit")}
+            </Button>
+          </Stack>
+        </form>
+      </Paper>
+    </Center>
+  );
+}

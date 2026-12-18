@@ -18,6 +18,17 @@ spring:
       hibernate.jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
+  jackson:
+    # An empty Optional or null field is left out, as the OpenAPI spec (not required) says
+    default-property-inclusion: non_absent
+  # Sessions are stored in PostgreSQL; Flyway creates the tables (V2) in the schema "session"
+  session:
+    # Ends after 8 hours without a request; SessionMemberFilter also ends it 8 hours after sign-in.
+    # The cookie itself (crm_session) is set up in SessionCookieConfiguration
+    timeout: 8h
+    jdbc:
+      table-name: session.spring_session
+      initialize-schema: never
 
 server:
   port: 8080
@@ -51,6 +62,13 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+# Invented businesses for local development (DevDataSeeder). Nothing is created without a password.
+crm:
+  dev-seed:
+    password: ${CRM_DEV_SEED_PASSWORD:}
+  session:
+    # Local development runs on plain HTTP
+    secure-cookie: false
 
 ---
 # Production: JSON logs to stdout, collected by docker

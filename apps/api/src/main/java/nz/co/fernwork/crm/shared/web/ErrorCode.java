@@ -1,0 +1,34 @@
+package nz.co.fernwork.crm.shared.web;
+
+import org.springframework.http.HttpStatus;
+
+/** The error codes of docs/api-conventions.md, sent in the `code` field of Problem Details. */
+public enum ErrorCode {
+    VALIDATION_FAILED(HttpStatus.BAD_REQUEST),
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED),
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED),
+    FORBIDDEN(HttpStatus.FORBIDDEN),
+    TENANT_REQUIRED(HttpStatus.FORBIDDEN),
+    NOT_FOUND(HttpStatus.NOT_FOUND),
+    CONFLICT(HttpStatus.CONFLICT),
+    CONCURRENCY_CONFLICT(HttpStatus.CONFLICT),
+    DUPLICATE_EMAIL(HttpStatus.CONFLICT),
+    CUSTOMER_HAS_OPEN_WORK(HttpStatus.CONFLICT),
+    LEAD_CLOSED(HttpStatus.CONFLICT),
+    LEAD_WON(HttpStatus.CONFLICT),
+    QUOTE_REQUIRED(HttpStatus.CONFLICT),
+    IN_USE(HttpStatus.CONFLICT),
+    ONLY_ADMIN(HttpStatus.CONFLICT),
+    CANNOT_DEACTIVATE_SELF(HttpStatus.CONFLICT),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
+
+    private final HttpStatus status;
+
+    ErrorCode(HttpStatus status) {
+        this.status = status;
+    }
+
+    public HttpStatus status() {
+        return status;
+    }
+}

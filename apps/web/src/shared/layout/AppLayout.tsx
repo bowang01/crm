@@ -1,52 +1,161 @@
-import { AppShell, Burger, Group, NavLink, Title } from "@mantine/core";
+import {
+  ActionIcon,
+  AppShell,
+  Avatar,
+  Burger,
+  Group,
+  Menu,
+  NavLink,
+  ScrollArea,
+  Text,
+  Title,
+  Tooltip,
+  UnstyledButton,
+} from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { House } from "lucide-react";
+import { House, type LucideIcon, PanelLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
+import { useGetSession } from "../../api/generated/endpoints/session-controller/session-controller";
+import { useSignOut } from "../../session/useSignOut";
+import { TenantSwitcher } from "./TenantSwitcher";
 
-const navItems = [{ to: "/", labelKey: "nav.home", icon: House }] as const;
+interface NavItem {
+  to: string;
+  labelKey: "nav.home";
+  icon: LucideIcon;
+}
+
+/** Menu groups; later sprints add their pages here. */
+const navGroups: { labelKey: "nav.groups.work"; items: NavItem[] }[] = [
+  { labelKey: "nav.groups.work", items: [{ to: "/", labelKey: "nav.home", icon: House }] },
+];
 
 export function AppLayout() {
   const { t } = useTranslation();
-  const [opened, { toggle, close }] = useDisclosure();
-  const { pathname } = useLocation();
+  const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure();
+  const [folded, { toggle: toggleFolded }] = useDisclosure();
+  const session = useGetSession();
+  const tenantKey = `${session.data?.user.id ?? ""}-${session.data?.currentTenant?.id ?? ""}`;
 
   return (
     <AppShell
-      padding="md"
-      header={{ height: 56 }}
-      navbar={{ width: 240, breakpoint: "sm", collapsed: { mobile: !opened } }}
+      header={{ height: 60 }}
+      navbar={{ width: folded ? 72 : 250, breakpoint: "sm", collapsed: { mobile: !mobileOpened } }}
+      padding="lg"
     >
-      <AppShell.Header>
-        <Group h="100%" px="md">
+      <AppShell.Header px="lg">
+        <Group h="100%" gap="sm" wrap="nowrap">
           <Burger
-            opened={opened}
-            onClick={toggle}
+            opened={mobileOpened}
+            onClick={toggleMobile}
             hiddenFrom="sm"
             size="sm"
             aria-label={t("app.toggleNavigation")}
           />
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="lg"
+            visibleFrom="sm"
+            aria-label={t("nav.collapse")}
+            onClick={toggleFolded}
+          >
+            <PanelLeft size={18} />
+          </ActionIcon>
           <Title order={4}>{t("app.name")}</Title>
+          <Group ml="auto" gap="sm" wrap="nowrap">
+            <UserMenu />
+          </Group>
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="xs">
-        {navItems.map(({ to, labelKey, icon: Icon }) => (
-          <NavLink
-            key={to}
-            component={Link}
-            to={to}
-            label={t(labelKey)}
-            leftSection={<Icon size={18} />}
-            active={pathname === to}
-            onClick={close}
-          />
-        ))}
+      <AppShell.Navbar>
+        <ScrollArea h="100%" type="never">
+          <Group p="sm" pb={4}>
+            <TenantSwitcher folded={folded} />
+          </Group>
+          {navGroups.map((group) => (
+            <div key={group.labelKey}>
+              <Text size="xs" fw={600} c="dimmed" px="lg" pt="md" pb={4} aria-hidden={folded}>
+                {folded ? " " : t(group.labelKey)}
+              </Text>
+              {group.items.map((item) => (
+                <SideLink key={item.to} item={item} folded={folded} onNavigate={closeMobile} />
+              ))}
+            </div>
+          ))}
+        </ScrollArea>
       </AppShell.Navbar>
 
       <AppShell.Main>
-        <Outlet />
+        {/* A new key per user and tenant drops the state of the previous tenant's pages */}
+        <Outlet key={tenantKey} />
       </AppShell.Main>
     </AppShell>
+  );
+}
+
+function SideLink({
+  item,
+  folded,
+  onNavigate,
+}: {
+  item: NavItem;
+  folded: boolean;
+  onNavigate: () => void;
+}) {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const label = t(item.labelKey);
+  const Icon = item.icon;
+  const link = (
+    <NavLink
+      component={Link}
+      to={item.to}
+      aria-label={label}
+      label={folded ? undefined : label}
+      leftSection={<Icon size={18} />}
+      active={pathname === item.to}
+      onClick={onNavigate}
+      w="auto"
+      mx="sm"
+      py={8}
+    />
+  );
+  return folded ? (
+    <Tooltip label={label} position="right">
+      {link}
+    </Tooltip>
+  ) : (
+    link
+  );
+}
+
+function UserMenu() {
+  const { t } = useTranslation();
+  const session = useGetSession();
+  const { signOut } = useSignOut();
+  const user = session.data?.user;
+  if (user === undefined) {
+    return null;
+  }
+  return (
+    <Menu position="bottom-end" width={220}>
+      <Menu.Target>
+        <UnstyledButton aria-label={t("nav.account")}>
+          <Group gap="xs" wrap="nowrap">
+            <Avatar name={user.displayName} color="initials" size="sm" />
+            <Text size="sm" visibleFrom="sm">
+              {user.displayName}
+            </Text>
+          </Group>
+        </UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Label>{user.email}</Menu.Label>
+        <Menu.Item onClick={signOut}>{t("nav.signOut")}</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   );
 }
