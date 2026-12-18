@@ -1,6 +1,6 @@
 # Database schema
 
-Status: the phase 1 tables are created by apps/api/src/main/resources/db/migration/V1__create_phase_1_tables.sql; the model is explained in docs/adr/0002-domain-model.md. Change this file first, then the entities and a migration (docs/db-migration.md); business rules stay in docs/domain-model.md.
+Status: the phase 1 tables are created by apps/api/src/main/resources/db/migration/V1__create_phase_1_tables.sql (V3 makes setting names unique with case ignored); the model is explained in docs/adr/0002-domain-model.md. Change this file first, then the entities and a migration (docs/db-migration.md); business rules stay in docs/domain-model.md.
 
 ## Table list
 
@@ -255,38 +255,41 @@ The managers of a team are its active members whose role has scope TEAM.
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
 | kind | varchar(30) | no | LEAD, PROJECT, CUSTOMER |
-| name | varchar(100) | no | Unique per tenant and kind |
+| name | varchar(100) | no | Unique per tenant and kind, case ignored |
 | color | varchar(20) | no | A colour name of the theme, e.g. blue |
 | position | integer | no | Order within the kind; open lead stages are followed in this order |
 | outcome | varchar(30) | yes | Null for an open stage. Fixed outcomes: WON, LOST, DISQUALIFIED (LEAD), COMPLETED (PROJECT). They cannot be deleted |
 | needs_quote | boolean | no | LEAD only: a lead reaches this stage only with a quote |
 
 - Unique: (tenant_id, kind, outcome) where outcome is not null.
+- Fixed outcomes always come after the open stages; only their colour can change.
 - A stage used by a lead, project, customer or tenant_settings cannot be deleted.
 - Defaults for a new tenant: LEAD New, Contacted, Quoted (needs a quote), Negotiation, Won, Lost, Disqualified; PROJECT Planned, In progress, On hold, Completed; CUSTOMER Prospect, Active, Past.
 
 ### lead_sources
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
-| name | varchar(100) | no | Unique per tenant |
+| name | varchar(100) | no | Unique per tenant, case ignored |
 | kind | varchar(30) | no | MANUAL, WEBSITE, PLATFORM. The last two feed the pool (phase 2) |
 | is_third_party | boolean | no | Collected by somebody else, so a privacy notice is needed (IPP3A) |
 | is_active | boolean | no | Default true. A hidden source stays on old records but cannot be chosen |
 
-A source used by a customer or lead cannot be deleted, only hidden.
+- A source used by a customer or lead cannot be deleted, only hidden. Its kind cannot change after creation; a PLATFORM source is always third party.
+- Defaults for a new tenant (all MANUAL): Phone enquiry, Email, Website, Referral (third party), Event.
 
 ### enquiry_types
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
-| name | varchar(100) | no | Unique per tenant |
+| name | varchar(100) | no | Unique per tenant, case ignored |
 | is_active | boolean | no | Default true |
 
-An enquiry type in use cannot be deleted, only hidden.
+- An enquiry type in use cannot be deleted, only hidden.
+- Defaults for a new tenant: Installation, Maintenance, Repair, Quote request, Other.
 
 ### services
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
-| name | varchar(200) | no | |
+| name | varchar(200) | no | Unique per tenant, case ignored |
 | unit | varchar(30) | yes | e.g. hour, m² |
 | unit_price | numeric(18,2) | no | Excluding GST |
 | is_active | boolean | no | Default true |
@@ -296,7 +299,7 @@ quote_packages:
 
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
-| name | varchar(200) | no | Unique per tenant |
+| name | varchar(200) | no | Unique per tenant, case ignored |
 
 quote_package_lines:
 

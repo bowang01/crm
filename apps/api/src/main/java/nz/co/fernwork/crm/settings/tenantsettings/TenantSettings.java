@@ -7,8 +7,8 @@ import java.util.UUID;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 
 /**
- * Company profile, GST, numbering and lifecycle choices of one tenant (one row per tenant). Sprint 2
- * maps the profile columns and adds editing; here only the columns a new tenant needs.
+ * Company profile, GST, numbering and lifecycle choices of one tenant (one row per tenant). The
+ * company profile and numbering columns are mapped when their settings page is built.
  */
 @Entity
 @Table(name = "tenant_settings")
@@ -63,5 +63,30 @@ public class TenantSettings extends BaseEntity {
         settings.showReturnedLabel = true;
         settings.showResurrectedLabel = true;
         return settings;
+    }
+
+    /** The customer statuses set automatically, and which comeback labels are shown. */
+    void changeCustomerLifecycle(
+            UUID newCustomerStage, UUID wonCustomerStage, boolean returnedLabel, boolean resurrectedLabel) {
+        newCustomerStageId = newCustomerStage;
+        wonCustomerStageId = wonCustomerStage;
+        showReturnedLabel = returnedLabel;
+        showResurrectedLabel = resurrectedLabel;
+    }
+
+    public UUID getNewCustomerStageId() {
+        return newCustomerStageId;
+    }
+
+    public UUID getWonCustomerStageId() {
+        return wonCustomerStageId;
+    }
+
+    public boolean isShowReturnedLabel() {
+        return showReturnedLabel;
+    }
+
+    public boolean isShowResurrectedLabel() {
+        return showResurrectedLabel;
     }
 }

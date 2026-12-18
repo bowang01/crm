@@ -33,7 +33,10 @@ record MemberRow(
 
     CurrentMember toCurrentMember() {
         // The team id of the membership itself, also when the team row is no longer visible
-        return new CurrentMember(userId, tenantId, roleId, admin, scope, Optional.ofNullable(membershipTeamId));
+        CurrentMember.RoleSwitches switches = new CurrentMember.RoleSwitches(
+                canUsePool, canUseCampaigns, canCorrectStage, canDelete, canManageSettings, canManageMembers);
+        return new CurrentMember(
+                userId, tenantId, roleId, admin, scope, switches, Optional.ofNullable(membershipTeamId));
     }
 
     SessionResponse.CurrentTenant toCurrentTenant() {

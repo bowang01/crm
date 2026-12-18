@@ -47,6 +47,330 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/enquiry-types" : {
+      "get" : {
+        "operationId" : "listEnquiryTypes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseEnquiryTypeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "enquiry-type-controller" ]
+      },
+      "post" : {
+        "operationId" : "createEnquiryType",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateEnquiryTypeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EnquiryTypeResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "enquiry-type-controller" ]
+      }
+    },
+    "/api/v1/enquiry-types/{id}" : {
+      "delete" : {
+        "operationId" : "deleteEnquiryType",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "enquiry-type-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateEnquiryType",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateEnquiryTypeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EnquiryTypeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "enquiry-type-controller" ]
+      }
+    },
+    "/api/v1/lead-sources" : {
+      "get" : {
+        "operationId" : "listLeadSources",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseLeadSourceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lead-source-controller" ]
+      },
+      "post" : {
+        "operationId" : "createLeadSource",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateLeadSourceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeadSourceResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "lead-source-controller" ]
+      }
+    },
+    "/api/v1/lead-sources/{id}" : {
+      "delete" : {
+        "operationId" : "deleteLeadSource",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "lead-source-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateLeadSource",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateLeadSourceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeadSourceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lead-source-controller" ]
+      }
+    },
+    "/api/v1/lifecycle-stages" : {
+      "get" : {
+        "operationId" : "listStages",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "kind",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "LEAD", "PROJECT", "CUSTOMER" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LifecycleStageResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lifecycle-stage-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveStages",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "kind",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "LEAD", "PROJECT", "CUSTOMER" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveLifecycleStagesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LifecycleStageResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lifecycle-stage-controller" ]
+      }
+    },
     "/api/v1/session" : {
       "get" : {
         "operationId" : "getSession",
@@ -92,10 +416,83 @@
         },
         "tags" : [ "session-controller" ]
       }
+    },
+    "/api/v1/tenant-settings/customer-lifecycle" : {
+      "get" : {
+        "operationId" : "getCustomerLifecycle",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerLifecycleSettingsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tenant-settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveCustomerLifecycle",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveCustomerLifecycleSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerLifecycleSettingsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tenant-settings-controller" ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "CreateEnquiryTypeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "CreateLeadSourceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MANUAL", "WEBSITE", "PLATFORM" ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "thirdParty" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "name", "thirdParty" ]
+      },
       "CurrentTenant" : {
         "type" : "object",
         "properties" : {
@@ -123,6 +520,195 @@
           }
         },
         "required" : [ "currency", "id", "locale", "name", "role", "timeZone" ]
+      },
+      "CustomerLifecycleSettingsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "newCustomerStageId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "showResurrectedLabel" : {
+            "type" : "boolean"
+          },
+          "showReturnedLabel" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "wonCustomerStageId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "newCustomerStageId", "showResurrectedLabel", "showReturnedLabel", "version", "wonCustomerStageId" ]
+      },
+      "DeletedStage" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "version" ]
+      },
+      "EnquiryTypeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inUse" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "recordCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "id", "name", "version" ]
+      },
+      "LeadSourceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inUse" : {
+            "type" : "boolean"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MANUAL", "WEBSITE", "PLATFORM" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "recordCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "thirdParty" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "id", "kind", "name", "thirdParty", "version" ]
+      },
+      "LifecycleStageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "color" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inUse" : {
+            "type" : "boolean"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "LEAD", "PROJECT", "CUSTOMER" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "needsQuote" : {
+            "type" : "boolean"
+          },
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "WON", "LOST", "DISQUALIFIED", "COMPLETED" ]
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recordCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "color", "id", "kind", "name", "needsQuote", "position", "version" ]
+      },
+      "PageResponseEnquiryTypeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EnquiryTypeResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PageResponseLeadSourceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LeadSourceResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
       },
       "Role" : {
         "type" : "object",
@@ -170,6 +756,52 @@
         },
         "required" : [ "admin", "canCorrectStage", "canDelete", "canManageMembers", "canManageSettings", "canUseCampaigns", "canUsePool", "createScope", "handOverScope", "id", "name", "scope" ]
       },
+      "SaveCustomerLifecycleSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "newCustomerStageId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "showResurrectedLabel" : {
+            "type" : "boolean"
+          },
+          "showReturnedLabel" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "wonCustomerStageId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "newCustomerStageId", "showResurrectedLabel", "showReturnedLabel", "version", "wonCustomerStageId" ]
+      },
+      "SaveLifecycleStagesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deleted" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DeletedStage"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Stage"
+            },
+            "maxItems" : 30,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "deleted", "stages" ]
+      },
       "SessionResponse" : {
         "type" : "object",
         "properties" : {
@@ -204,6 +836,33 @@
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "Stage" : {
+        "type" : "object",
+        "properties" : {
+          "color" : {
+            "type" : "string",
+            "enum" : [ "gray", "cyan", "blue", "green", "yellow", "orange", "red", "grape" ],
+            "pattern" : "gray|cyan|blue|green|yellow|orange|red|grape"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "needsQuote" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "color", "name", "needsQuote", "version" ]
       },
       "SwitchTenantRequest" : {
         "type" : "object",
@@ -240,6 +899,45 @@
           }
         },
         "required" : [ "id", "name" ]
+      },
+      "UpdateEnquiryTypeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "name", "version" ]
+      },
+      "UpdateLeadSourceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "thirdParty" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "name", "thirdParty", "version" ]
       },
       "User" : {
         "type" : "object",

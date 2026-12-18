@@ -1,6 +1,6 @@
 # Backend architecture (apps/api)
 
-Status: foundation. Sign-in, sessions, tenant selection, the tenant condition, the soft-delete filter, Problem Details and the audit log exist (tenancy and settings modules). The access-scope filter comes with the first owned table (customers). Library choices and their reasons: docs/adr/0001-initial-architecture.md
+Status: foundation and business settings. Sign-in, sessions, tenant selection, the tenant condition, the soft-delete filter, Problem Details, paging (PageResponse) and the audit log exist (tenancy module); lifecycle stages, lead sources, enquiry types and the customer lifecycle choices can be edited (settings module). The access-scope filter comes with the first owned table (customers). Library choices and their reasons: docs/adr/0001-initial-architecture.md
 
 ## Project
 - One Maven project in apps/api, root package nz.co.fernwork.crm
@@ -117,6 +117,13 @@ Reviewed exceptions:
 
 ## Records of one customer
 Rules that involve several records of a customer (no open leads or projects when deleting, winning a lead) need the customer row locked first, inside a transaction; read the records after that. Always lock before changing other tables, so that requests cannot deadlock. Winning, closing or deleting a lead also locks the lead, always after the customer. Adding a lead or project to a customer, or an activity, task, meeting, quote or file to a lead, must take the same lock. Taking a quote number locks the tenant_settings row last.
+
+## Settings rows in use
+A lifecycle stage, lead source or enquiry type in use cannot be deleted. The check and the delete must not miss a link written at the same time:
+- Deleting locks the row first (for update); saving the stages of a kind locks all stages of that kind. Only then are the links counted
+- Writing a lead, project or customer that links to a stage, source or enquiry type locks that row for share first, and fails when the row is gone
+- Choosing the new and won customer statuses locks those stages for share, then the tenant_settings row
+- Lock order: customer, lead, then stages, sources and enquiry types, then tenant_settings, always last
 
 ## Logging
 Request logs leave out the query string because search terms can be personal information. The production proxies (Caddy, nginx) must do the same. Do not log SQL parameters.

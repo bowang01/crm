@@ -40,6 +40,15 @@ public class CurrentUser {
         return member().orElseThrow(() -> new CrmException(ErrorCode.TENANT_REQUIRED));
     }
 
+    /** The member, when their role may change the business settings; FORBIDDEN otherwise. */
+    public CurrentMember requireSettingsManager() {
+        CurrentMember member = requireMember();
+        if (!member.mayManageSettings()) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        return member;
+    }
+
     /** The bound member, for the entity listener that Hibernate creates outside Spring. */
     public static Optional<CurrentMember> boundMember() {
         return Optional.ofNullable(CURRENT.get()).flatMap(Binding::member);

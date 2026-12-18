@@ -17,6 +17,7 @@ public enum ErrorCode {
     LEAD_CLOSED(HttpStatus.CONFLICT),
     LEAD_WON(HttpStatus.CONFLICT),
     QUOTE_REQUIRED(HttpStatus.CONFLICT),
+    NAME_TAKEN(HttpStatus.CONFLICT),
     IN_USE(HttpStatus.CONFLICT),
     ONLY_ADMIN(HttpStatus.CONFLICT),
     CANNOT_DEACTIVATE_SELF(HttpStatus.CONFLICT),
