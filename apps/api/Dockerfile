@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build stage: Maven compiles and packages the jar. Tests and format checks run in CI, not here.
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /build
 COPY pom.xml .
 COPY src src
