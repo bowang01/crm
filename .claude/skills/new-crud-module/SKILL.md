@@ -14,10 +14,12 @@ Build full CRUD for the module $ARGUMENTS. Rules live in docs/; this skill only 
 
 1. Read docs/domain-model.md, list the fields and relations for $ARGUMENTS, and wait for my confirmation
 2. Backend (apps/api): read docs/architecture.md, docs/api-conventions.md and docs/db-migration.md, then follow an existing module if there is one:
-   - Entity and its rules in crm-domain
-   - Request and response records, validation and use cases in crm-application
-   - Repository, queries and Flyway migration in crm-infrastructure
-   - Controller in crm-api: list, get, create, update, soft delete
+   - All classes in one package per model, e.g. sales/lead (layout in docs/architecture.md)
+   - Entity with its rules as methods, no public setters
+   - Request and response records with validation
+   - Service for the write paths, Queries for lists and details (JPQL into records), package-private repository
+   - Flyway migration
+   - Controller: list, get, create, update, soft delete
    - Tests: happy path, validation failure, access denied, cross-tenant access blocked
 3. Run the backend checks (commands in AGENTS.md)
 4. Regenerate the frontend API client

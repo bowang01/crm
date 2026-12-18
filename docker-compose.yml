@@ -29,10 +29,17 @@ services:
       FLYWAY_USER: crm
       FLYWAY_PASSWORD: crm_dev
     volumes:
-      - ./apps/api/crm-infrastructure/src/main/resources/db/migration:/flyway/sql:ro
+      - ./apps/api/src/main/resources/db/migration:/flyway/sql:ro
     depends_on:
       db:
         condition: service_healthy
+
+  # Clickable prototype with invented data (prototype/README.md): docker compose up -d --build prototype
+  prototype:
+    build: ./prototype
+    profiles: [prototype]
+    ports:
+      - "${PROTOTYPE_BIND:-127.0.0.1}:8090:80"
 
 volumes:
   db-data:

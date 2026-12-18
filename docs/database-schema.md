@@ -1,38 +1,43 @@
 # Database schema
 
-Status: the phase 1 tables are created by apps/api/crm-infrastructure/src/main/resources/db/migration/V1__create_phase_1_tables.sql. Change this file first, then the entities and a new migration (docs/db-migration.md); business rules stay in docs/domain-model.md.
+Status: the phase 1 tables are created by apps/api/src/main/resources/db/migration/V1__create_phase_1_tables.sql; the model is explained in docs/adr/0002-domain-model.md. Change this file first, then the entities and a migration (docs/db-migration.md); business rules stay in docs/domain-model.md.
 
 ## Table list
 
 | # | Table | Purpose | Group | Phase |
 | --- | --- | --- | --- | --- |
-| 1 | tenants | Customer businesses and their settings | Platform | 1 |
+| 1 | tenants | Customer businesses | Platform | 1 |
 | 2 | users | Sign-in accounts, shared by all tenants | Platform | 1 |
 | 3 | user_logins | Microsoft and Google sign-in links | Platform | 1 |
 | 4 | user_tokens | One-time links: confirm email, reset password | Platform | 1 |
 | 5 | audit_logs | Security-relevant actions | Platform | 1 |
-| 6 | tenant_memberships | Which user belongs to which tenant, with role and team | Shared | 1 |
-| 7 | teams | Sales teams | Shared | 1 |
-| 8 | user_invitations | Pending invitations to join a tenant | Shared | 1 |
-| 9 | leads | Unqualified prospects | Owned | 1 |
-| 10 | accounts | Customers: companies and individuals | Owned | 1 |
-| 11 | contacts | People at an account | Owned | 1 |
-| 12 | opportunities | Deals | Owned | 1 |
-| 13 | opportunity_stage_history | Every stage change | Child | 1 |
-| 14 | activities | Calls, visits, emails, notes | Owned | 1 |
-| 15 | tasks | To-dos with due dates and reminders | Owned | 1 |
-| 16 | notifications | In-app messages for one user | Shared | 1 |
-| 17 | privacy_requests | Access, correction and purge requests | Shared | 1 |
-| 18 | import_jobs | CSV imports and their results | Shared | 1 |
-| 19 | opportunity_contacts | Contacts involved in an opportunity | Child | 2 |
-| 20 | products | Product and price list | Shared | 2 |
-| 21 | quotes | Quote header | Owned | 2 |
-| 22 | quote_lines | Quote lines | Child | 2 |
-| 23 | attachments | Metadata of uploaded files | Child | 2 |
+| 6 | tenant_settings | Company profile, GST, numbering, lifecycle choices | Shared | 1 |
+| 7 | roles | Roles of a tenant and what they may do | Shared | 1 |
+| 8 | tenant_memberships | Which user belongs to which tenant, with role and team | Shared | 1 |
+| 9 | teams | Teams | Shared | 1 |
+| 10 | user_invitations | Pending invitations to join a tenant | Shared | 1 |
+| 11 | lifecycle_stages | Lead stages, project statuses, customer statuses | Shared | 1 |
+| 12 | lead_sources | Where customers and leads come from | Shared | 1 |
+| 13 | enquiry_types | What customers ask for | Shared | 1 |
+| 14 | services | Price list | Shared | 1 |
+| 15 | quote_packages | Standard quotes | Shared | 1 |
+| 16 | quote_package_lines | Services in a standard quote | Child | 1 |
+| 17 | customers | Everybody the business knows | Owned | 1 |
+| 18 | leads | Enquiries for a job, from first contact to won or lost | Owned | 1 |
+| 19 | lead_stage_history | Every stage change of a lead | Child | 1 |
+| 20 | projects | Work for a customer | Owned | 1 |
+| 21 | quotes | Quote header | Owned | 1 |
+| 22 | quote_lines | Quote lines | Child | 1 |
+| 23 | activities | Calls, visits, emails, SMS, notes | Owned | 1 |
+| 24 | tasks | To-dos with due dates and reminders | Owned | 1 |
+| 25 | meetings | Site visits, Teams meetings, phone calls | Owned | 1 |
+| 26 | attachments | Metadata of uploaded files and photos | Owned | 1 |
+| 27 | notifications | In-app messages for one user | Shared | 1 |
+| 28 | privacy_requests | Access, correction and purge requests | Shared | 1 |
+| 29 | import_jobs | CSV imports and their results | Shared | 1 |
 
-- The first migration creates phase 1 only. Phase 2 tables are added with their modules.
+- Phase 2, not designed in detail yet: pool enquiries (website forms and platforms), inbox messages, message templates, marketing consent per channel, segments, campaigns, invoices (Xero), project checklists, reviews, calendar connections (Outlook and Teams), billing (Stripe), custom fields, two-factor sign-in.
 - Spring Session and JobRunr bring their own tables. They go in separate `session` and `jobs` schemas and are not described here.
-- Not designed yet: billing (Stripe), custom roles, custom fields, exchange rates, calendar and email sync, Xero.
 
 ## Common columns
 
@@ -47,19 +52,22 @@ Status: the phase 1 tables are created by apps/api/crm-infrastructure/src/main/r
 | deleted_at | timestamptz, null | yes | yes | yes | Null means not deleted |
 | created_by_id | uuid, null | yes | yes | yes | The user who created the row; null when created by a background job |
 | version | integer, not null | yes | yes | yes | Increased on every change (JPA @Version) |
-| owner_id | uuid, not null | yes | no | no | The responsible user; drives access scope |
+| owner_id | uuid, not null | yes | no | no | The responsible user; drives access scope. Null only on customers that are Enquiry only |
 | team_id | uuid, null | yes | no | no | The owner's team in this tenant; null when the owner has no team |
 
-- Shared tables have no owner; role checks decide who can use them. Notifications are visible only to their recipient.
+- Shared tables have no owner; role switches decide who can change them. Notifications are visible only to their recipient.
 - Child tables have no owner; access follows the parent record.
+- Rows that belong to a customer, lead or project (quotes, activities, tasks, meetings, attachments) are visible to their owner and to whoever may open their lead or project, or their customer when they have neither (docs/domain-model.md).
 - The tables below list only the columns that come on top of the common ones.
 
 ## Conventions
 
 - Names: snake_case, plural tables.
-- Enums: stored as varchar(30) text in upper case, exactly like the Java constants (@Enumerated(EnumType.STRING)), e.g. SALES_REP. Allowed values live only in crm-domain, so there are no CHECK constraints repeating them. The column comments list them.
-- Money: numeric(18,2) (BigDecimal) plus a varchar(3) currency code.
+- Fixed enums: stored as varchar(30) text in upper case, exactly like the Java constants (@Enumerated(EnumType.STRING)), e.g. DISQUALIFIED. Allowed values live only in the Java enums, so there are no CHECK constraints repeating them. The column comments list them.
+- Values a tenant sets up (stages, roles, sources, enquiry types) are rows referenced by id, never enums.
+- Money: numeric(18,2) (BigDecimal), always excluding GST unless the column says otherwise. The currency is the tenant's (tenants.currency); a currency column is added when several currencies are needed.
 - Emails: stored as typed, compared with lower(email). The indexes on email use lower(email) too.
+- Phones: stored as typed; matching compares digits only.
 - Soft delete: a query filter hides rows with deleted_at set. Rows are physically deleted only by the privacy purge.
 - Unique indexes on business tables start with tenant_id and carry `WHERE deleted_at IS NULL`, so a deleted value can be used again.
 - Tenant-safe foreign keys: each referenced business table has a unique constraint on (tenant_id, id), and foreign keys between business tables use (tenant_id, xxx_id). The database itself then rejects a link to another tenant's record.
@@ -76,7 +84,7 @@ These do not follow the common columns; all their columns are listed.
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
 | id | uuid | no | Primary key |
-| name | varchar(200) | no | |
+| name | varchar(200) | no | Shown in the app and when switching business |
 | plan | varchar(30) | no | |
 | status | varchar(30) | no | TRIAL, ACTIVE, SUSPENDED |
 | time_zone | varchar(60) | no | Default Pacific/Auckland |
@@ -85,6 +93,8 @@ These do not follow the common columns; all their columns are listed.
 | created_at, updated_at | timestamptz | no | |
 | deleted_at | timestamptz | yes | |
 | version | integer | no | |
+
+Creating a tenant also creates its tenant_settings row, the roles Sales rep, Manager and Admin, and the default lifecycle stages.
 
 ### users
 One row per person. The same account can join several tenants, so nothing tenant-specific is stored here.
@@ -106,7 +116,6 @@ One row per person. The same account can join several tenants, so nothing tenant
 
 - Unique: lower(email), across all tenants.
 - Roles are stored on tenant_memberships.
-- Two-factor sign-in is phase 2 and adds its own columns.
 
 ### user_logins and user_tokens
 They have no tenant_id and are only reached through users.
@@ -145,7 +154,7 @@ Append-only: rows are never updated or soft-deleted.
 | id | uuid | no | Primary key |
 | tenant_id | uuid | no | FK to tenants |
 | user_id | uuid | yes | Null for background jobs |
-| action | varchar(60) | no | LOGIN (written when the user enters a tenant), EXPORT, DELETE, PERMISSION_CHANGE, PURGE, STAGE_CORRECTION |
+| action | varchar(60) | no | LOGIN (written when the user enters a tenant), EXPORT, DELETE, PERMISSION_CHANGE (role rules, a member's role, deactivating), PURGE, STAGE_CORRECTION |
 | entity_type | varchar(30) | yes | |
 | entity_id | uuid | yes | No foreign key, so the entry survives a purge |
 | details | jsonb | yes | Names of changed fields, never personal values |
@@ -154,14 +163,61 @@ Append-only: rows are never updated or soft-deleted.
 
 Index: (tenant_id, occurred_at desc).
 
-## Phase 1 business tables
+## Tenancy tables
+
+### tenant_settings
+One row per tenant. Shown on quotes and invoices; no personal information.
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| legal_name | varchar(200) | yes | |
+| nzbn | varchar(13) | yes | New Zealand Business Number |
+| gst_registered | boolean | no | Default true. False means no GST on quotes |
+| gst_number | varchar(20) | yes | |
+| address | varchar(500) | yes | |
+| phone | varchar(30) | yes | |
+| email | varchar(256) | yes | |
+| website | varchar(300) | yes | |
+| bank_account | varchar(30) | yes | Shown on invoices |
+| quote_prefix | varchar(10) | no | e.g. Q- |
+| next_quote_number | integer | no | Taken and increased in the same transaction as the quote, with the row locked |
+| quote_valid_days | integer | no | Default 30 |
+| quote_terms | text | yes | |
+| invoice_prefix | varchar(10) | no | Used from phase 2 |
+| next_invoice_number | integer | no | |
+| payment_days | integer | no | Default 20 |
+| invoice_note | text | yes | |
+| new_customer_stage_id | uuid | no | FK to lifecycle_stages (CUSTOMER): status of a new customer |
+| won_customer_stage_id | uuid | no | FK to lifecycle_stages (CUSTOMER): status after a won lead |
+| show_returned_label | boolean | no | Default true |
+| show_resurrected_label | boolean | no | Default true |
+
+Unique: (tenant_id).
+
+### roles
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| name | varchar(100) | no | Unique per tenant |
+| is_admin | boolean | no | The fixed Admin role: can do everything, cannot be changed or deleted. One per tenant |
+| scope | varchar(30) | no | OWN, TEAM, ALL: which leads, projects and customers members see and edit |
+| create_scope | varchar(30) | no | OWN, TEAM, ALL: for whom they may create leads |
+| hand_over_scope | varchar(30) | no | NONE, TEAM, ALL: to whom they may hand over work |
+| can_use_pool | boolean | no | |
+| can_use_campaigns | boolean | no | |
+| can_correct_stage | boolean | no | |
+| can_delete | boolean | no | Delete leads and customers |
+| can_manage_settings | boolean | no | Business settings, lifecycles, sources, price list, templates |
+| can_manage_members | boolean | no | Invite members, change their role and team, deactivate. Giving the Admin role needs is_admin |
+
+- Unique: (tenant_id) where is_admin.
+- A role used by a membership or invitation cannot be deleted.
 
 ### tenant_memberships
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
 | user_id | uuid | no | FK to users |
+| role_id | uuid | no | FK to roles |
 | team_id | uuid | yes | FK to teams; one team per tenant |
-| role | varchar(30) | no | SALES_REP, MANAGER, ADMIN |
 | status | varchar(30) | no | ACTIVE, INACTIVE |
 | last_accessed_at | timestamptz | yes | Last time the user entered this tenant |
 
@@ -169,130 +225,222 @@ Index: (tenant_id, occurred_at desc).
 - After sign-in the user picks a tenant (skipped when there is only one). The server checks for an active membership and stores the tenant in the session.
 - Listing a user's own memberships before a tenant is chosen is the one reviewed exception to the tenant filter.
 - When team_id changes, team_id on every record the user owns in that tenant changes in the same transaction.
-- Index: (user_id).
+- Indexes: (user_id), (tenant_id, role_id), (tenant_id, team_id).
 
 ### teams
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
 | name | varchar(100) | no | Unique per tenant |
 
-Managers are the members with role MANAGER and this team_id.
+The managers of a team are its active members whose role has scope TEAM.
 
 ### user_invitations
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
 | email | varchar(256) | no | |
-| role | varchar(30) | no | |
+| name | varchar(200) | no | Used when the user is new |
+| role_id | uuid | no | FK to roles |
 | team_id | uuid | yes | FK to teams |
 | token_hash | varchar(128) | no | Unique across tenants, because it is looked up before a tenant is known; the raw token is never stored |
 | expires_at | timestamptz | no | |
+| sent_at | timestamptz | no | Updated when the invitation is sent again |
 | accepted_at | timestamptz | yes | |
 
-Accepting with an email that already has an account adds a membership; otherwise a user is created first.
+- Accepting with an email that already has an account adds a membership; otherwise a user is created first.
+- Unique: (tenant_id, lower(email)) where accepted_at is null and deleted_at is null.
 
-### leads
+## Settings tables
+
+### lifecycle_stages
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| kind | varchar(30) | no | LEAD, PROJECT, CUSTOMER |
+| name | varchar(100) | no | Unique per tenant and kind |
+| color | varchar(20) | no | A colour name of the theme, e.g. blue |
+| position | integer | no | Order within the kind; open lead stages are followed in this order |
+| outcome | varchar(30) | yes | Null for an open stage. Fixed outcomes: WON, LOST, DISQUALIFIED (LEAD), COMPLETED (PROJECT). They cannot be deleted |
+| needs_quote | boolean | no | LEAD only: a lead reaches this stage only with a quote |
+
+- Unique: (tenant_id, kind, outcome) where outcome is not null.
+- A stage used by a lead, project, customer or tenant_settings cannot be deleted.
+- Defaults for a new tenant: LEAD New, Contacted, Quoted (needs a quote), Negotiation, Won, Lost, Disqualified; PROJECT Planned, In progress, On hold, Completed; CUSTOMER Prospect, Active, Past.
+
+### lead_sources
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| name | varchar(100) | no | Unique per tenant |
+| kind | varchar(30) | no | MANUAL, WEBSITE, PLATFORM. The last two feed the pool (phase 2) |
+| is_third_party | boolean | no | Collected by somebody else, so a privacy notice is needed (IPP3A) |
+| is_active | boolean | no | Default true. A hidden source stays on old records but cannot be chosen |
+
+A source used by a customer or lead cannot be deleted, only hidden.
+
+### enquiry_types
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| name | varchar(100) | no | Unique per tenant |
+| is_active | boolean | no | Default true |
+
+An enquiry type in use cannot be deleted, only hidden.
+
+### services
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| name | varchar(200) | no | |
+| unit | varchar(30) | yes | e.g. hour, m² |
+| unit_price | numeric(18,2) | no | Excluding GST |
+| is_active | boolean | no | Default true |
+
+### quote_packages and quote_package_lines
+quote_packages:
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| name | varchar(200) | no | Unique per tenant |
+
+quote_package_lines:
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| package_id | uuid | no | FK to quote_packages |
+| service_id | uuid | no | FK to services |
+| line_no | integer | no | |
+| quantity | numeric(12,3) | no | |
+
+## Customer and sales tables
+
+### customers
+Everybody the business knows. One row is one person.
+
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
 | name | varchar(200) | no | The person |
-| company_name | varchar(200) | yes | Empty for an individual |
-| title | varchar(100) | yes | Job title |
+| company_name | varchar(200) | yes | |
+| job_title | varchar(100) | yes | |
 | phone | varchar(30) | yes | |
 | email | varchar(256) | yes | |
-| status | varchar(30) | no | NEW, CONTACTED, CONVERTED, DISQUALIFIED |
-| source | varchar(30) | no | Where the data came from |
-| source_detail | varchar(300) | yes | |
-| privacy_notice_status | varchar(30) | no | NOT_REQUIRED, PENDING, NOTIFIED (IPP3A) |
-| privacy_notified_at | timestamptz | yes | |
-| remark | text | yes | |
-| disqualified_reason | varchar(500) | yes | |
-| converted_at | timestamptz | yes | |
-| converted_account_id | uuid | yes | FK to accounts |
-| converted_contact_id | uuid | yes | FK to contacts |
-| converted_opportunity_id | uuid | yes | FK to opportunities; a lead can be converted without one |
-
-- Converting creates an account (COMPANY when company_name is set, otherwise INDIVIDUAL), a contact and optionally an opportunity in one transaction. An existing account or contact can be chosen instead.
-- Source and privacy columns are copied to the new contact. The lead's activities and tasks keep lead_id and also get the new account_id and contact_id.
-- Indexes: (tenant_id, status), (tenant_id, created_at), (tenant_id, lower(email)), (tenant_id, owner_id), (tenant_id, team_id).
-
-### accounts
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| type | varchar(30) | no | COMPANY, INDIVIDUAL |
-| name | varchar(200) | no | Company name, or the person's name |
-| nzbn | varchar(13) | yes | New Zealand Business Number; companies only |
-| industry | varchar(100) | yes | |
-| size | varchar(30) | yes | |
-| source | varchar(30) | yes | |
-| status | varchar(30) | no | PROSPECT, CUSTOMER, INACTIVE |
-| phone | varchar(30) | yes | |
-| website | varchar(300) | yes | |
 | address_line1, address_line2 | varchar(200) | yes | |
 | suburb, city | varchar(100) | yes | |
 | postcode | varchar(10) | yes | |
 | country_code | varchar(2) | no | Default NZ |
-| remark | text | yes | |
-
-- Creating an INDIVIDUAL account also creates its primary contact. The person's phone, email, source and privacy columns live on that contact, and renaming one renames the other.
-- Purging the contact of an INDIVIDUAL account also purges the account.
-- Indexes: (tenant_id, name), (tenant_id, owner_id), (tenant_id, team_id).
-
-### contacts
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| account_id | uuid | no | FK to accounts |
-| name | varchar(200) | no | |
-| title | varchar(100) | yes | Job title |
-| phone | varchar(30) | yes | |
-| email | varchar(256) | yes | |
-| is_primary | boolean | no | Default false |
-| source | varchar(30) | no | Where the data came from |
+| stage_id | uuid | yes | FK to lifecycle_stages (CUSTOMER). Null while Enquiry only |
+| enquiry_type_id | uuid | yes | FK to enquiry_types: what they asked about first |
+| source_id | uuid | no | FK to lead_sources. Cannot change |
 | source_detail | varchar(300) | yes | e.g. the name of the event or list |
 | privacy_notice_status | varchar(30) | no | NOT_REQUIRED, PENDING, NOTIFIED (IPP3A) |
 | privacy_notified_at | timestamptz | yes | |
+| remark | text | yes | |
 
-- Unique: (tenant_id, lower(email)).
-- Unique: (tenant_id, account_id) where is_primary, so an account has at most one primary contact.
-- Indexes: (tenant_id, name), (tenant_id, account_id), (tenant_id, owner_id), (tenant_id, team_id).
+- owner_id and team_id are null while the customer is Enquiry only; owner_id and stage_id are both null or both set (CHECK).
+- Unique: (tenant_id, lower(email)) where email is not null.
+- Indexes: (tenant_id, name), (tenant_id, phone), (tenant_id, owner_id), (tenant_id, team_id), (tenant_id, stage_id).
 
-### opportunities
+### leads
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
-| account_id | uuid | no | FK to accounts |
-| name | varchar(200) | no | |
-| amount | numeric(18,2) | no | Default 0, excluding GST |
-| currency | varchar(3) | no | Always the tenant's currency for now; kept so multiple currencies can be added later |
-| stage | varchar(30) | no | See docs/domain-model.md |
+| customer_id | uuid | no | FK to customers. Stays when the customer is deleted |
+| name | varchar(200) | no | The job (project name) |
+| person_name | varchar(200) | no | As given, also kept after the customer changes |
+| company_name | varchar(200) | yes | As given |
+| job_title | varchar(100) | yes | As given |
+| phone | varchar(30) | yes | As given |
+| email | varchar(256) | yes | As given |
+| stage_id | uuid | no | FK to lifecycle_stages (LEAD) |
+| enquiry_type_id | uuid | yes | FK to enquiry_types |
+| description | text | yes | |
+| site_address | varchar(500) | yes | |
+| wanted_date | date | yes | When the customer wants it done |
+| amount | numeric(18,2) | yes | Quote total, excluding GST. Null until there is a quote |
 | expected_close_date | date | yes | |
-| closed_at | timestamptz | yes | Set on WON or LOST |
-| lost_reason | varchar(500) | yes | Required by the domain when LOST |
+| closed_at | timestamptz | yes | Set when the stage is an outcome |
+| closed_reason | varchar(500) | yes | Required for LOST and DISQUALIFIED |
+| source_id | uuid | no | FK to lead_sources. Cannot change |
+| source_detail | varchar(300) | yes | |
+| privacy_notice_status | varchar(30) | no | NOT_REQUIRED, PENDING, NOTIFIED (IPP3A) |
+| privacy_notified_at | timestamptz | yes | |
 
-Indexes: (tenant_id, stage), (tenant_id, account_id), (tenant_id, owner_id), (tenant_id, team_id), (tenant_id, closed_at).
+- Indexes: (tenant_id, customer_id), (tenant_id, stage_id), (tenant_id, created_at), (tenant_id, closed_at), (tenant_id, lower(email)), (tenant_id, owner_id), (tenant_id, team_id).
 
-### opportunity_stage_history
+### lead_stage_history
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
-| opportunity_id | uuid | no | FK to opportunities |
-| from_stage | varchar(30) | yes | Null on creation (stages start at QUALIFIED) |
-| to_stage | varchar(30) | no | |
-| amount | numeric(18,2) | no | Amount at that moment |
+| lead_id | uuid | no | FK to leads |
+| from_stage_id | uuid | yes | FK to lifecycle_stages. Null on creation |
+| to_stage_id | uuid | no | FK to lifecycle_stages |
+| amount | numeric(18,2) | yes | The lead's amount at that moment |
+| reason | varchar(500) | yes | Why it was lost or disqualified; stays when the lead is reopened |
+| is_correction | boolean | no | Default false |
 | changed_at | timestamptz | no | |
 
-The user who made the change is created_by_id. Index: (tenant_id, opportunity_id, changed_at).
+The user who made the change is created_by_id. Index: (tenant_id, lead_id, changed_at).
+
+### projects
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| customer_id | uuid | no | FK to customers |
+| lead_id | uuid | yes | FK to leads; null for a project created on its own |
+| name | varchar(200) | no | |
+| stage_id | uuid | no | FK to lifecycle_stages (PROJECT) |
+| enquiry_type_id | uuid | yes | FK to enquiry_types |
+| description | text | yes | |
+| site_address | varchar(500) | yes | |
+| amount | numeric(18,2) | yes | The agreed amount, excluding GST |
+| start_date, due_date | date | yes | |
+| completed_at | timestamptz | yes | Set when the stage is COMPLETED |
+
+- Unique: (tenant_id, lead_id) where lead_id is not null.
+- Indexes: (tenant_id, customer_id), (tenant_id, stage_id), (tenant_id, owner_id), (tenant_id, team_id), (tenant_id, completed_at).
+
+### quotes
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| customer_id | uuid | no | FK to customers |
+| lead_id | uuid | yes | FK to leads |
+| project_id | uuid | yes | FK to projects |
+| quote_number | varchar(30) | no | Unique per tenant, including deleted rows |
+| title | varchar(300) | no | |
+| status | varchar(30) | no | SENT, ACCEPTED, DECLINED |
+| issue_date, valid_until | date | no | |
+| gst_rate | numeric(5,4) | no | 0.1500, or 0 when the tenant is not registered; stored so old quotes keep their rate |
+| subtotal_excl_gst, gst_amount, total_incl_gst | numeric(18,2) | no | |
+| note | text | yes | |
+
+- CHECK: lead_id or project_id is set.
+- Indexes: (tenant_id, customer_id), (tenant_id, lead_id), (tenant_id, project_id), (tenant_id, owner_id).
+
+### quote_lines
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| quote_id | uuid | no | FK to quotes |
+| service_id | uuid | yes | FK to services; null for a free-text line |
+| line_no | integer | no | |
+| description | varchar(500) | no | Copied from the service |
+| quantity | numeric(12,3) | no | |
+| unit_price | numeric(18,2) | no | Excluding GST |
+| line_total | numeric(18,2) | no | Excluding GST |
+
+## Activity tables
+
+activities, tasks, meetings and attachments share these link columns:
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| customer_id | uuid | no | FK to customers |
+| lead_id | uuid | yes | FK to leads, of the same customer |
+| project_id | uuid | yes | FK to projects, of the same customer |
+
+- Winning a lead fills project_id on the rows of the lead.
+- Indexes: one per link column, starting with tenant_id; (tenant_id, owner_id).
 
 ### activities
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
-| type | varchar(30) | no | CALL, VISIT, EMAIL, NOTE |
+| type | varchar(30) | no | CALL, VISIT, EMAIL, SMS, NOTE |
 | content | text | no | |
 | occurred_at | timestamptz | no | |
-| lead_id | uuid | yes | FK to leads |
-| account_id | uuid | yes | FK to accounts |
-| contact_id | uuid | yes | FK to contacts |
-| opportunity_id | uuid | yes | FK to opportunities |
+| meeting_id | uuid | yes | FK to meetings, when it is the result of a meeting |
 
-- CHECK: at least one of the four links is set.
-- When a contact or opportunity is linked, account_id is filled from it, so an account's timeline is a single query.
-- Indexes: (tenant_id, account_id, occurred_at desc), and the same for lead_id, contact_id and opportunity_id; (tenant_id, owner_id).
+Index: (tenant_id, customer_id, occurred_at desc), and the same for lead_id and project_id.
 
 ### tasks
 | Column | Type | Null | Notes |
@@ -300,25 +448,48 @@ The user who made the change is created_by_id. Index: (tenant_id, opportunity_id
 | title | varchar(300) | no | |
 | description | text | yes | |
 | due_at | timestamptz | yes | |
-| status | varchar(30) | no | OPEN, DONE, CANCELLED |
+| status | varchar(30) | no | OPEN, DONE |
 | completed_at | timestamptz | yes | |
 | remind_at | timestamptz | yes | |
 | reminded_at | timestamptz | yes | Set once sent, so a retry does not send twice |
-| lead_id | uuid | yes | FK to leads |
-| account_id | uuid | yes | FK to accounts |
-| contact_id | uuid | yes | FK to contacts |
-| opportunity_id | uuid | yes | FK to opportunities |
 
 - The assignee is owner_id; whoever assigned the task is created_by_id.
-- Indexes: (tenant_id, owner_id, status, due_at), (tenant_id, team_id), one per link column; (remind_at) where reminded_at is null.
+- Indexes: (tenant_id, owner_id, status, due_at), (tenant_id, team_id); (remind_at) where reminded_at is null.
+
+### meetings
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| type | varchar(30) | no | SITE, TEAMS, PHONE |
+| title | varchar(300) | no | |
+| starts_at | timestamptz | no | |
+| duration_minutes | integer | no | |
+| place | varchar(500) | yes | |
+| attendees | jsonb | no | Email addresses of invited people; default [] |
+| note | text | yes | |
+| done_at | timestamptz | yes | Set when the result is saved as an activity |
+| calendar_event_id | varchar(300) | yes | Outlook event (phase 2) |
+| join_url | varchar(500) | yes | Teams link (phase 2) |
+
+Indexes: (tenant_id, owner_id, starts_at), (tenant_id, team_id).
+
+### attachments
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| file_name | varchar(300) | no | |
+| content_type | varchar(100) | no | |
+| size_bytes | bigint | no | |
+| storage_key | varchar(500) | no | Files are stored outside the database |
+| thumbnail_key | varchar(500) | yes | Small copy of a photo |
+
+## Other tables
 
 ### notifications
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
 | user_id | uuid | no | Recipient |
-| type | varchar(30) | no | e.g. TASK_DUE, RECORD_ASSIGNED |
-| entity_type | varchar(30) | yes | |
-| entity_id | uuid | yes | The UI builds the text from type and entity |
+| type | varchar(30) | no | TASK_DUE, RECORD_ASSIGNED, MENTION, QUOTE_ACCEPTED, INVOICE_OVERDUE |
+| entity_type | varchar(30) | yes | CUSTOMER, LEAD, PROJECT, TASK, QUOTE |
+| entity_id | uuid | yes | The UI builds the text and the link from type and entity |
 | read_at | timestamptz | yes | |
 
 Index: (tenant_id, user_id, read_at, created_at desc).
@@ -328,84 +499,36 @@ Index: (tenant_id, user_id, read_at, created_at desc).
 | --- | --- | --- | --- |
 | type | varchar(30) | no | ACCESS, CORRECTION, PURGE |
 | status | varchar(30) | no | OPEN, COMPLETED, DECLINED |
-| contact_id | uuid | yes | FK to contacts; cleared when the contact is purged |
-| lead_id | uuid | yes | FK to leads; cleared when the lead is purged |
+| customer_id | uuid | yes | FK to customers; cleared when the customer is purged |
 | received_at | timestamptz | no | |
 | due_at | timestamptz | no | Response deadline |
 | completed_at | timestamptz | yes | |
 | handled_by_id | uuid | yes | The member who handled it |
 | outcome_note | text | yes | No personal information |
 
+Purging a customer also purges its leads and everything linked to them.
+
 ### import_jobs
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
-| entity_type | varchar(30) | no | LEAD, ACCOUNT, CONTACT |
+| entity_type | varchar(30) | no | CUSTOMER, LEAD |
 | status | varchar(30) | no | PENDING, RUNNING, COMPLETED, FAILED |
 | file_name | varchar(300) | no | |
 | total_rows, imported_rows, failed_rows | integer | no | Default 0 |
 | errors | jsonb | yes | Row number, column and error code; never cell values |
 | completed_at | timestamptz | yes | |
 
-## Phase 2 business tables
+## Confirmed decisions
 
-### opportunity_contacts
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| opportunity_id | uuid | no | FK to opportunities |
-| contact_id | uuid | no | FK to contacts |
-| role | varchar(30) | yes | e.g. DECISION_MAKER, INFLUENCER |
+2026-12-17:
+1. A user can belong to several tenants (docs/adr/0001-initial-architecture.md).
+2. When a user changes team, team_id on the records they own changes with them.
+3. Linked rows use separate link columns instead of related_type and related_id, because PostgreSQL cannot enforce a foreign key on the latter.
+4. A task's assignee is its owner_id.
 
-Unique: (tenant_id, opportunity_id, contact_id).
-
-### products
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| code | varchar(50) | yes | Unique per tenant |
-| name | varchar(200) | no | |
-| description | text | yes | |
-| unit_price | numeric(18,2) | no | Excluding GST |
-| currency | varchar(3) | no | |
-| is_active | boolean | no | Default true |
-
-### quotes
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| opportunity_id | uuid | no | FK to opportunities |
-| contact_id | uuid | yes | Recipient, FK to contacts |
-| quote_number | varchar(30) | no | Unique per tenant |
-| status | varchar(30) | no | DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED |
-| issue_date, valid_until | date | yes | |
-| currency | varchar(3) | no | |
-| gst_rate | numeric(5,4) | no | Default 0.1500; stored so old quotes keep their rate |
-| subtotal_excl_gst, gst_amount, total_incl_gst | numeric(18,2) | no | |
-| notes | text | yes | |
-
-### quote_lines
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| quote_id | uuid | no | FK to quotes |
-| product_id | uuid | yes | FK to products; null for a free-text line |
-| line_no | integer | no | |
-| description | varchar(500) | no | Copied from the product |
-| quantity | numeric(12,3) | no | |
-| unit_price | numeric(18,2) | no | Excluding GST |
-| line_total | numeric(18,2) | no | Excluding GST |
-
-### attachments
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| file_name | varchar(300) | no | |
-| content_type | varchar(100) | no | |
-| size_bytes | bigint | no | |
-| storage_key | varchar(500) | no | Files are stored outside the database |
-| account_id, contact_id, opportunity_id, quote_id | uuid | yes | Exactly one is set (CHECK) |
-
-## Confirmed decisions (2026-12-17)
-
-1. A user can belong to several tenants (docs/adr/0002-users-in-multiple-tenants.md).
-2. Individual customers are supported through accounts.type.
-3. Leads are a separate table, so Lead is no longer an opportunity stage.
-4. Opportunities use the tenant's currency; the currency column is kept for later.
-5. When a user changes team, team_id on the records they own changes with them.
-6. Activities and tasks use separate lead_id, account_id, contact_id and opportunity_id columns instead of related_type and related_id, because PostgreSQL cannot enforce a foreign key on the latter.
-7. A task's assignee is its owner_id.
+2026-12-18 (docs/adr/0002-domain-model.md):
+5. Leads replace opportunities and carry the quote amount; there is no opportunities table.
+6. accounts and contacts are replaced by one customers table; a customer is one person.
+7. Winning a lead creates a project.
+8. Roles, lifecycle stages, lead sources and enquiry types are rows per tenant, not enums.
+9. Money columns use the tenant's currency; there is no currency column for now.

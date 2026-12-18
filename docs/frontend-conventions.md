@@ -8,7 +8,9 @@ Status: no code yet.
 - After sign-in, sign-out or a tenant switch, clear all cached data of the previous tenant and reload other open tabs
 - After changing a record, refresh the other records too, because records show parts of each other
 - Every error code in docs/api-conventions.md has an English text in the i18n resources
-- Use Ant Design components for tables, forms and dialogs before writing custom ones
+- Use Mantine components before writing custom ones: mantine-datatable for tables, @mantine/form for forms, @mantine/modals for confirmations, lucide-react for icons
+- Set colours, radius and component defaults in the Mantine theme, not on single pages
+- Mantine date fields work with text values without a time zone. Convert them with the time zone of the tenant when showing and when sending them
 - Every page handles loading, empty and error states
 - No hard-coded user-facing text: use react-i18next keys (English is the only language for now)
 - Format dates, numbers and money with the tenant locale (default en-NZ, NZD, dd/MM/yyyy)
