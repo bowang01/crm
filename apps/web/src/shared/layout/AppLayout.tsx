@@ -13,29 +13,46 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { House, type LucideIcon, PanelLeft } from "lucide-react";
+import { House, type LucideIcon, PanelLeft, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
 import { useGetSession } from "../../api/generated/endpoints/session-controller/session-controller";
 import { useSignOut } from "../../session/useSignOut";
+import { useMayManageSettings } from "../../settings/useMayManageSettings";
 import { TenantSwitcher } from "./TenantSwitcher";
 
 interface NavItem {
   to: string;
-  labelKey: "nav.home";
+  labelKey: "nav.home" | "nav.settings";
   icon: LucideIcon;
 }
 
-/** Menu groups; later sprints add their pages here. */
-const navGroups: { labelKey: "nav.groups.work"; items: NavItem[] }[] = [
-  { labelKey: "nav.groups.work", items: [{ to: "/", labelKey: "nav.home", icon: House }] },
-];
+interface NavGroup {
+  labelKey: "nav.groups.work" | "nav.groups.system";
+  items: NavItem[];
+}
+
+/** Menu groups; later sprints add their pages here. Settings only for roles that may change them. */
+function useNavGroups(): NavGroup[] {
+  const mayManageSettings = useMayManageSettings();
+  const groups: NavGroup[] = [
+    { labelKey: "nav.groups.work", items: [{ to: "/", labelKey: "nav.home", icon: House }] },
+  ];
+  if (mayManageSettings) {
+    groups.push({
+      labelKey: "nav.groups.system",
+      items: [{ to: "/settings", labelKey: "nav.settings", icon: Settings }],
+    });
+  }
+  return groups;
+}
 
 export function AppLayout() {
   const { t } = useTranslation();
   const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure();
   const [folded, { toggle: toggleFolded }] = useDisclosure();
   const session = useGetSession();
+  const navGroups = useNavGroups();
   const tenantKey = `${session.data?.user.id ?? ""}-${session.data?.currentTenant?.id ?? ""}`;
 
   return (
@@ -116,7 +133,7 @@ function SideLink({
       aria-label={label}
       label={folded ? undefined : label}
       leftSection={<Icon size={18} />}
-      active={pathname === item.to}
+      active={item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)}
       onClick={onNavigate}
       w="auto"
       mx="sm"

@@ -7,13 +7,15 @@ import { theme } from "./theme";
 
 interface AppProvidersProps {
   queryClient: QueryClient;
+  /** "test" turns off transitions, portals and the detached-target check, which jsdom cannot handle. */
+  env?: "default" | "test";
   children: ReactNode;
 }
 
 /** Everything around the router. Tests use the same providers with a fresh QueryClient. */
-export function AppProviders({ queryClient, children }: AppProvidersProps) {
+export function AppProviders({ queryClient, env = "default", children }: AppProvidersProps) {
   return (
-    <MantineProvider theme={theme}>
+    <MantineProvider theme={theme} env={env}>
       <QueryClientProvider client={queryClient}>
         <ModalsProvider>
           <Notifications />

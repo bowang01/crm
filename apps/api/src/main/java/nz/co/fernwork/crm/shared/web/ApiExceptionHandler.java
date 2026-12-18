@@ -1,6 +1,7 @@
 package nz.co.fernwork.crm.shared.web;
 
 import java.util.List;
+import java.util.Set;
 import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -28,6 +29,14 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    /** The unique name indexes of the settings tables (V3); a clash on one of them is NAME_TAKEN. */
+    private static final Set<String> NAME_INDEXES = Set.of(
+            "ux_lifecycle_stages_kind_name",
+            "ux_lead_sources_name",
+            "ux_enquiry_types_name",
+            "ux_services_name",
+            "ux_quote_packages_name");
 
     /** One field message of VALIDATION_FAILED. */
     public record FieldMessage(String field, String message) {}
@@ -58,6 +67,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 ? String.valueOf(violation.getConstraintName())
                 : "unknown";
         log.warn("Database constraint refused a change: {}", constraint);
+        if (NAME_INDEXES.contains(constraint)) {
+            return problem(ErrorCode.NAME_TAKEN);
+        }
         return problem(ErrorCode.CONFLICT);
     }
 

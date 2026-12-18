@@ -9,14 +9,16 @@ export interface MockResponse {
 type Handler = MockResponse | ((body: unknown) => MockResponse);
 
 /**
- * Replaces fetch with fixed answers per "METHOD /path". Unknown requests fail the test with a 404.
+ * Replaces fetch with fixed answers per "METHOD /path?query" or "METHOD /path". Unknown requests
+ * fail the test with a 404.
  * Returns the mock, so tests can check which requests were sent.
  */
 export function mockApi(handlers: Record<string, Handler>) {
   const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const path = pathOf(input);
     const method = (init?.method ?? "GET").toUpperCase();
-    const handler = handlers[`${method} ${path}`];
+    const handler =
+      handlers[`${method} ${path}${searchOf(input)}`] ?? handlers[`${method} ${path}`];
     const body = bodyOf(init);
     const answer =
       handler === undefined
@@ -44,6 +46,12 @@ export function mockApi(handlers: Record<string, Handler>) {
 export function pathOf(input: RequestInfo | URL): string {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   return new URL(url, "http://localhost").pathname;
+}
+
+/** The query string of a request that fetch received, with its ?, or an empty string. */
+export function searchOf(input: RequestInfo | URL): string {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return new URL(url, "http://localhost").search;
 }
 
 /** The JSON body of a request that fetch received. */

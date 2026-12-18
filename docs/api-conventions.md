@@ -5,7 +5,7 @@
 - Enum values: upper case with underscores, the same as in Java and in the database, e.g. DISQUALIFIED
 - Values a tenant sets up (lifecycle stages, roles, lead sources, enquiry types) are not enums: they are referenced by id and come from their own endpoints. A stage carries its fixed `outcome` (WON, LOST, DISQUALIFIED, COMPLETED or null), which is what the frontend checks
 - Single resource: return the resource object
-- Lists: { items, page, pageSize, total }
+- Lists: { items, page, pageSize, total }. Exception: the lifecycle stages of one kind are one ordered set of a few rows and come as a plain array
 - Pagination: page (starts at 1), pageSize (default 20, max 100)
 - Times: ISO 8601 with offset, stored in UTC
 - Errors: RFC 9457 Problem Details (application/problem+json), with an extra `code` field from the table below. VALIDATION_FAILED also has `errors`: a list of messages per field
@@ -28,7 +28,8 @@
 | LEAD_CLOSED | 409 | The lead is won, lost or disqualified and cannot change |
 | LEAD_WON | 409 | A won lead cannot be corrected or deleted, because its project exists |
 | QUOTE_REQUIRED | 409 | The lead needs a quote for this stage or for Lost |
-| IN_USE | 409 | A stage, role, team, lead source or enquiry type that is in use cannot be deleted |
+| NAME_TAKEN | 409 | Another stage, lead source, enquiry type, service or standard quote of the tenant already has this name (case ignored) |
+| IN_USE | 409 | A stage, role, team, lead source, enquiry type or service that is in use cannot be deleted |
 | ONLY_ADMIN | 409 | The only admin cannot change their own role |
 | CANNOT_DEACTIVATE_SELF | 409 | Members cannot deactivate themselves |
 | INTERNAL_ERROR | 500 | Unexpected error |

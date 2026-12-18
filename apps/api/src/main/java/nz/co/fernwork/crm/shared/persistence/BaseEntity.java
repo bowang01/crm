@@ -8,6 +8,8 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
 import org.hibernate.annotations.Filter;
 import org.hibernate.annotations.FilterDef;
 import org.hibernate.annotations.TenantId;
@@ -77,6 +79,16 @@ public abstract class BaseEntity {
 
     public int getVersion() {
         return version;
+    }
+
+    /**
+     * Refuses a change that was based on an older version of the row (docs/api-conventions.md,
+     * "Concurrent edits"). JPA checks the version again when the change is written.
+     */
+    public void checkVersion(int expected) {
+        if (version != expected) {
+            throw new CrmException(ErrorCode.CONCURRENCY_CONFLICT);
+        }
     }
 
     /** Soft delete: the row stays and the filter hides it. Only the privacy purge removes rows. */
