@@ -1,4 +1,6 @@
 # Weekly update pull requests against develop. CI must pass before merging.
+# Stable over newest: no major versions (they are chosen by hand and recorded in docs/adr/),
+# and nothing released less than 7 days ago. GitHub Actions may move to new majors.
 version: 2
 updates:
   - package-ecosystem: maven
@@ -6,34 +8,65 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
+  # Docker base images (JDK/JRE, Maven): patch updates only; Java and Maven versions are chosen by hand
   - package-ecosystem: docker
     directory: /apps/api
     target-branch: develop
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: npm
     directory: /apps/web
     target-branch: develop
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
+  # Node (LTS lines only) and nginx (stable, even minor versions): patch updates only
   - package-ecosystem: docker
     directory: /apps/web
     target-branch: develop
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
-  # postgres and flyway images in docker-compose.yml. Keep flyway equal to the version Spring Boot manages
+  # postgres image in docker-compose.yml. Flyway is never bumped here: it must equal the version
+  # Spring Boot manages for the api (pom.xml parent), so it moves together with Spring Boot.
   - package-ecosystem: docker-compose
     directory: /
     target-branch: develop
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "flyway/flyway"
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
