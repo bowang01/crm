@@ -38,26 +38,30 @@ Backend (apps/api, Docker must be running for the tests):
 - One test class: ./mvnw test -Dtest=ApplicationTests
 - ./mvnw verify also rewrites openapi/crm-api.json; commit it with the API change
 
-Frontend: no code yet. [TBD] with the first code of apps/web.
+Frontend (apps/web, pnpm):
+- All checks: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+- Fix formatting: pnpm format
+- After an API change: run ./mvnw verify in apps/api (writes the spec), then pnpm gen:api, and commit both
 
 Local environment (repo root):
 - Start PostgreSQL (localhost:5433, database crm_dev): docker compose up -d db
 - Create or update the tables: docker compose run --rm migrate
-- Start the backend (localhost:8080, runs the migrations on start): docker compose up -d --build api
+- Start the whole app (localhost:8082; the api runs the migrations on start): docker compose up -d --build
+- Backend only (localhost:8081, Swagger UI at /swagger-ui.html): docker compose up -d --build api
 - Start the prototype (localhost:8090): docker compose up -d --build prototype. Stop it: docker compose stop prototype
 - Stop without losing data: docker compose stop
 
 All checks for the side you changed must pass before committing.
 
 ## Layout
-- apps/web: React frontend, no code yet
-  - Planned: src/<feature>, one folder per feature; src/shared, src/i18n, src/app for common code
-  - Planned: src/api/generated, the API client generated from the backend OpenAPI spec. Never edit by hand; regenerate instead
+- apps/web: React frontend (skeleton: app shell, home and not-found pages)
+  - src/<feature>, one folder per feature; src/shared, src/i18n, src/app for common code
+  - src/api/generated: the API client generated from the backend OpenAPI spec. Never edit by hand; regenerate instead
 - apps/api: one Maven project, root package nz.co.fernwork.crm; packages by business module, then by model, e.g. sales/lead (details in docs/architecture.md). Flyway migrations in src/main/resources/db/migration. So far only the application skeleton exists
   - openapi/crm-api.json: the OpenAPI spec written by the tests. Never edit by hand
 - prototype/: throwaway clickable prototype with invented data, used to agree on pages and flows (prototype/README.md). Never copy its code into apps/web; its English texts may be reused
 - docs/: shared docs (see "Which doc to read"); docs/adr/ holds architecture decision records
-- docker-compose.yml: local PostgreSQL, api, Flyway and the prototype. The web service is added with its code
+- docker-compose.yml: local PostgreSQL, api, web, Flyway and the prototype
 
 ## Multi-tenancy
 - Every business table has a non-null tenant_id

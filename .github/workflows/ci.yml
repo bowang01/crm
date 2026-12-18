@@ -1,7 +1,6 @@
 name: CI
 
 # Branch protection on main and develop requires the jobs "api" and "web" by name.
-# "web" checks nothing until there is frontend code; replace it together with the first code of apps/web.
 on:
   pull_request:
   push:
@@ -38,5 +37,30 @@ jobs:
   web:
     name: web
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
     steps:
-      - run: echo "No frontend code yet"
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      # The generated client must match the committed backend spec
+      - name: Check the generated API client is up to date
+        run: |
+          pnpm gen:api
+          if [ -n "$(git status --porcelain -- src/api/generated)" ]; then
+            echo "src/api/generated is out of date. Run pnpm gen:api and commit the result."
+            git status --porcelain -- src/api/generated
+            exit 1
+          fi
