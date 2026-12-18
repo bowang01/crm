@@ -1,6 +1,6 @@
 # Backend architecture (apps/api)
 
-Status: design. Only the first database migration exists. Library choices and their reasons: docs/adr/0001-initial-architecture.md
+Status: skeleton. The application starts and runs the first migration; no business module exists yet. Library choices and their reasons: docs/adr/0001-initial-architecture.md
 
 ## Project
 - One Maven project in apps/api, root package nz.co.fernwork.crm
@@ -65,7 +65,8 @@ The code is split into business modules, one top-level package each under nz.co.
 - Phase 2 adds its own modules (pool, inbox, messaging, campaigns, invoicing, calendar); their rows go in this table when they are designed
 - Data is changed only by its own module. When sales needs a change in activities, for example when a customer is deleted, sales defines an interface in sales.spi and activities implements it, in the same transaction
 - Read-only queries may read tables of other modules, for example the name of the owner
-- ArchUnit tests check the "May use" column, that other modules use only the spi package, that controllers use no repositories, that entities have no public setters, that no entity is returned from a controller, and that nothing imports com.fasterxml.jackson (Spring Boot 4 uses Jackson 3, tools.jackson)
+- ArchitectureTests (ArchUnit) checks that controllers use no repositories or EntityManager, that no controller method returns an entity (also inside generics such as List or ResponseEntity), that repositories are not public, that entities, mapped superclasses and embeddables have no public setters, and that nothing imports com.fasterxml.jackson except its annotation package (Spring Boot 4 uses Jackson 3, tools.jackson)
+- The rules for the "May use" column and for using other modules only through their spi package are added with the first business module
 
 ## Rules
 - Controllers stay thin: no business logic, no repositories or EntityManager. Simple validation on the request records, rules in the entities, data access in repositories and query classes

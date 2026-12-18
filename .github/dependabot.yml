@@ -1,0 +1,28 @@
+# Weekly update pull requests against develop. CI must pass before merging.
+# npm for apps/web is added together with the frontend code.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /apps/api
+    target-branch: develop
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /apps/api
+    target-branch: develop
+    schedule:
+      interval: weekly
+
+  # postgres and flyway images in docker-compose.yml. Keep flyway equal to the version Spring Boot manages
+  - package-ecosystem: docker-compose
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly

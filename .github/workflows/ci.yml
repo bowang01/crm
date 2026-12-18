@@ -1,7 +1,7 @@
 name: CI
 
 # Branch protection on main and develop requires the jobs "api" and "web" by name.
-# There is no code yet, so they check nothing. Replace each one with the real checks together with the first code.
+# "web" checks nothing until there is frontend code; replace it together with the first code of apps/web.
 on:
   pull_request:
   push:
@@ -14,8 +14,26 @@ jobs:
   api:
     name: api
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
     steps:
-      - run: echo "No backend code yet"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      # Format, compile, ArchUnit rules and integration tests on PostgreSQL (Testcontainers)
+      - run: ./mvnw -B verify
+      # The tests rewrite the OpenAPI spec; it must match the committed file
+      - name: Check the OpenAPI spec is up to date
+        run: |
+          if [ -n "$(git status --porcelain -- openapi)" ]; then
+            echo "apps/api/openapi/crm-api.json is out of date. Run ./mvnw verify and commit the file."
+            git status --porcelain -- openapi
+            exit 1
+          fi
 
   web:
     name: web

@@ -1,0 +1,64 @@
+# Shared settings. The database connection always comes from environment variables;
+# docker-compose.yml sets them for local development. No secrets in this file.
+spring:
+  application:
+    name: crm-api
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    # No query may run while the response is written (docs/architecture.md)
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema; Hibernate only checks that the entities match it
+      ddl-auto: validate
+    properties:
+      # Instants are written and read as UTC (timestamptz), whatever the server time zone
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+# The OpenAPI description and Swagger UI are off unless a profile turns them on
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
+
+---
+# Local development (docker compose)
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+---
+# Production: JSON logs to stdout, collected by docker
+spring:
+  config:
+    activate:
+      on-profile: prod
+logging:
+  structured:
+    format:
+      console: ecs
