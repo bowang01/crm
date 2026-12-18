@@ -111,7 +111,7 @@ Code flows one way: feature/<name> or fix/<name> → develop → main.
 - Do not commit directly to main or develop
 - Commit, push, open or merge a pull request only after the user's review (see Working style)
 - GitHub Actions (.github/workflows/ci.yml) runs on every pull request; main and develop accept only pull requests whose "api" and "web" checks pass
-- Dependabot (.github/dependabot.yml) opens weekly update pull requests against develop: patches and minors only, at least 7 days after release. Major versions are chosen by hand (stable majors, not the newest)
+- Dependencies are updated by hand: patches and minors as needed (security fixes first), each on its own branch through develop. Major versions are chosen deliberately (stable majors, not the newest)
 
 ## Never
 - Read or modify .env files or application-local.yml / other local secrets
