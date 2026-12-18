@@ -9,7 +9,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     mvn -B -q package -DskipTests -Dspotless.check.skip=true
 
 # Run stage: only the JRE and the jar, running as a non-root user
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 RUN useradd --system --uid 10001 --no-create-home app
 WORKDIR /app
 COPY --from=build /build/target/crm-api-*.jar app.jar
