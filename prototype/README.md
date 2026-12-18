@@ -51,20 +51,20 @@ To open it from another computer in the same network, set `PROTOTYPE_BIND=0.0.0.
 ## Round 4
 - Settings, Members (admin): invite by email, change role or team, deactivate and reactivate. Records move to the new team with their owner. Deactivating asks who gets the work. The only admin cannot change role, and nobody can deactivate themselves. Invitations are only pretended, so an invited person stays invited
 - Settings, Teams (admin): add, rename and delete. A team with members cannot be deleted, and a team without a manager is marked
-- Settings, Roles and permissions (admin): each business decides what its roles can do, and can add, rename and delete roles. Changes work at once on the pages. Admin is fixed and can do everything. Only an admin changes roles or makes somebody an admin. Harbourline has a role of its own, Office assistant. The domain model still describes three fixed roles
+- Settings, Roles and permissions (admin): each business decides what its roles can do, and can add, rename and delete roles. Changes work at once on the pages. Admin is fixed and can do everything. Only an admin changes roles or makes somebody an admin. Harbourline has a role of its own, Office assistant
 - Settings, Lead sources (admin): add, edit, hide and delete the sources a business works with. A website form or third-party platform delivers enquiries to the pool, and shows the form code or forwarding address it needs (pretended). A source marked as collected by someone else asks for a privacy notice. A source in use can be hidden, not deleted
 - Settings, Company profile, Enquiry types, Price list and Quotes and invoices (admin): each business enters who it is, what customers ask for, what it sells and how quotes and invoices are numbered. Standard quotes are made from the price list. A business that is not registered for GST charges none: Southern Sign Works shows this
 - Settings, Templates: email and SMS templates in a tab each
 - Settings has a second menu next to the main one, and pages use the whole window without margins
 
 ## Look and feel
-- Built with Mantine, the component library planned for apps/web (docs/adr/0003-mantine-ui-library.md). Colours, radius and component defaults are in the theme in src/main.tsx; src/ui.tsx and src/forms.tsx hold the shared pieces
+- Built with Mantine, the component library planned for apps/web. Colours, radius and component defaults are in the theme in src/main.tsx; src/ui.tsx and src/forms.tsx hold the shared pieces
 - White side menu that folds to icons, and a top bar with search (Ctrl K), New and the user menu on every page
 - For desktop browsers only, and forms check only required fields. The real frontend adds the phone layout and the full checks
 - Leads and projects open as a board, with a table as the other view. A project can be dragged to any status. A lead can be dragged to the next stage or to Won, with the same rules as the buttons on the lead
 - Records show the key facts under the title, the main content in tabs, and people and tasks on the right
 
-Leads without opportunities (agreed on 17/12/2026), the pool, inbox, projects and campaigns are not in the requirements, the domain model or the database schema yet.
+The pool, inbox and campaigns are Phase 2 (docs/adr/0002-domain-model.md) and are not in the domain model or the database schema yet.
 
 Buttons for forms that come later show a short message instead.
 
