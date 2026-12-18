@@ -66,7 +66,7 @@ This record holds every technical decision made before development started. The 
 | Containers | Docker; docker compose for local dev and production. The api image comes from a multi-stage Dockerfile: Maven build, then a Java 21 JRE image running as a non-root user | Same environment everywhere; a Dockerfile is easier to read and debug than buildpacks |
 | Hosting | One Hostinger KVM VPS: Caddy (HTTPS) + nginx (web) + api + PostgreSQL; data center not chosen yet | Existing provider, low cost. Hostinger VPS has no NZ/AU location; nearest are Malaysia and Indonesia |
 | CI/CD | GitHub Actions → GitHub Container Registry → SSH to VPS → docker compose pull/up, then wait for the health endpoint; roll back to the previous image if it does not report UP | Code is on GitHub; the VPS only pulls images; a broken release is caught by the deploy, not by customers |
-| Dependency updates | GitHub Dependabot, weekly, for Maven, npm, Docker images and GitHub Actions | Security fixes arrive as pull requests that CI checks |
+| Dependency updates | By hand, no Dependabot for now: patches and minors as needed, majors chosen deliberately | Avoids a stream of automated pull requests while the project is young; can be added later |
 | Backups | Nightly pg_dump copied off the VPS + VPS snapshots; restores tested | Single server, so backups must live elsewhere |
 
 ### Decided when the feature is built
