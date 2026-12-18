@@ -4,16 +4,16 @@
 > Keep only tool-agnostic rules here; Claude-specific notes go in CLAUDE.md.
 > Items marked [TBD] are still open.
 
-A multi-tenant SaaS CRM for businesses in New Zealand to manage leads, accounts, contacts, opportunities, activities and tasks.
+A multi-tenant SaaS CRM for businesses in New Zealand to manage customers, leads with quotes, projects, activities, tasks and meetings. Built for trades and service businesses that quote for a job, win it and then do the work.
 Each customer business is a tenant; tenants must never see each other's data.
-Decisions: docs/adr/ (0001 holds all initial architecture decisions; new decisions start at 0003)
+Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; new decisions start at 0003)
 
 ## Which doc to read
 Read only the docs that match the task; they are not loaded automatically.
 
 | Task | Read |
 | --- | --- |
-| Business rules, entities, opportunity stages, access scope | docs/domain-model.md |
+| Business rules, entities, lead stages, roles, access scope | docs/domain-model.md |
 | Backend code (layers, controllers, queries) | docs/architecture.md |
 | API endpoints, pagination, errors | docs/api-conventions.md |
 | Database tables and columns | docs/database-schema.md |
@@ -23,57 +23,73 @@ Read only the docs that match the task; they are not loaded automatically.
 
 ## Tech stack
 - Frontend: React + TypeScript (apps/web)
-  - Vite, React Router, Ant Design, TanStack Query (server data), orval (client and types generated from OpenAPI), Zustand (client-only global state), Vitest + Testing Library
+  - Vite, React Router, Mantine (core, hooks, form, dates, notifications, modals, spotlight) with mantine-datatable and lucide-react, TanStack Query (server data), orval (client and types generated from OpenAPI), Zustand (client-only global state), Vitest + Testing Library
 - Backend: Java 21 / Spring Boot 4.2 (apps/api)
-  - Maven, Spring MVC, Spring Data JPA / Hibernate (JdbcClient only for complex reports), Flyway, Jakarta Validation, Spring Security with Microsoft and Google sign-in, Spring Session JDBC, springdoc-openapi, Logback, JobRunr (PostgreSQL storage), JUnit + Testcontainers, ArchUnit, Spotless
-- Database: PostgreSQL, shared database with TenantId on every business table
+  - Maven, Spring MVC, Spring Data JPA / Hibernate 7 (JdbcClient only for complex reports), Flyway, Jakarta Validation, Spring Security with Microsoft and Google sign-in, Spring Session JDBC, springdoc-openapi 3, Jackson 3, Spring Boot Actuator (health only), Logback, JobRunr (PostgreSQL storage), JUnit 6 + Testcontainers, ArchUnit, Spotless (palantir-java-format). No Lombok
+- Database: PostgreSQL, shared database with tenant_id on every business table
 - Containers: Docker; docker compose for local dev and production
 - Hosting: one Hostinger KVM VPS running Caddy (HTTPS), web (nginx), api and PostgreSQL; CI/CD with GitHub Actions → GHCR → SSH deploy
-- UI language: English. All user-facing text goes through react-i18next (keys like t("account.create"), English resource files) so more languages can be added later
+- UI language: English. All user-facing text goes through react-i18next (keys like t("customer.create"), English resource files) so more languages can be added later
 
 ## Commands
-There is no application code yet, so there are no build, run or test commands. [TBD] with the first code of apps/web and apps/api.
+Backend (apps/api, Docker must be running for the tests):
+- All checks (format, compile, ArchUnit, tests on PostgreSQL via Testcontainers): ./mvnw verify
+- Fix formatting: ./mvnw spotless:apply
+- One test class: ./mvnw test -Dtest=ApplicationTests
+- ./mvnw verify also rewrites openapi/crm-api.json; commit it with the API change
+
+Frontend (apps/web, pnpm):
+- All checks: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+- Fix formatting: pnpm format
+- After an API change: run ./mvnw verify in apps/api (writes the spec), then pnpm gen:api, and commit both
 
 Local environment (repo root):
 - Start PostgreSQL (localhost:5433, database crm_dev): docker compose up -d db
 - Create or update the tables: docker compose run --rm migrate
+- Start the whole app (localhost:8082; the api runs the migrations on start): docker compose up -d --build
+- Backend only (localhost:8081, Swagger UI at /swagger-ui.html): docker compose up -d --build api
+- Start the prototype (localhost:8090): docker compose up -d --build prototype. Stop it: docker compose stop prototype
 - Stop without losing data: docker compose stop
 
 All checks for the side you changed must pass before committing.
 
 ## Layout
-- apps/web: React frontend, no code yet
-  - Planned: src/<feature>, one folder per feature; src/shared, src/i18n, src/app for common code
-  - Planned: src/api/generated, the API client generated from the backend OpenAPI spec. Never edit by hand; regenerate instead
-- apps/api: Maven project with the modules crm-api, crm-application, crm-domain, crm-infrastructure (details in docs/architecture.md). Only the first Flyway migration in crm-infrastructure exists
-  - Planned: openapi/crm-api.json, the OpenAPI spec written by the build. Never edit by hand
+- apps/web: React frontend (skeleton: app shell, home and not-found pages)
+  - src/<feature>, one folder per feature; src/shared, src/i18n, src/app for common code
+  - src/api/generated: the API client generated from the backend OpenAPI spec. Never edit by hand; regenerate instead
+- apps/api: one Maven project, root package nz.co.fernwork.crm; packages by business module, then by model, e.g. sales/lead (details in docs/architecture.md). Flyway migrations in src/main/resources/db/migration. So far only the application skeleton exists
+  - openapi/crm-api.json: the OpenAPI spec written by the tests. Never edit by hand
+- prototype/: throwaway clickable prototype with invented data, used to agree on pages and flows (prototype/README.md). Never copy its code into apps/web; its English texts may be reused
 - docs/: shared docs (see "Which doc to read"); docs/adr/ holds architecture decision records
-- docker-compose.yml: local PostgreSQL and Flyway. The api and web services are added with their code
+- docker-compose.yml: local PostgreSQL, api, web, Flyway and the prototype
 
 ## Multi-tenancy
-- Every business table has a non-null TenantId
+- Every business table has a non-null tenant_id
 - A user can belong to several tenants; role and team are stored per tenant (TenantMembership)
-- The current tenant comes only from the server-side session behind the auth cookie. The switch-tenant endpoint is the only one that accepts a TenantId from the client, and it must verify an active membership first
-- Hibernate filters apply TenantId on every query; switching a filter off is forbidden outside the reviewed exceptions listed in docs/architecture.md. Native SQL is not filtered and must contain the conditions itself
-- Unique indexes include TenantId (e.g. unique email per tenant, not globally)
+- The current tenant comes only from the server-side session behind the auth cookie. The switch-tenant endpoint is the only one that accepts a tenant_id from the client, and it must verify an active membership first
+- Hibernate `@TenantId` applies tenant_id to every JPA query and cannot be switched off. Hibernate filters apply access scope and soft delete; switching them off is forbidden outside the reviewed exceptions listed in docs/architecture.md. Native SQL and JdbcClient are not filtered and must contain the conditions themselves
+- Unique indexes include tenant_id (e.g. unique email per tenant, not globally)
 - Tests for any data access must include a cross-tenant case: tenant A must not read or change tenant B's data
 
 ## Code rules
-- Background jobs run through JobRunr and always carry the TenantId they work for
-- Data for complex reports may use JdbcClient with hand-written SQL, which must still filter by TenantId and scope
-- Within a tenant, every query also filters by access scope (OwnerId / TeamId; levels in docs/domain-model.md)
+- Background jobs run through JobRunr and always carry the tenant_id they work for
+- Data for complex reports may use JdbcClient with hand-written SQL, which must still filter by tenant_id and scope
+- Within a tenant, every query also filters by access scope (owner_id / team_id; levels in docs/domain-model.md)
 - Money: BigDecimal in Java (never double) and numeric(18,2) in PostgreSQL, with a currency code (default NZD); quotes show amounts excluding and including GST (15%)
 - Times: Instant in Java, stored as UTC (timestamptz); each tenant has a time zone (default Pacific/Auckland) used for display and reminders
 - Locale defaults: en-NZ, dates shown as dd/MM/yyyy, NZ phone and address formats
-- Every business table is soft-deleted (DeletedAt); use a query filter to hide deleted rows. Only the privacy purge physically deletes rows
+- Every business table is soft-deleted (deleted_at); use a query filter to hide deleted rows. Only the privacy purge physically deletes rows
 - Every new endpoint needs request validation and at least one test
 - List endpoints must be paginated
 - Java: records for requests and responses, constructor injection only, no null returned from methods (use Optional)
+- No Lombok. Entities have no public setters: state changes go through methods that hold the rules (e.g. lead.win())
+- No interface + impl pairs for services or repositories; repositories are package-private
+- Jackson 3 only (tools.jackson); never import com.fasterxml.jackson, except the annotations in com.fasterxml.jackson.annotation, which Jackson 3 keeps
 - Frontend and backend share contracts only through the OpenAPI spec; do not hand-write duplicate DTO types in the frontend
 
 ## Privacy (New Zealand Privacy Act 2020)
 - Never write personal information (names, emails, phones, notes) to logs
-- Record where each contact's data came from (source field); data collected from a third party may require notifying the person (IPP3A, in force from 1 May 2026)
+- Record where each customer's and lead's data came from (source field); data collected from a third party may require notifying the person (IPP3A, in force from 1 May 2026)
 - Support exporting and correcting all data about one person, and permanently purging it on request
 - Security-relevant actions (login, export, delete, permission change) go to an audit log
 

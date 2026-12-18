@@ -1,13 +1,13 @@
-# 0001 Initial architecture
+# 0001 Initial architecture and stack
 
-- Date: 2026-12-12, backend rows updated 2026-12-17
+- Date: 2026-12-18
 - Status: Accepted
 
-This record holds every decision made before development started. Later decisions get their own file, starting at 0002, in the same format (Context, Decision, Consequences). Never rewrite an accepted record; add a new one that supersedes it.
+This record holds every technical decision made before development started. The business model is in 0002. Later decisions get their own file, starting at 0003, in the same format (Context, Decision, Consequences). Never rewrite an accepted record; add a new one that supersedes it.
 
 ## Context
-- A multi-tenant SaaS CRM for businesses in New Zealand: accounts, contacts, opportunities, activities and tasks
-- Built by one developer, mostly with AI coding agents, so conventions must be explicit and written down once (in docs/)
+- A multi-tenant SaaS CRM for New Zealand trades and service businesses that quote for a job, win it and then do the work: customers, leads with quotes, projects, activities, tasks and meetings
+- Built by one developer, mostly with AI coding agents, so conventions must be explicit, written down once (in docs/) and checked by tests where possible
 - Hosting must fit the existing Hostinger account and stay cheap at the start
 
 ## Decision
@@ -18,49 +18,76 @@ This record holds every decision made before development started. Later decision
 | Product type | Multi-tenant SaaS; each customer business is a tenant | One deployment serves all customers |
 | Market | New Zealand: en-NZ, NZD, GST 15%, Pacific/Auckland (per-tenant setting) | Target market |
 | UI language | English, all text through react-i18next | NZ market; more languages later without code changes |
-| Privacy | New Zealand Privacy Act 2020, incl. IPP3A (from 1 May 2026) | Legal requirement; shapes logging, contact source and data purge rules |
+| Privacy | New Zealand Privacy Act 2020, incl. IPP3A (from 1 May 2026) | Legal requirement; shapes logging, customer source and data purge rules |
 
-### Stack and libraries
+### Frontend
 | # | Area | Choice | Why |
 | --- | --- | --- | --- |
-| 1 | Frontend | React + TypeScript, built with Vite (SPA) | Largest ecosystem; no SSR needed for a signed-in app; static output for nginx |
+| 1 | Framework | React + TypeScript, built with Vite (SPA) | Largest ecosystem; no SSR needed for a signed-in app; static output for nginx |
 | 2 | Routing | React Router | Most widely used, well known to AI agents |
-| 3 | UI library | Ant Design | Strong tables and forms, which a CRM is made of |
+| 3 | UI library | Mantine 9: core, hooks, form, dates (with dayjs), notifications, modals, spotlight; mantine-datatable (with clsx) for tables; lucide-react for icons. Colours, radius and component defaults in one Mantine theme | The same prototype page was built with Ant Design, shadcn/ui, Mantine and MUI; Mantine looked best without heavy restyling and covers forms, dates, dialogs and global search |
 | 4 | Server data | TanStack Query | Caching, loading/error state and refetching without hand-written code |
-| 5 | API types and client | Generated with orval from the OpenAPI spec that springdoc-openapi writes | Frontend and backend are different languages; generation keeps contracts in sync at compile time |
+| 5 | API types and client | Generated with orval from the OpenAPI spec of the backend | Frontend and backend are different languages; generation keeps contracts in sync at compile time |
 | 6 | Client-only state | Zustand | Small and simple; server data stays in TanStack Query |
-| 7 | Backend | Java 21 (LTS) / Spring Boot 4.2 with Spring MVC controllers, built with Maven | Stable, widely used platform; controllers keep many CRUD endpoints uniform |
-| 8 | Backend structure | Clean Architecture with one Maven module per layer (crm-api, crm-application, crm-domain, crm-infrastructure), divided into business modules: docs/architecture.md | Business rules stay in the domain and cannot be bypassed; a wrong dependency between layers does not compile; ArchUnit checks the business modules |
-| 9 | Data access | Spring Data JPA / Hibernate; JdbcClient with hand-written SQL for complex reports; Flyway for schema changes | Hibernate filters add the tenant condition; plain SQL is clearer for reports; migrations are reviewed SQL files |
-| 10 | Validation | Jakarta Validation (Hibernate Validator) | Rules sit on the request records; part of the Spring ecosystem |
-| 11 | Sign-in | Spring Security, session cookie with the session stored in PostgreSQL (Spring Session JDBC), Microsoft and Google login | NZ businesses mostly use Microsoft 365 or Google Workspace; no per-user fees; a deployment does not sign users out |
-| 12 | Logging | Logback with Spring Boot's structured logging | Structured logs; no personal data in logs |
-| 13 | Background jobs | JobRunr with PostgreSQL storage | Retries and dashboard; a job runs once even with several API instances |
-| 14 | Testing | JUnit + Testcontainers (real PostgreSQL), ArchUnit; Vitest + Testing Library. Spotless for formatting | Cross-tenant isolation tests need a real database |
-| 15 | Database | PostgreSQL | Free, capable, row-level security available as a later second guard |
-| 16 | Billing | Stripe, later | Supports NZD and NZ businesses |
+| 7 | Testing | Vitest + Testing Library | Fits Vite |
+
+### Backend
+| # | Area | Choice | Why |
+| --- | --- | --- | --- |
+| 8 | Platform | Java 21 (LTS) / Spring Boot 4.2 with Spring MVC controllers, built with Maven. Platform threads; virtual threads stay off on Java 21 | Stable, widely used platform; controllers keep many CRUD endpoints uniform. On Java 21 a virtual thread inside `synchronized` blocks its carrier thread (fixed in Java 24), and the expected load does not need them |
+| 9 | Structure | One Maven project, root package nz.co.fernwork.crm. Top-level packages are business modules; inside them, one package per model (e.g. sales.lead) holding its entity, controller, service, queries, repository and records. Repositories are package-private. No interface + impl pairs for services or repositories. Details: docs/architecture.md | The layout the Spring Boot docs recommend; one change touches one folder; package-private repositories mean no code outside the model can skip the service and its filters. Spring proxies classes and Mockito mocks classes, so single-implementation interfaces only add files |
+| 10 | Data access | Spring Data JPA / Hibernate 7. List and detail queries in JPQL, selected straight into records. JdbcClient with hand-written SQL only for complex reports. No MyBatis or jOOQ. Flyway for schema changes | Hibernate's tenant, scope and soft-delete conditions apply only to JPA queries, so other query tools would need every condition written by hand; migrations are reviewed SQL files |
+| 11 | Primary keys | UUIDv7, generated by Hibernate (`@UuidGenerator(style = VERSION_7)`) | Known before the row is saved; time-ordered values keep indexes compact |
+| 12 | Validation | Jakarta Validation (Hibernate Validator) | Rules sit on the request records; part of the Spring ecosystem |
+| 13 | Sign-in | Spring Security: email and password (DelegatingPasswordEncoder, bcrypt by default), Microsoft and Google login (OAuth2 Client), session cookie with the session stored in PostgreSQL (Spring Session JDBC), CSRF protection with `csrf.spa()` | NZ businesses mostly use Microsoft 365 or Google Workspace; no per-user fees; a deployment does not sign users out; the password encoder can move to a stronger algorithm without breaking stored passwords; `csrf.spa()` is the built-in setup for single-page apps |
+| 14 | API description | springdoc-openapi 3. A test writes the spec to apps/api/openapi/crm-api.json and CI fails when the committed file is out of date. Swagger UI only in local development | The frontend client is generated from this file; a test can use the Testcontainers database, which a build plugin would have to set up separately |
+| 15 | JSON | Jackson 3 (package tools.jackson), the Spring Boot 4 default. Never com.fasterxml.jackson, except the annotations in com.fasterxml.jackson.annotation, which Jackson 3 keeps | Jackson 2 support is deprecated in Spring Boot 4 |
+| 16 | Boilerplate | No Lombok. Records for requests and responses; constructors written out (IDE-generated); entities expose behaviour methods and only the getters they need, no public setters | Records cover what Lombok saved on DTOs; setters on entities would let code skip the rules in methods such as lead.win(); Lombok's equals, hashCode and toString break JPA entities; Lombok depends on compiler internals |
+| 17 | Background jobs | JobRunr (Spring Boot 4 starter) with PostgreSQL storage | Retries and dashboard; a job runs once even with several API instances |
+| 18 | Logging | Logback with Spring Boot's structured logging: JSON to stdout in production, with request id and tenant id on every line | Structured logs that docker collects; no personal data in logs |
+| 19 | Health check | Spring Boot Actuator, only the health endpoint exposed, without details | Deploys wait for it before counting as done; uptime monitoring and docker health checks use it; it checks the database connection and disk space |
+| 20 | Testing | spring-boot-starter-test (JUnit 6, AssertJ, Mockito), Testcontainers with one shared PostgreSQL container, ArchUnit. Spotless with palantir-java-format | Cross-tenant isolation tests need a real database; ArchUnit turns the structure rules into failing tests; one formatter ends style discussions |
+| 21 | Database | PostgreSQL 17 | Free, capable, row-level security available as a later second guard |
+| 22 | Billing | Stripe, later | Supports NZD and NZ businesses |
 
 ### Data and tenancy
 | Area | Choice | Why |
 | --- | --- | --- |
-| Tenant isolation | Shared database and schema, TenantId on every business table, enforced by Hibernate filters and by foreign keys that include the tenant | Cheapest and simplest to run; the common SaaS approach |
-| Tenant identification | From the signed-in user; one app URL | Simplest; subdomains can come later |
-| Access scope | Own / team / all records inside a tenant | Covers sales rep, manager and admin; RBAC can come later |
-| Money | BigDecimal / numeric(18,2), currency code, default NZD | No floating-point errors; quotes show amounts with and without GST |
+| Tenant isolation | Shared database and schema, tenant_id on every business table, foreign keys that include the tenant. Hibernate `@TenantId` adds the tenant condition to every JPA query (also loading by id), fills tenant_id on insert and refuses changes to another tenant's rows; it cannot be switched off. Its root tenant is used only where docs/architecture.md allows it (sign-in) | Cheapest and simplest to run; the common SaaS approach. The built-in feature replaces a hand-written filter and entity listener for the most critical rule |
+| Access scope and soft delete | Hibernate filters (own / team / all, and deleted_at), which only the reviewed exceptions in docs/architecture.md may switch off | These conditions must be switchable; `@TenantId` and `@SoftDelete` are not |
+| Users and tenants | A user is a global sign-in account, unique by email. TenantMembership links a user to tenants and holds the role, team and status for each. After sign-in the user picks a tenant (skipped when there is only one); the server checks for an active membership, stores the tenant in the session and changes the session id. Switching tenant repeats the check | Some people work for more than one business and should not need a separate email for each |
+| Tenant identification | From the server-side session; one app URL | Simplest; subdomains can come later |
+| Money | BigDecimal / numeric(18,2), default NZD | No floating-point errors; quotes show amounts with and without GST |
 
 ### Repository and delivery
 | Area | Choice | Why |
 | --- | --- | --- |
 | Repository | One repo: apps/web and apps/api; no shared packages/ | Features change both sides; one PR shows everything. The languages differ, so nothing is shared as code |
-| Containers | Docker; docker compose for local dev and production | Same environment everywhere |
+| Containers | Docker; docker compose for local dev and production. The api image comes from a multi-stage Dockerfile: Maven build, then a Java 21 JRE image running as a non-root user | Same environment everywhere; a Dockerfile is easier to read and debug than buildpacks |
 | Hosting | One Hostinger KVM VPS: Caddy (HTTPS) + nginx (web) + api + PostgreSQL; data center not chosen yet | Existing provider, low cost. Hostinger VPS has no NZ/AU location; nearest are Malaysia and Indonesia |
-| CI/CD | GitHub Actions → GitHub Container Registry → SSH to VPS → docker compose pull/up | Code is on GitHub; the VPS only pulls images |
+| CI/CD | GitHub Actions → GitHub Container Registry → SSH to VPS → docker compose pull/up, then wait for the health endpoint; roll back to the previous image if it does not report UP | Code is on GitHub; the VPS only pulls images; a broken release is caught by the deploy, not by customers |
+| Dependency updates | GitHub Dependabot, weekly, for Maven, npm, Docker images and GitHub Actions | Security fixes arrive as pull requests that CI checks |
 | Backups | Nightly pg_dump copied off the VPS + VPS snapshots; restores tested | Single server, so backups must live elsewhere |
 
+### Decided when the feature is built
+| Area | Current direction | Decide before |
+| --- | --- | --- |
+| Email | Spring Mail over SMTP; provider to be compared | Member invitations |
+| Quote PDF | HTML template turned into PDF, by a Java library or a Gotenberg container | Quotes |
+| File storage | Disk on the VPS or S3-compatible object storage | Attachments |
+| CSV parsing | Apache Commons CSV | Imports |
+| Uptime monitoring | External service calling the health endpoint every minute | First production deployment |
+
 ## Consequences
-- Every table, index, query, background job and test must account for TenantId; a missing filter leaks data between customers. Hibernate filters skip native SQL, and skip loading by id unless applyToLoadByKey is set
-- Spring Boot supports each minor version for about a year, so plan an upgrade every year
+- Every table, index, query, background job and test must account for tenant_id; a missing condition leaks data between customers. `@TenantId` and the Hibernate filters do not apply to native SQL or JdbcClient, which must write the conditions out; the filters apply to loading by id only with applyToLoadByKey
+- The role and team come from the current membership, never from the user. Membership is checked on every request, so deactivating it takes effect on open sessions. The switch-tenant endpoint is the only one that accepts a tenant id from the client
+- Tests must cover a user with two tenants who tries to reach one tenant's data while signed in to the other. The frontend must clear its cached server data when the tenant changes
+- AI agents tend to write Lombok, setters and com.fasterxml.jackson imports from habit; ArchUnit rules catch setters on entities and Jackson 2 imports
+- `@UuidGenerator(style = VERSION_7)` is marked incubating in Hibernate 7; if it changes, a small generator of our own replaces it
+- Spring Boot supports each minor version for about a year, so plan an upgrade every year. Revisit virtual threads after moving to Java 25 or later
 - The frontend client must be regenerated after any API change
+- mantine-datatable is a separate community project: check that it supports a new Mantine major version before upgrading. There is no ready-made responsive table; lists need their own card layout on phones
+- Mantine date fields work with values without a time zone; convert them with the tenant's time zone before sending or showing. Mantine's few built-in texts come from i18n keys
 - One server means no high availability; a VPS outage stops the service. Revisit when uptime commitments matter
 - Data is stored outside New Zealand; the privacy policy must say where. Customers needing NZ or AU hosting would mean moving to AWS (ap-southeast-6), Azure New Zealand North or an Australian region
 - We run PostgreSQL ourselves: updates, backups, monitoring and disk space are our job

@@ -1,0 +1,638 @@
+/* Desktop layout only: the prototype has no phone version. Colours, radius and component styles come from the theme in main.tsx. */
+:root {
+  --line: var(--mantine-color-gray-3);
+  --soft: var(--mantine-color-gray-0);
+  --muted: var(--mantine-color-dimmed);
+  --danger: var(--mantine-color-red-8);
+}
+
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+body {
+  background: var(--soft);
+}
+
+/* Prototype controls: striped so nobody mistakes them for the product */
+.proto-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 6px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid #e3cf95;
+  background: repeating-linear-gradient(135deg, #fff6d9 0 12px, #fdf0c6 12px 24px);
+}
+.proto-bar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.proto-hint {
+  margin-right: auto;
+  color: #6b5a21;
+}
+
+/* Shell. The window scrolls, not the shell, so that the bar and the menu can stick to it. */
+.shell[data-mode] {
+  overflow: visible;
+}
+.topbar {
+  position: sticky;
+  z-index: 100;
+  top: 0;
+}
+.side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.page {
+  min-width: 0;
+}
+.page-inner {
+  padding: 0 10px 16px;
+}
+.nav-item {
+  border-radius: var(--mantine-radius-md);
+}
+.search-button {
+  flex: 0 1 420px;
+  min-width: 0;
+}
+.notification {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--mantine-radius-sm);
+}
+.notification:hover {
+  background: var(--soft);
+}
+
+/* Second menu, next to the first one and in the same style */
+.with-subnav {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  margin: 0 -10px -16px;
+}
+.subnav-content {
+  padding: 10px;
+}
+.subnav {
+  position: sticky;
+  top: 60px;
+  height: calc(100vh - 60px);
+  padding-bottom: 16px;
+  overflow-y: auto;
+  background: var(--mantine-color-white);
+  border-right: 1px solid var(--line);
+}
+.subnav-title {
+  margin: 0;
+  padding: 16px var(--mantine-spacing-lg) 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 650;
+}
+
+/* Pages use the whole window: blocks touch the menu and the edge, with a thin gap in between */
+.page-inner > .page-header {
+  margin: 0 -10px 10px;
+  padding: 12px 16px;
+  background: var(--mantine-color-white);
+  border-bottom: 1px solid var(--line);
+}
+.page-inner :is(.mantine-Card-root, .board-column):not(.lead-card) {
+  border-radius: var(--mantine-radius-sm);
+  box-shadow: none;
+}
+.page-inner > .mantine-SimpleGrid-root {
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.page-inner > .mantine-Card-root + * {
+  margin-top: 8px;
+}
+.page-inner > .filters {
+  margin: -10px -10px 10px;
+  padding: 10px 16px;
+  background: var(--mantine-color-white);
+  border-bottom: 1px solid var(--line);
+}
+.page-inner > .mantine-Tabs-root > [role="tablist"] {
+  margin: -10px -10px 10px;
+  padding: 0 8px;
+  background: var(--mantine-color-white);
+}
+
+/* Pages */
+.page-header {
+  margin-bottom: 20px;
+}
+.page-title {
+  overflow-wrap: anywhere;
+}
+.person {
+  min-width: 0;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.number {
+  font-variant-numeric: tabular-nums;
+}
+.overdue {
+  color: var(--danger);
+}
+.hint {
+  margin: 0 0 12px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--muted);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.filters .search {
+  flex: 0 1 340px;
+}
+.filters .mantine-Select-root {
+  width: 170px;
+}
+.filters .view-switch {
+  margin-left: auto;
+}
+.record-table .filters {
+  margin: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.record-table thead {
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--soft);
+}
+.stack,
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.three-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 8px;
+  align-items: start;
+}
+.two-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.notice {
+  margin-bottom: 16px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px 24px;
+  margin-bottom: 16px;
+}
+.facts dt {
+  margin-bottom: 2px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--muted);
+}
+.facts dd {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.details {
+  display: grid;
+  gap: 10px;
+  font-size: var(--mantine-font-size-sm);
+}
+.details > div {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 8px;
+}
+.details dt {
+  color: var(--muted);
+}
+.details dd {
+  overflow-wrap: anywhere;
+}
+.contact-lines {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+.contact-lines svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: var(--muted);
+}
+
+.rows > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.rows > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.rows > li:last-child {
+  padding-bottom: 0;
+}
+.row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.row-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin-top: 4px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--muted);
+}
+
+.top-details {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+  line-height: 1.35;
+}
+.top-details dt {
+  margin: 0;
+}
+.top-details .wide {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+  align-items: baseline;
+}
+.top-details .wide dd {
+  display: -webkit-box;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+  font-weight: 400;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* A detail page fills the window: the blocks share what the details leave, and scroll inside */
+.page-inner:has(.with-rail) {
+  display: flex;
+  flex-direction: column;
+  height: max(calc(100vh - 100px), 700px);
+  padding: 0 10px 10px;
+}
+.with-rail > .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.with-rail > .stack > * {
+  flex-shrink: 0;
+  margin: 0;
+}
+.with-rail > .stack > .mantine-Card-root {
+  padding: 10px 14px;
+}
+.with-rail > .stack > .cards {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+}
+/* A single row is only as high as it needs to be */
+.with-rail > .stack > .cards:not(:has(> :nth-child(4))) {
+  flex: 0 1 auto;
+}
+/* A seventh block still leaves two rows */
+.cards:has(> :nth-child(7)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cards > * {
+  min-width: 0;
+  min-height: 0;
+}
+.cards .mantine-Card-root {
+  height: 100%;
+  padding: 10px 14px;
+  overflow-y: auto;
+}
+.cards .hint {
+  display: none;
+}
+.cards .rows > li,
+.cards .task-list li {
+  padding: 6px 0;
+}
+
+/* Actions next to a lead or project */
+.with-rail {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  gap: 8px;
+  min-height: 0;
+}
+.rail {
+  align-self: start;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.rail-button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  font-size: 11px;
+  border-radius: var(--mantine-radius-md);
+}
+.rail-button:hover:not(:disabled) {
+  color: var(--mantine-primary-color-light-color);
+  background: var(--mantine-primary-color-light);
+}
+.rail-button:disabled {
+  opacity: 0.4;
+}
+@media print {
+  .page-inner:has(.with-rail),
+  .cards .mantine-Card-root {
+    height: auto;
+  }
+  .with-rail > .stack,
+  .with-rail > .stack > .cards {
+    display: block;
+  }
+  .proto-bar,
+  .topbar,
+  .side,
+  .rail {
+    display: none;
+  }
+  .with-rail,
+  .shell[data-mode] {
+    display: block;
+  }
+}
+
+/* Pages for customers */
+.customer {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+.signature {
+  position: relative;
+}
+.signature canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  background: var(--soft);
+  border: 1px dashed var(--mantine-color-gray-5);
+  border-radius: var(--mantine-radius-md);
+}
+.signature button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+/* Activity and tasks */
+.entry-text {
+  max-width: 68ch;
+  margin: 2px 0 0;
+  white-space: pre-line;
+}
+.task-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.task-list li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.task-list li:last-child {
+  padding-bottom: 0;
+}
+.task-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-left: 32px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Home */
+.tile {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.tile:hover {
+  border-color: var(--mantine-primary-color-filled);
+}
+.pipeline a {
+  display: grid;
+  grid-template-columns: 96px 64px minmax(0, 1fr) 116px;
+  gap: 4px 12px;
+  align-items: center;
+  margin: 0 -8px;
+  padding: 8px;
+  font-size: var(--mantine-font-size-sm);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--mantine-radius-sm);
+}
+.pipeline a:hover {
+  background: var(--soft);
+}
+.pipeline-amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Inbox */
+.inbox {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.mail-list li + li {
+  border-top: 1px solid var(--line);
+}
+.mail-list a {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px 12px 22px;
+  font-size: var(--mantine-font-size-sm);
+  color: inherit;
+  text-decoration: none;
+}
+.mail-list a:hover {
+  background: var(--soft);
+}
+.mail-list a.selected {
+  background: var(--mantine-primary-color-light);
+}
+.mail-list a.unread::before {
+  position: absolute;
+  top: 26px;
+  left: 8px;
+  width: 8px;
+  height: 8px;
+  content: "";
+  background: var(--mantine-primary-color-filled);
+  border-radius: 50%;
+}
+.mail-list strong {
+  font-weight: 400;
+}
+.mail-list a.unread strong,
+.mail-list a.unread .mail-subject {
+  font-weight: 600;
+}
+.mail-preview {
+  flex: 1;
+  min-width: 0;
+}
+.mail-from {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mail-from span {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mail-from strong,
+.mail-subject,
+.mail-snippet {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-snippet {
+  font-size: 13px;
+  color: var(--muted);
+}
+.mail-body {
+  max-width: 68ch;
+  margin: 20px 0 0;
+  white-space: pre-line;
+}
+
+/* Lead board */
+.board {
+  display: grid;
+  grid-auto-columns: minmax(212px, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  overflow-x: auto;
+}
+.board-column {
+  padding: 10px;
+  background: var(--mantine-color-gray-1);
+  border: 2px dashed transparent;
+  border-radius: var(--mantine-radius-lg);
+  transition: opacity 0.15s;
+}
+.board-column.ok {
+  background: var(--mantine-primary-color-light);
+  border-color: var(--mantine-primary-color-filled);
+}
+.board-column.no {
+  opacity: 0.5;
+}
+.lead-card[draggable="true"] {
+  cursor: grab;
+}
+
+/* Settings */
+.lifecycle > li {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) 130px minmax(90px, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  font-size: var(--mantine-font-size-sm);
+}
+.lifecycle .row-sub {
+  margin: 0;
+}
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  max-width: 640px;
+  margin-bottom: 12px;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.page-inner .stack {
+  gap: 8px;
+}
+/* Summary next to a form */
+.form-summary {
+  position: sticky;
+  top: 84px;
+}
+.sms-preview {
+  width: fit-content;
+  max-width: 340px;
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--mantine-color-gray-1);
+  font-size: var(--mantine-font-size-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

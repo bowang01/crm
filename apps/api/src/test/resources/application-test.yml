@@ -1,0 +1,4 @@
+# Tests get the database from Testcontainers (@ServiceConnection) and need the OpenAPI description
+springdoc:
+  api-docs:
+    enabled: true
