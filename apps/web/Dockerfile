@@ -1,6 +1,6 @@
 # Build stage: install with the lockfile and build the static files.
 # The generated API client is committed, so the build does not need the backend spec.
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 RUN npm install -g pnpm@12.29.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
