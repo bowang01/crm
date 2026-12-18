@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import nz.co.fernwork.crm.settings.lifecyclestage.LifecycleStageService;
 import nz.co.fernwork.crm.settings.lifecyclestage.StageKind;
 import nz.co.fernwork.crm.settings.tenantsettings.TenantSettings.Billing;
@@ -20,6 +21,7 @@ import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.spi.TenantProfileService;
 import nz.co.fernwork.crm.tenancy.spi.TenantProfileService.TenantProfile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Reads and changes the settings row of the current tenant. */
@@ -132,6 +134,14 @@ public class TenantSettingsService {
         // Writes the change now, so the response carries the new version
         tenantSettingsRepository.flush();
         return toLifecycleResponse(settings);
+    }
+
+    /** The status a customer gets with its first owner, read without locking the settings row. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID newCustomerStageId() {
+        return tenantSettingsRepository
+                .findNewCustomerStageId()
+                .orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
     }
 
     private TenantSettings findCurrent() {

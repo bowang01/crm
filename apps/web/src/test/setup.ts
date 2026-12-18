@@ -21,7 +21,8 @@ window.HTMLElement.prototype.scrollIntoView = () => undefined;
 Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: vi.fn().mockImplementation((query: string) => ({
-    matches: false,
+    // Like browsers, an empty query matches: mantine-datatable shows columns without a media query that way
+    matches: query === "",
     media: query,
     onchange: null,
     addListener: vi.fn(),

@@ -38,6 +38,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             "ux_services_name",
             "ux_quote_packages_name");
 
+    /** Unique email per tenant (V1); a clash written at the same time as the check is DUPLICATE_EMAIL. */
+    private static final String CUSTOMER_EMAIL_INDEX = "ux_customers_email";
+
     /** One field message of VALIDATION_FAILED. */
     public record FieldMessage(String field, String message) {}
 
@@ -69,6 +72,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Database constraint refused a change: {}", constraint);
         if (NAME_INDEXES.contains(constraint)) {
             return problem(ErrorCode.NAME_TAKEN);
+        }
+        if (CUSTOMER_EMAIL_INDEX.equals(constraint)) {
+            return problem(ErrorCode.DUPLICATE_EMAIL);
         }
         return problem(ErrorCode.CONFLICT);
     }

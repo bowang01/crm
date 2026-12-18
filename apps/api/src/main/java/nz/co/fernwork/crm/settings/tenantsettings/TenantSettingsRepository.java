@@ -17,6 +17,10 @@ interface TenantSettingsRepository extends Repository<TenantSettings, UUID> {
     @Query("select settings from TenantSettings settings")
     Optional<TenantSettings> findCurrent();
 
+    /** Read from the database every time, also when the row is already loaded in this transaction. */
+    @Query("select settings.newCustomerStageId from TenantSettings settings")
+    Optional<UUID> findNewCustomerStageId();
+
     /** The row of the current tenant, locked for the change. Always the last lock of a transaction. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select settings from TenantSettings settings")

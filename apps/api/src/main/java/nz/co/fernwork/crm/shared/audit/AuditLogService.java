@@ -25,4 +25,10 @@ public class AuditLogService {
     public void recordLogin(UUID userId, Optional<InetAddress> ipAddress) {
         auditLogRepository.save(new AuditLog(userId, AuditAction.LOGIN, ipAddress.orElse(null), clock.instant()));
     }
+
+    /** A record deleted by the user; entityType is the table name, e.g. customers. No personal values. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordDelete(UUID userId, String entityType, UUID entityId) {
+        auditLogRepository.save(new AuditLog(userId, AuditAction.DELETE, entityType, entityId, clock.instant()));
+    }
 }

@@ -54,10 +54,10 @@ Local environment (repo root):
 All checks for the side you changed must pass before committing.
 
 ## Layout
-- apps/web: React frontend (sign-in, choose business, app shell, home)
+- apps/web: React frontend (sign-in, choose business, app shell, home, settings, customers)
   - src/<feature>, one folder per feature; src/shared, src/i18n, src/app for common code
   - src/api/generated: the API client generated from the backend OpenAPI spec. Never edit by hand; regenerate instead
-- apps/api: one Maven project, root package nz.co.fernwork.crm; packages by business module, then by model, e.g. sales/lead (details in docs/architecture.md). Flyway migrations in src/main/resources/db/migration. So far: sign-in, sessions and tenancy (tenancy and settings modules)
+- apps/api: one Maven project, root package nz.co.fernwork.crm; packages by business module, then by model, e.g. sales/lead (details in docs/architecture.md). Flyway migrations in src/main/resources/db/migration. So far: sign-in, sessions and tenancy (tenancy), business settings (settings) and customers (sales)
   - openapi/crm-api.json: the OpenAPI spec written by the tests. Never edit by hand
 - prototype/: throwaway clickable prototype with invented data, used to agree on pages and flows (prototype/README.md). Never copy its code into apps/web; its English texts may be reused
 - docs/: shared docs (see "Which doc to read"); docs/adr/ holds architecture decision records

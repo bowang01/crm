@@ -44,6 +44,14 @@ public class LeadSource extends BaseEntity {
         active = newActive;
     }
 
+    boolean isThirdParty() {
+        return thirdParty;
+    }
+
+    boolean isActive() {
+        return active;
+    }
+
     void delete(Instant now) {
         markDeleted(now);
     }

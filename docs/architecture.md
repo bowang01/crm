@@ -1,13 +1,15 @@
 # Backend architecture (apps/api)
 
-Status: foundation and business settings. Sign-in, sessions, tenant selection, the tenant condition, the soft-delete filter, Problem Details, paging (PageResponse) and the audit log exist (tenancy module); lifecycle stages, lead sources, enquiry types, the customer lifecycle choices, the company profile, quote and invoice numbering, the price list and standard quotes can be edited (settings module). The access-scope filter comes with the first owned table (customers). Library choices and their reasons: docs/adr/0001-initial-architecture.md
+Status: foundation, business settings and customers (Sprint 3). Sign-in, sessions, tenant selection, the tenant condition, the soft-delete filter, Problem Details, paging (PageResponse) and the audit log exist (tenancy module); lifecycle stages, lead sources, enquiry types, the customer lifecycle choices, the company profile, quote and invoice numbering, the price list and standard quotes can be edited (settings module). Customers can be listed, added, edited, given a status and marked as told about the privacy notice, handed over and deleted (sales module), with the access-scope filter on OwnedEntity; active members can be listed for choosing an owner or whom to hand over to. Library choices and their reasons: docs/adr/0001-initial-architecture.md
 
 ## Project
+
 - One Maven project in apps/api, root package nz.co.fernwork.crm
 - Flyway migrations: src/main/resources/db/migration
 - Tests sit in src/test/java. Integration tests run on PostgreSQL via Testcontainers
 
 ## Packages
+
 Top-level packages are business modules; inside a module there is one package per model. A model is an aggregate, not a table: child tables live with their parent (quote lines in quote, stage history in lead).
 
 ```
@@ -36,13 +38,13 @@ nz.co.fernwork.crm
 └── imports/
 ```
 
-| Class | Does | Must not |
-| --- | --- | --- |
+| Class      | Does                                                               | Must not                                               |
+| ---------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
 | Controller | Validate the request, call the service or queries, return a record | Hold business logic, use a repository or EntityManager |
-| Service | Start the transaction, load the entity, call its methods, save | Return entities |
-| Queries | Read-only JPQL selected into records, paginated | Change data |
-| Entity | Business rules as methods | Have public setters or access the database |
-| Repository | Load and save the entity | Be public |
+| Service    | Start the transaction, load the entity, call its methods, save     | Return entities                                        |
+| Queries    | Read-only JPQL selected into records, paginated                    | Change data                                            |
+| Entity     | Business rules as methods                                          | Have public setters or access the database             |
+| Repository | Load and save the entity                                           | Be public                                              |
 
 - Names say what a class is. Spring `@Service` classes end in Service, named after what they manage (LeadService, MembershipService); every class ending in Service is a `@Service` (ArchitectureTests checks both). Read-only query classes end in Queries; other helpers say what they do (TenantTransactionRunner, SecurityErrorHandler). Fields use the full type name (leadRepository, leadService), not short plurals such as leads
 - The only sub-package of a model is dto: the public records the API takes and returns (names end in Request or Response, nested records included). Everything else stays flat in the model package, so repositories and entity methods can stay package-private (ADR 0003). Records used only inside the model, such as a query row, stay in the model package and are not public
@@ -54,17 +56,18 @@ nz.co.fernwork.crm
 - Tests mirror the packages: entity rules as plain unit tests, endpoints as integration tests on Testcontainers with a cross-tenant case
 
 ## Business modules
+
 The code is split into business modules, one top-level package each under nz.co.fernwork.crm:
 
-| Module | Contents | May use |
-| --- | --- | --- |
-| shared | Base classes, errors, paging, transactions | nothing |
-| tenancy | Sign-in, tenants, members, teams, roles, invitations | shared |
-| settings | Tenant settings, lifecycle stages, lead sources, enquiry types, price list and standard quotes | shared, tenancy |
-| sales | Customers, leads, quotes, projects | shared, tenancy, settings |
-| activities | Activities, tasks, meetings, files, notifications | shared, tenancy, sales |
-| compliance | Privacy requests, audit log | shared, tenancy, sales, activities |
-| imports | CSV imports | shared, tenancy, settings, sales |
+| Module     | Contents                                                                                       | May use                            |
+| ---------- | ---------------------------------------------------------------------------------------------- | ---------------------------------- |
+| shared     | Base classes, errors, paging, transactions                                                     | nothing                            |
+| tenancy    | Sign-in, tenants, members, teams, roles, invitations                                           | shared                             |
+| settings   | Tenant settings, lifecycle stages, lead sources, enquiry types, price list and standard quotes | shared, tenancy                    |
+| sales      | Customers, leads, quotes, projects                                                             | shared, tenancy, settings          |
+| activities | Activities, tasks, meetings, files, notifications                                              | shared, tenancy, sales             |
+| compliance | Privacy requests, audit log                                                                    | shared, tenancy, sales, activities |
+| imports    | CSV imports                                                                                    | shared, tenancy, settings, sales   |
 
 - Customers, leads, quotes and projects are one module, because winning a lead writes the lead, the project and the customer in one transaction
 - Phase 2 adds its own modules (pool, inbox, messaging, campaigns, invoicing, calendar); their rows go in this table when they are designed
@@ -74,6 +77,7 @@ The code is split into business modules, one top-level package each under nz.co.
 - The rules for the "May use" column and for using other modules only through their spi package are added with the first business module
 
 ## Rules
+
 - Controllers stay thin: no business logic, no repositories or EntityManager. Simple validation on the request records, rules in the entities, data access in repositories and query classes
 - Read-only queries are JPQL selected straight into records (select new ...), so the tenant, scope and soft-delete conditions apply; never return entities from the API. JdbcClient is only for complex reports
 - Write paths load the entity, call a domain method (e.g. lead.moveTo(stage)), then save
@@ -84,6 +88,7 @@ The code is split into business modules, one top-level package each under nz.co.
 - Schema changes: docs/db-migration.md
 
 ## Session and tenant
+
 - The cookie `crm_session` holds only the session id. The user id and the current tenant id are stored in the session on the server
 - Every request checks the user, membership and tenant against the database, so deactivating one of them, or changing a role, takes effect at once
 - A session lasts 8 hours. Changing the password ends the other sessions of the user
@@ -95,12 +100,14 @@ The code is split into business modules, one top-level package each under nz.co.
 - CSRF protection stays on for every request that changes data (`csrf.spa()`: token in a cookie that the frontend sends back in a header)
 
 ## Query filters
+
 Three conditions apply to every query on business data: tenant, soft delete and access scope (docs/domain-model.md). Without a current tenant, queries return no rows.
 
 - Tenant: Hibernate `@TenantId` with a tenant resolver that reads the current tenant from the session. It applies to every JPA query and to loading by id, and cannot be switched off. The root tenant (all tenants) is allowed only in the sign-in exception below
 - Soft delete and access scope: Hibernate filters, enabled automatically in every session (`autoEnabled`, with `applyToLoadByKey`). The soft-delete filter is declared on BaseEntity
 
-- The scope comes from the role of the current membership: own (owner_id), team (team_id) or all
+- The scope comes from the role of the current membership: own (owner_id), team (team_id, plus their own records; without a team only their own) or all. The filter is declared on OwnedEntity and reads its parameters from the member bound to the request (AccessScopeParameters)
+- Work without a member, such as tenant provisioning or a background job in TenantTransactionRunner, sees every record of its tenant; the tenant condition still applies
 - Customers without an owner (Enquiry only) pass the scope filter for every member
 - Quotes, activities, tasks, meetings and files pass when the user owns them, or may open their lead or project, or their customer when they have neither. Child tables follow their parent
 - Filters must also apply when an entity is loaded by id (applyToLoadByKey)
@@ -108,28 +115,37 @@ Three conditions apply to every query on business data: tenant, soft delete and 
 - The tenant condition is never bypassed. The scope or soft-delete filter may be switched off only in the reviewed exceptions below, with the reason in a comment
 
 Reviewed exceptions:
+
 - Sign-in reads the memberships of the user who is signing in, before a tenant is known (root tenant, only in this query)
-- Deleting a customer ignores the scope for its leads, projects and linked records, because they can belong to colleagues: open ones block the delete, the rest is deleted with it
+- Deleting a customer ignores the scope for its leads, projects and linked records, because they can belong to colleagues: open ones block the delete, the rest is deleted with it (sales.customer.CustomerWork, until the lead and project models exist; other modules join through sales.spi.CustomerDeletionListener)
 - Winning or deleting a lead ignores the scope for its activities, tasks, meetings, quotes and files, because they can belong to colleagues and must follow the lead
 - Handing over a customer ignores the scope for its open leads and projects of the old owner, which the new owner may take along
 - Deactivating a member ignores the scope for the records they own, which move to the new owner
 - Checking whether a lifecycle stage, source, enquiry type, service, role or team is in use ignores the scope, and the soft-delete filter for references that must stay valid
+- Answering a create or hand-over of a customer (later also a lead) reads that row without the scope filter, because a role may give records to colleagues whose records it cannot open (create or hand-over reach wider than scope); the filter is enabled again right after (sales.customer.CustomerQueries.findAfterOwnerChange)
+- Checking whether another customer already uses an email ignores the scope, because the email is unique in the tenant (sales.customer.CustomerEmails)
 
 ## Records of one customer
+
 Rules that involve several records of a customer (no open leads or projects when deleting, winning a lead) need the customer row locked first, inside a transaction; read the records after that. Always lock before changing other tables, so that requests cannot deadlock. Winning, closing or deleting a lead also locks the lead, always after the customer. Adding a lead or project to a customer, or an activity, task, meeting, quote or file to a lead, must take the same lock. Taking a quote number locks the tenant_settings row last.
 
 ## Settings rows in use
+
 A lifecycle stage, lead source, enquiry type or service in use cannot be deleted. The check and the delete must not miss a link written at the same time:
+
 - Deleting locks the row first (for update); saving the stages of a kind locks all stages of that kind. Only then are the links counted
 - Writing a lead, project or customer that links to a stage, source or enquiry type locks that row for share first, and fails when the row is gone
 - Writing a line of a standard quote or a quote locks its service for share first. Saving a standard quote locks the standard quote, then its services
 - Choosing the new and won customer statuses locks those stages for share, then the tenant_settings row
 - Saving the company profile locks the tenants row (business name), then the tenant_settings row
-- Lock order: customer, lead, then stages, sources and enquiry types, then standard quotes, then services, then the tenants row, then tenant_settings, always last
+- Giving a record to an owner locks the owner's tenant_memberships row for share (tenancy.spi.MemberLookupService), so deactivating them or changing their team, which lock it for update and move the records they own, cannot miss the new record
+- Lock order: customer, lead, then the owner's membership, then stages, sources and enquiry types (all share locks of one level, in any order), then standard quotes, then services, then the tenants row, then tenant_settings, always last
 
 ## Logging
+
 Request logs leave out the query string because search terms can be personal information. The production proxies (Caddy, nginx) must do the same. Do not log SQL parameters.
 
 ## Before the first production deployment
+
 - Configure forwarded headers for the proxies, so the audit log stores the real IP address
 - Add a rate limit per IP address to the login endpoint (it needs the real address)

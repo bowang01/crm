@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 
@@ -31,6 +32,14 @@ public class TenantMembership extends BaseEntity {
     private Instant lastAccessedAt;
 
     protected TenantMembership() {}
+
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public Optional<UUID> getTeamId() {
+        return Optional.ofNullable(teamId);
+    }
 
     TenantMembership(UUID userId, UUID roleId, UUID teamId, MembershipStatus status) {
         this.userId = userId;

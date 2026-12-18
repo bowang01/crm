@@ -10,6 +10,8 @@ public record CurrentMember(
         UUID roleId,
         boolean admin,
         AccessScope scope,
+        AccessScope createScope,
+        HandOverScope handOverScope,
         RoleSwitches switches,
         Optional<UUID> teamId) {
 
@@ -22,8 +24,39 @@ public record CurrentMember(
             boolean canManageSettings,
             boolean canManageMembers) {}
 
+    /**
+     * Whether the member may create records for this colleague (the role's "create for" reach): ALL for
+     * anybody, TEAM for their own team, OWN only for themselves. Without a team, TEAM is only themselves.
+     */
+    public boolean mayCreateFor(UUID colleagueId, Optional<UUID> colleagueTeamId) {
+        if (admin || colleagueId.equals(userId) || createScope == AccessScope.ALL) {
+            return true;
+        }
+        return createScope == AccessScope.TEAM && teamId.isPresent() && teamId.equals(colleagueTeamId);
+    }
+
+    /**
+     * Whether the member may hand work over to this colleague (the role's "hand over to" reach): NONE to
+     * nobody, TEAM to their own team (themselves included), ALL to anybody. Admins reach anybody.
+     */
+    public boolean mayHandOverTo(UUID colleagueId, Optional<UUID> colleagueTeamId) {
+        if (admin) {
+            return true;
+        }
+        return switch (handOverScope) {
+            case NONE -> false;
+            case ALL -> true;
+            case TEAM -> colleagueId.equals(userId) || (teamId.isPresent() && teamId.equals(colleagueTeamId));
+        };
+    }
+
     /** Admins can do everything; other roles need the switch. */
     public boolean mayManageSettings() {
         return admin || switches.canManageSettings();
+    }
+
+    /** Deleting leads and customers: admins always, other roles with the switch "delete". */
+    public boolean mayDelete() {
+        return admin || switches.canDelete();
     }
 }

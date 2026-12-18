@@ -26,6 +26,12 @@ public class MembershipService {
                 .getId();
     }
 
+    /** The active membership of the user, locked for share (docs/architecture.md, "Records of one customer"). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<TenantMembership> lockActiveMembership(UUID userId) {
+        return membershipRepository.findAndLockSharedByUserId(userId, MembershipStatus.ACTIVE);
+    }
+
     /** Remembers when the user last entered the tenant. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordTenantEntered(UUID userId, UUID tenantId) {

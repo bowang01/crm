@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.security.AccessScope;
-import nz.co.fernwork.crm.tenancy.role.HandOverScope;
+import nz.co.fernwork.crm.shared.security.HandOverScope;
 
 /**
  * The signed-in user, the tenant they work in (empty until they choose one) and the tenants they

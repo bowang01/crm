@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 import nz.co.fernwork.crm.shared.security.AccessScope;
+import nz.co.fernwork.crm.shared.security.HandOverScope;
 
 /** A role of one tenant: its access scope and switches. Admin is fixed and can do everything. */
 @Entity
