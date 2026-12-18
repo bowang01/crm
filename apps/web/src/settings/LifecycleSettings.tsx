@@ -26,7 +26,6 @@ import {
   useSaveStages,
 } from "../api/generated/endpoints/lifecycle-stage-controller/lifecycle-stage-controller";
 import {
-  getGetCustomerLifecycleQueryKey,
   useGetCustomerLifecycle,
   useSaveCustomerLifecycle,
 } from "../api/generated/endpoints/tenant-settings-controller/tenant-settings-controller";
@@ -36,6 +35,7 @@ import type {
   ListStagesKind,
 } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { invalidateTenantSettings } from "./tenantSettingsCache";
 
 // The admin decides which steps leads and projects go through and which statuses customers have.
 // Nothing changes until Save is pressed; the whole list is saved at once.
@@ -443,10 +443,7 @@ function CustomerEditor(props: {
       );
     }
     await saveList.save(stages, props.saved);
-    await Promise.all([
-      saveList.refresh(),
-      queryClient.invalidateQueries({ queryKey: getGetCustomerLifecycleQueryKey() }),
-    ]);
+    await Promise.all([saveList.refresh(), invalidateTenantSettings(queryClient)]);
   };
 
   return (

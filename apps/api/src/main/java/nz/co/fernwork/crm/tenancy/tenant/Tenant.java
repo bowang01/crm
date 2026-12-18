@@ -68,6 +68,12 @@ public class Tenant {
         this.updatedAt = now;
     }
 
+    /** The business name; the caller checks it. Only TenantProfileService calls it. */
+    public void rename(String newName, Instant now) {
+        name = newName;
+        updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -78,5 +84,13 @@ public class Tenant {
 
     public TenantStatus getStatus() {
         return status;
+    }
+
+    public String getTimeZone() {
+        return timeZone;
+    }
+
+    public String getCurrency() {
+        return currency;
     }
 }

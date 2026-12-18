@@ -1,0 +1,49 @@
+import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
+
+const DEFAULT_LOCALE = "en-NZ";
+const DEFAULT_CURRENCY = "NZD";
+
+/** Formats amounts in the currency and locale of the current tenant (default NZD, en-NZ). */
+export function useFormatMoney(): (amount: number) => string {
+  const tenant = useGetSession().data?.currentTenant;
+  const format = new Intl.NumberFormat(tenant?.locale ?? DEFAULT_LOCALE, {
+    style: "currency",
+    currency: tenant?.currency ?? DEFAULT_CURRENCY,
+  });
+  return (amount) => format.format(amount);
+}
+
+/** Formats a quantity with up to 3 decimals in the tenant locale. */
+export function useFormatQuantity(): (quantity: number) => string {
+  const tenant = useGetSession().data?.currentTenant;
+  const format = new Intl.NumberFormat(tenant?.locale ?? DEFAULT_LOCALE, {
+    maximumFractionDigits: 3,
+  });
+  return (quantity) => format.format(quantity);
+}
+
+/** What a money NumberInput shows: the tenant's currency symbol and separators. */
+export interface MoneyInputProps {
+  prefix?: string;
+  suffix?: string;
+  thousandSeparator: string;
+  decimalSeparator: string;
+}
+
+export function useMoneyInputProps(): MoneyInputProps {
+  const tenant = useGetSession().data?.currentTenant;
+  const parts = new Intl.NumberFormat(tenant?.locale ?? DEFAULT_LOCALE, {
+    style: "currency",
+    currency: tenant?.currency ?? DEFAULT_CURRENCY,
+  }).formatToParts(1234.5);
+  const symbolIndex = parts.findIndex((part) => part.type === "currency");
+  const numberIndex = parts.findIndex((part) => part.type === "integer");
+  const symbol = parts[symbolIndex]?.value ?? "";
+  const separators = {
+    thousandSeparator: parts.find((part) => part.type === "group")?.value ?? ",",
+    decimalSeparator: parts.find((part) => part.type === "decimal")?.value ?? ".",
+  };
+  return symbolIndex < numberIndex
+    ? { prefix: symbol, ...separators }
+    : { suffix: ` ${symbol}`, ...separators };
+}

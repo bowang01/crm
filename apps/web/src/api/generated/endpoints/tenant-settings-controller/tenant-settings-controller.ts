@@ -24,7 +24,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BillingSettingsResponse,
+  CompanyProfileResponse,
   CustomerLifecycleSettingsResponse,
+  SaveBillingSettingsRequest,
+  SaveCompanyProfileRequest,
   SaveCustomerLifecycleSettingsRequest
 } from '../../model';
 
@@ -70,7 +74,168 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getGetCustomerLifecycleUrl = () => {
+export const getGetBillingSettingsUrl = () => {
+
+
+
+
+  return `/api/v1/tenant-settings/billing`
+}
+
+export const getBillingSettings = async ( options?: Parameters<typeof apiFetch>[1]): Promise<BillingSettingsResponse> => {
+
+  return apiFetch<BillingSettingsResponse>(getGetBillingSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBillingSettingsQueryKey = () => {
+    const queryKey = [
+    `/api/v1/tenant-settings/billing`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getBillingSettings>>, unknown>;
+    }
+
+
+export const getGetBillingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getBillingSettings>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBillingSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBillingSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBillingSettings>>> = ({ signal }) => getBillingSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBillingSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBillingSettings>>, TError> }
+}
+
+export type GetBillingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getBillingSettings>>>
+export type GetBillingSettingsQueryError = unknown
+
+
+export function useGetBillingSettings<TData = Awaited<ReturnType<typeof getBillingSettings>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBillingSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBillingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getBillingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBillingSettings>>, TError> }
+export function useGetBillingSettings<TData = Awaited<ReturnType<typeof getBillingSettings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBillingSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBillingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getBillingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBillingSettings>>, TError> }
+export function useGetBillingSettings<TData = Awaited<ReturnType<typeof getBillingSettings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBillingSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBillingSettings>>, TError> }
+export function useGetBillingSettings<TData = Awaited<ReturnType<typeof getBillingSettings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBillingSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBillingSettings>>, TError> } {
+
+  const queryOptions = getGetBillingSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getBillingSettings>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSaveBillingSettingsUrl = () => {
+
+
+
+
+  return `/api/v1/tenant-settings/billing`
+}
+
+export const saveBillingSettings = async (saveBillingSettingsRequest: SaveBillingSettingsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<BillingSettingsResponse> => {
+
+  return apiFetch<BillingSettingsResponse>(getSaveBillingSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveBillingSettingsRequest)
+  }
+);}
+
+
+
+
+
+export const getSaveBillingSettingsMutationKey = () => ['saveBillingSettings'] as const;
+
+export const getSaveBillingSettingsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveBillingSettings>>, TError,SaveBillingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveBillingSettings>>, TError,SaveBillingSettingsMutationVariables, TContext> => {
+
+const mutationKey = getSaveBillingSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveBillingSettings>>, SaveBillingSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveBillingSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveBillingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof saveBillingSettings>>>
+    export type SaveBillingSettingsMutationBody = SaveBillingSettingsRequest
+    export type SaveBillingSettingsMutationError = unknown
+    export type SaveBillingSettingsMutationVariables = {data: SaveBillingSettingsRequest}
+
+    export const useSaveBillingSettings = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveBillingSettings>>, TError,SaveBillingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveBillingSettings>>,
+        TError,
+        SaveBillingSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveBillingSettingsMutationOptions(options), queryClient);
+    }
+    export const getGetCustomerLifecycleUrl = () => {
 
 
 
@@ -230,4 +395,165 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSaveCustomerLifecycleMutationOptions(options), queryClient);
+    }
+    export const getGetCompanyProfileUrl = () => {
+
+
+
+
+  return `/api/v1/tenant-settings/profile`
+}
+
+export const getCompanyProfile = async ( options?: Parameters<typeof apiFetch>[1]): Promise<CompanyProfileResponse> => {
+
+  return apiFetch<CompanyProfileResponse>(getGetCompanyProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCompanyProfileQueryKey = () => {
+    const queryKey = [
+    `/api/v1/tenant-settings/profile`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCompanyProfile>>, unknown>;
+    }
+
+
+export const getGetCompanyProfileQueryOptions = <TData = Awaited<ReturnType<typeof getCompanyProfile>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyProfile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCompanyProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCompanyProfile>>> = ({ signal }) => getCompanyProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyProfile>>, TError> }
+}
+
+export type GetCompanyProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanyProfile>>>
+export type GetCompanyProfileQueryError = unknown
+
+
+export function useGetCompanyProfile<TData = Awaited<ReturnType<typeof getCompanyProfile>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyProfile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanyProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanyProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyProfile>>, TError> }
+export function useGetCompanyProfile<TData = Awaited<ReturnType<typeof getCompanyProfile>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyProfile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanyProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanyProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyProfile>>, TError> }
+export function useGetCompanyProfile<TData = Awaited<ReturnType<typeof getCompanyProfile>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyProfile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyProfile>>, TError> }
+export function useGetCompanyProfile<TData = Awaited<ReturnType<typeof getCompanyProfile>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyProfile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyProfile>>, TError> } {
+
+  const queryOptions = getGetCompanyProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyProfile>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSaveCompanyProfileUrl = () => {
+
+
+
+
+  return `/api/v1/tenant-settings/profile`
+}
+
+export const saveCompanyProfile = async (saveCompanyProfileRequest: SaveCompanyProfileRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CompanyProfileResponse> => {
+
+  return apiFetch<CompanyProfileResponse>(getSaveCompanyProfileUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveCompanyProfileRequest)
+  }
+);}
+
+
+
+
+
+export const getSaveCompanyProfileMutationKey = () => ['saveCompanyProfile'] as const;
+
+export const getSaveCompanyProfileMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCompanyProfile>>, TError,SaveCompanyProfileMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveCompanyProfile>>, TError,SaveCompanyProfileMutationVariables, TContext> => {
+
+const mutationKey = getSaveCompanyProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveCompanyProfile>>, SaveCompanyProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveCompanyProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveCompanyProfileMutationResult = NonNullable<Awaited<ReturnType<typeof saveCompanyProfile>>>
+    export type SaveCompanyProfileMutationBody = SaveCompanyProfileRequest
+    export type SaveCompanyProfileMutationError = unknown
+    export type SaveCompanyProfileMutationVariables = {data: SaveCompanyProfileRequest}
+
+    export const useSaveCompanyProfile = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCompanyProfile>>, TError,SaveCompanyProfileMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveCompanyProfile>>,
+        TError,
+        SaveCompanyProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveCompanyProfileMutationOptions(options), queryClient);
     }

@@ -29,7 +29,7 @@
 | LEAD_WON | 409 | A won lead cannot be corrected or deleted, because its project exists |
 | QUOTE_REQUIRED | 409 | The lead needs a quote for this stage or for Lost |
 | NAME_TAKEN | 409 | Another stage, lead source, enquiry type, service or standard quote of the tenant already has this name (case ignored) |
-| IN_USE | 409 | A stage, role, team, lead source or enquiry type that is in use cannot be deleted |
+| IN_USE | 409 | A stage, role, team, lead source, enquiry type or service that is in use cannot be deleted |
 | ONLY_ADMIN | 409 | The only admin cannot change their own role |
 | CANNOT_DEACTIVATE_SELF | 409 | Members cannot deactivate themselves |
 | INTERNAL_ERROR | 500 | Unexpected error |

@@ -1,17 +1,33 @@
 import { Alert, Card, Group, NavLink, Stack, Text, Title } from "@mantine/core";
-import { FolderKanban, Funnel, ListChecks, type LucideIcon, Plug, Tag } from "lucide-react";
+import {
+  Building2,
+  FolderKanban,
+  Funnel,
+  ListChecks,
+  type LucideIcon,
+  Package,
+  Plug,
+  Receipt,
+  Tag,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
+import { BillingSettings } from "./BillingSettings";
+import { CompanyProfileSettings } from "./CompanyProfileSettings";
 import { EnquiryTypeSettings } from "./EnquiryTypeSettings";
 import { LeadSourceSettings } from "./LeadSourceSettings";
 import { CustomerLifecycle, LeadLifecycle, ProjectLifecycle } from "./LifecycleSettings";
+import { PriceListSettings } from "./PriceListSettings";
 import { useMayManageSettings } from "./useMayManageSettings";
 
 interface Section {
   key: string;
   labelKey:
+    | "business.profile"
     | "enquiryType.title"
+    | "price.title"
+    | "billing.title"
     | "sources.title"
     | "lifecycle.lead"
     | "lifecycle.project"
@@ -28,11 +44,19 @@ const groups: {
     labelKey: "settings.groups.business",
     items: [
       {
+        key: "business",
+        labelKey: "business.profile",
+        icon: Building2,
+        content: <CompanyProfileSettings />,
+      },
+      {
         key: "enquiry-types",
         labelKey: "enquiryType.title",
         icon: ListChecks,
         content: <EnquiryTypeSettings />,
       },
+      { key: "prices", labelKey: "price.title", icon: Package, content: <PriceListSettings /> },
+      { key: "billing", labelKey: "billing.title", icon: Receipt, content: <BillingSettings /> },
       { key: "sources", labelKey: "sources.title", icon: Plug, content: <LeadSourceSettings /> },
     ],
   },

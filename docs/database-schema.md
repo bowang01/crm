@@ -180,7 +180,7 @@ One row per tenant. Shown on quotes and invoices; no personal information.
 | website | varchar(300) | yes | |
 | bank_account | varchar(30) | yes | Shown on invoices |
 | quote_prefix | varchar(10) | no | e.g. Q- |
-| next_quote_number | integer | no | Taken and increased in the same transaction as the quote, with the row locked |
+| next_quote_number | integer | no | Taken and increased in the same transaction as the quote, with the row locked. May be set lower than a number in use: taking a number skips the numbers in use |
 | quote_valid_days | integer | no | Default 30 |
 | quote_terms | text | yes | |
 | invoice_prefix | varchar(10) | no | Used from phase 2 |
@@ -294,6 +294,8 @@ The managers of a team are its active members whose role has scope TEAM.
 | unit_price | numeric(18,2) | no | Excluding GST |
 | is_active | boolean | no | Default true |
 
+- A service used by a line of a standard quote or a quote cannot be deleted, only hidden. A new tenant has no services.
+
 ### quote_packages and quote_package_lines
 quote_packages:
 
@@ -309,6 +311,9 @@ quote_package_lines:
 | service_id | uuid | no | FK to services |
 | line_no | integer | no | |
 | quantity | numeric(12,3) | no | |
+
+- Saving a standard quote replaces all its lines. A line may keep a hidden service the standard quote already had; new lines need a shown one.
+- Nothing links to a standard quote (a quote copies its lines), so it can always be deleted.
 
 ## Customer and sales tables
 
