@@ -33,7 +33,7 @@ services:
   # Runs the migrations without starting the api: docker compose run --rm migrate
   # Keep the Flyway version equal to the one Spring Boot manages for the api (pom.xml parent), because both write flyway_schema_history
   migrate:
-    image: flyway/flyway:12.11.0
+    image: flyway/flyway:13.14.0
     profiles: [tools]
     command: migrate
     environment:
