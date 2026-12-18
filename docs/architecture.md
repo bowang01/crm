@@ -1,6 +1,6 @@
 # Backend architecture (apps/api)
 
-Status: skeleton. The application starts and runs the first migration; no business module exists yet. Library choices and their reasons: docs/adr/0001-initial-architecture.md
+Status: foundation. Sign-in, sessions, tenant selection, the tenant condition, the soft-delete filter, Problem Details and the audit log exist (tenancy and settings modules). The access-scope filter comes with the first owned table (customers). Library choices and their reasons: docs/adr/0001-initial-architecture.md
 
 ## Project
 - One Maven project in apps/api, root package nz.co.fernwork.crm
@@ -19,14 +19,15 @@ nz.co.fernwork.crm
 ├── sales/
 │   ├── customer/
 │   ├── lead/
+│   │   ├── dto/                       records the API takes and returns
+│   │   │   ├── CreateLeadRequest.java
+│   │   │   └── LeadResponse.java
 │   │   ├── Lead.java                  entity with its rules (moveTo, win)
 │   │   ├── LeadStageHistory.java      child table
 │   │   ├── LeadController.java        HTTP endpoints
 │   │   ├── LeadService.java           write paths, transactions
 │   │   ├── LeadQueries.java           read paths: lists and details as records
-│   │   ├── LeadRepository.java        package-private Spring Data interface
-│   │   ├── CreateLeadRequest.java     request and response records
-│   │   └── LeadResponse.java
+│   │   └── LeadRepository.java        package-private Spring Data interface
 │   ├── quote/
 │   ├── project/
 │   └── spi/           the only package of sales that other modules may use
@@ -43,9 +44,13 @@ nz.co.fernwork.crm
 | Entity | Business rules as methods | Have public setters or access the database |
 | Repository | Load and save the entity | Be public |
 
-- No interface + impl pairs. Interfaces only where there is more than one implementation or a dependency has to point the other way: the spi packages, and outside systems such as email and file storage
+- Names say what a class is. Spring `@Service` classes end in Service, named after what they manage (LeadService, MembershipService); every class ending in Service is a `@Service` (ArchitectureTests checks both). Read-only query classes end in Queries; other helpers say what they do (TenantTransactionRunner, SecurityErrorHandler). Fields use the full type name (leadRepository, leadService), not short plurals such as leads
+- The only sub-package of a model is dto: the public records the API takes and returns (names end in Request or Response, nested records included). Everything else stays flat in the model package, so repositories and entity methods can stay package-private (ADR 0003). Records used only inside the model, such as a query row, stay in the model package and are not public
+- No interface + impl pairs. Interfaces only where there is more than one implementation or a dependency has to point the other way: callbacks in the spi packages, and outside systems such as email and file storage
+- Interfaces never end in Service (ArchitectureTests checks it). A callback interface ends in Listener (TenantCreatedListener, CustomerDeletionListener); an outside system is named after what it does (EmailSender, FileStorage)
+- A class that implements a Listener is named after what it does followed by the interface name, so the name shows when it runs: DefaultSettingsTenantCreatedListener implements TenantCreatedListener (ArchitectureTests checks it)
 - A model with only a few simple reads may keep them in its service; split them into a Queries class as soon as lists get filters
-- Cross-module code goes through the spi package of the other module. Two kinds: services the module offers (e.g. sales.spi.LeadLookup, called by activities), and interfaces the module calls and others implement (e.g. sales.spi.CustomerDeletionListener, implemented by activities)
+- Cross-module code goes through the spi package of the other module. Two kinds: services the module offers, plain `@Service` classes without an interface (e.g. sales.spi.LeadLookupService, called by activities), and interfaces the module calls and others implement (e.g. sales.spi.CustomerDeletionListener, implemented by activities)
 - Tests mirror the packages: entity rules as plain unit tests, endpoints as integration tests on Testcontainers with a cross-tenant case
 
 ## Business modules
@@ -65,7 +70,7 @@ The code is split into business modules, one top-level package each under nz.co.
 - Phase 2 adds its own modules (pool, inbox, messaging, campaigns, invoicing, calendar); their rows go in this table when they are designed
 - Data is changed only by its own module. When sales needs a change in activities, for example when a customer is deleted, sales defines an interface in sales.spi and activities implements it, in the same transaction
 - Read-only queries may read tables of other modules, for example the name of the owner
-- ArchitectureTests (ArchUnit) checks that controllers use no repositories or EntityManager, that no controller method returns an entity (also inside generics such as List or ResponseEntity), that repositories are not public, that entities, mapped superclasses and embeddables have no public setters, and that nothing imports com.fasterxml.jackson except its annotation package (Spring Boot 4 uses Jackson 3, tools.jackson)
+- ArchitectureTests (ArchUnit) checks that controllers use no repositories or EntityManager, that no controller method returns an entity (also inside generics such as List or ResponseEntity), that repositories are not public, that entities, mapped superclasses and embeddables have no public setters, that `@Service` classes end in Service, every class ending in Service is a `@Service` no interface ends in Service, a class implementing one of our Listener interfaces ends with its name, Request and Response records sit in a dto package and dto packages hold only records, that only the tenancy module binds the tenant or uses TenantTransactionRunner, and that nothing imports com.fasterxml.jackson except its annotation package (Spring Boot 4 uses Jackson 3, tools.jackson)
 - The rules for the "May use" column and for using other modules only through their spi package are added with the first business module
 
 ## Rules
@@ -93,7 +98,7 @@ The code is split into business modules, one top-level package each under nz.co.
 Three conditions apply to every query on business data: tenant, soft delete and access scope (docs/domain-model.md). Without a current tenant, queries return no rows.
 
 - Tenant: Hibernate `@TenantId` with a tenant resolver that reads the current tenant from the session. It applies to every JPA query and to loading by id, and cannot be switched off. The root tenant (all tenants) is allowed only in the sign-in exception below
-- Soft delete and access scope: Hibernate filters, enabled for every request with a current tenant
+- Soft delete and access scope: Hibernate filters, enabled automatically in every session (`autoEnabled`, with `applyToLoadByKey`). The soft-delete filter is declared on BaseEntity
 
 - The scope comes from the role of the current membership: own (owner_id), team (team_id) or all
 - Customers without an owner (Enquiry only) pass the scope filter for every member

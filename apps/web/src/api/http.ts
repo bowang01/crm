@@ -61,7 +61,9 @@ function isApiErrorCode(value: unknown): value is ApiErrorCode {
 }
 
 /** The i18n key of the message to show for any error thrown by an API call. */
-export function apiErrorKey(error: unknown): string {
+export type ApiErrorKey = `errors.${ApiErrorCode | "UNKNOWN"}`;
+
+export function apiErrorKey(error: unknown): ApiErrorKey {
   if (error instanceof ApiError && error.code) {
     return `errors.${error.code}`;
   }

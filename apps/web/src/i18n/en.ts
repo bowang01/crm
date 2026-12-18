@@ -5,7 +5,26 @@ export const en = {
     toggleNavigation: "Toggle navigation",
   },
   nav: {
+    groups: { work: "My work" },
     home: "Home",
+    collapse: "Collapse or expand the menu",
+    switchBusiness: "Switch business",
+    switched: "You are now working in {{name}}",
+    account: "Your account",
+    signOut: "Sign out",
+  },
+  signIn: {
+    title: "Sign in",
+    email: "Email",
+    password: "Password",
+    submit: "Sign in",
+    emailInvalid: "Enter a valid email address",
+    passwordRequired: "Enter your password",
+  },
+  chooseBusiness: {
+    title: "Choose a business",
+    intro: "You work for more than one business. Which one do you want to open?",
+    none: "Your account is not active in any business. Ask the business admin to invite you again.",
   },
   home: {
     title: "Welcome",

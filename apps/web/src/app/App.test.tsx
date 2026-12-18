@@ -1,18 +1,29 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { abc, mockApi, sessionIn } from "../test/mockApi";
 import { renderApp } from "../test/renderApp";
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe("app shell", () => {
-  it("shows the app name, navigation and home page", async () => {
+  it("shows the business, navigation, user and home page", async () => {
+    mockApi({ "GET /api/v1/session": { body: sessionIn(abc) } });
     renderApp("/");
 
+    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Fernwork CRM" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Switch business" })).toHaveTextContent(
+      "ABC Builders",
+    );
+    expect(screen.getByRole("button", { name: "Your account" })).toHaveTextContent("Tom Baker");
   });
 
   it("shows a not-found page for unknown paths, with a way back home", async () => {
+    mockApi({ "GET /api/v1/session": { body: sessionIn(abc) } });
     renderApp("/does-not-exist");
 
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();

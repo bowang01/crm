@@ -6,7 +6,7 @@
 
 A multi-tenant SaaS CRM for businesses in New Zealand to manage customers, leads with quotes, projects, activities, tasks and meetings. Built for trades and service businesses that quote for a job, win it and then do the work.
 Each customer business is a tenant; tenants must never see each other's data.
-Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; new decisions start at 0003)
+Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; 0003 package layout inside a model; new decisions start at 0004)
 
 ## Which doc to read
 Read only the docs that match the task; they are not loaded automatically.
@@ -54,10 +54,10 @@ Local environment (repo root):
 All checks for the side you changed must pass before committing.
 
 ## Layout
-- apps/web: React frontend (skeleton: app shell, home and not-found pages)
+- apps/web: React frontend (sign-in, choose business, app shell, home)
   - src/<feature>, one folder per feature; src/shared, src/i18n, src/app for common code
   - src/api/generated: the API client generated from the backend OpenAPI spec. Never edit by hand; regenerate instead
-- apps/api: one Maven project, root package nz.co.fernwork.crm; packages by business module, then by model, e.g. sales/lead (details in docs/architecture.md). Flyway migrations in src/main/resources/db/migration. So far only the application skeleton exists
+- apps/api: one Maven project, root package nz.co.fernwork.crm; packages by business module, then by model, e.g. sales/lead (details in docs/architecture.md). Flyway migrations in src/main/resources/db/migration. So far: sign-in, sessions and tenancy (tenancy and settings modules)
   - openapi/crm-api.json: the OpenAPI spec written by the tests. Never edit by hand
 - prototype/: throwaway clickable prototype with invented data, used to agree on pages and flows (prototype/README.md). Never copy its code into apps/web; its English texts may be reused
 - docs/: shared docs (see "Which doc to read"); docs/adr/ holds architecture decision records

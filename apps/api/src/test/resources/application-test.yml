@@ -2,3 +2,8 @@
 springdoc:
   api-docs:
     enabled: true
+
+# MockMvc runs on plain HTTP
+crm:
+  session:
+    secure-cookie: false
