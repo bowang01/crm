@@ -26,5 +26,10 @@ interface EnquiryTypeRepository extends Repository<EnquiryType, UUID> {
             + " where lower(enquiryType.name) = lower(:name) and enquiryType.id <> :id")
     boolean existsByNameOtherThan(String name, UUID id);
 
+    /** Locked for share while a record links to it, so it is not deleted meanwhile. */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select enquiryType from EnquiryType enquiryType where enquiryType.id = :id")
+    Optional<EnquiryType> findAndLockSharedById(UUID id);
+
     void flush();
 }

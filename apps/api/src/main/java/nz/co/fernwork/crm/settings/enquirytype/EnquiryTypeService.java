@@ -117,6 +117,15 @@ public class EnquiryTypeService {
         existing.delete(clock.instant());
     }
 
+    /**
+     * Locks the enquiry type for share before a customer or lead links to it ("Settings rows in use",
+     * docs/architecture.md). Empty when it does not exist in the tenant; otherwise whether it is shown.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Boolean> lockForLink(UUID id) {
+        return enquiryTypeRepository.findAndLockSharedById(id).map(EnquiryType::isActive);
+    }
+
     /** The types a new tenant starts with (docs/database-schema.md, enquiry_types). */
     @Transactional(propagation = Propagation.MANDATORY)
     public void createDefaultTypes() {

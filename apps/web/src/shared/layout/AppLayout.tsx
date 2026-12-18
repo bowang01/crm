@@ -13,17 +13,19 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { House, type LucideIcon, PanelLeft, Settings } from "lucide-react";
+import { House, type LucideIcon, PanelLeft, Settings, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
 import { useGetSession } from "../../api/generated/endpoints/session-controller/session-controller";
+import { CustomerSpotlight } from "../../customers/CustomerSpotlight";
 import { useSignOut } from "../../session/useSignOut";
 import { useMayManageSettings } from "../../settings/useMayManageSettings";
+import { NewMenu } from "./NewMenu";
 import { TenantSwitcher } from "./TenantSwitcher";
 
 interface NavItem {
   to: string;
-  labelKey: "nav.home" | "nav.settings";
+  labelKey: "nav.home" | "nav.customers" | "nav.settings";
   icon: LucideIcon;
 }
 
@@ -36,7 +38,13 @@ interface NavGroup {
 function useNavGroups(): NavGroup[] {
   const mayManageSettings = useMayManageSettings();
   const groups: NavGroup[] = [
-    { labelKey: "nav.groups.work", items: [{ to: "/", labelKey: "nav.home", icon: House }] },
+    {
+      labelKey: "nav.groups.work",
+      items: [
+        { to: "/", labelKey: "nav.home", icon: House },
+        { to: "/customers", labelKey: "nav.customers", icon: Users },
+      ],
+    },
   ];
   if (mayManageSettings) {
     groups.push({
@@ -82,6 +90,8 @@ export function AppLayout() {
           </ActionIcon>
           <Title order={4}>{t("app.name")}</Title>
           <Group ml="auto" gap="sm" wrap="nowrap">
+            <CustomerSpotlight />
+            <NewMenu />
             <UserMenu />
           </Group>
         </Group>

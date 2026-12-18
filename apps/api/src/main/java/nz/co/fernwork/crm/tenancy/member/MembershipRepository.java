@@ -1,7 +1,10 @@
 package nz.co.fernwork.crm.tenancy.member;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -9,6 +12,14 @@ import org.springframework.data.repository.Repository;
 interface MembershipRepository extends Repository<TenantMembership, UUID> {
 
     TenantMembership save(TenantMembership membership);
+
+    /**
+     * The active membership of the user, locked for share while a record is given to them, so they are
+     * not deactivated or moved to another team before the record is written.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select m from TenantMembership m where m.userId = :userId and m.status = :status")
+    Optional<TenantMembership> findAndLockSharedByUserId(UUID userId, MembershipStatus status);
 
     /** Without the version, so a sign-in never conflicts with an admin editing the membership. */
     @Modifying(flushAutomatically = true)

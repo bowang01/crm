@@ -60,4 +60,13 @@ class AuditLog {
         this.ipAddress = ipAddress;
         this.occurredAt = occurredAt;
     }
+
+    /** An action on one record, e.g. deleting a customer. */
+    AuditLog(UUID userId, AuditAction action, String entityType, UUID entityId, Instant occurredAt) {
+        this.userId = userId;
+        this.action = action;
+        this.entityType = entityType;
+        this.entityId = entityId;
+        this.occurredAt = occurredAt;
+    }
 }

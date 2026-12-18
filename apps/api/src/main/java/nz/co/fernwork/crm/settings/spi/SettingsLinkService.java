@@ -1,0 +1,75 @@
+package nz.co.fernwork.crm.settings.spi;
+
+import java.util.Optional;
+import java.util.UUID;
+import nz.co.fernwork.crm.settings.enquirytype.EnquiryTypeService;
+import nz.co.fernwork.crm.settings.leadsource.LeadSourceService;
+import nz.co.fernwork.crm.settings.lifecyclestage.LifecycleStageService;
+import nz.co.fernwork.crm.settings.lifecyclestage.StageKind;
+import nz.co.fernwork.crm.settings.tenantsettings.TenantSettingsService;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Settings rows that customers, leads and projects link to. Each method locks the row for share in the
+ * caller's transaction, so it cannot be deleted before the link is written (docs/architecture.md,
+ * "Settings rows in use"). Callers lock their own record first.
+ */
+@Service
+public class SettingsLinkService {
+
+    private final LeadSourceService leadSourceService;
+    private final EnquiryTypeService enquiryTypeService;
+    private final LifecycleStageService lifecycleStageService;
+    private final TenantSettingsService tenantSettingsService;
+
+    SettingsLinkService(
+            LeadSourceService leadSourceService,
+            EnquiryTypeService enquiryTypeService,
+            LifecycleStageService lifecycleStageService,
+            TenantSettingsService tenantSettingsService) {
+        this.leadSourceService = leadSourceService;
+        this.enquiryTypeService = enquiryTypeService;
+        this.lifecycleStageService = lifecycleStageService;
+        this.tenantSettingsService = tenantSettingsService;
+    }
+
+    /** Empty when the source does not exist in the tenant. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<LinkedSource> lockSource(UUID id) {
+        return leadSourceService.lockForLink(id).map(link -> new LinkedSource(link.thirdParty(), link.active()));
+    }
+
+    /** Empty when the enquiry type does not exist in the tenant; otherwise whether it is shown. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Boolean> lockEnquiryType(UUID id) {
+        return enquiryTypeService.lockForLink(id);
+    }
+
+    /** Whether the id is a customer status of the tenant. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean lockCustomerStage(UUID id) {
+        return lifecycleStageService.lockStageOfKind(id, StageKind.CUSTOMER);
+    }
+
+    /**
+     * The "new customer" status of the tenant, locked. When the settings move to another status and the
+     * old one is deleted between reading and locking, the settings are read once more.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID lockNewCustomerStage() {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            UUID stageId = tenantSettingsService.newCustomerStageId();
+            if (lockCustomerStage(stageId)) {
+                return stageId;
+            }
+        }
+        throw new CrmException(ErrorCode.CONFLICT, "The new customer status of the tenant does not exist");
+    }
+
+    /** Whether records from the source need a privacy notice (IPP3A), and whether it can still be chosen. */
+    public record LinkedSource(boolean thirdParty, boolean active) {}
+}

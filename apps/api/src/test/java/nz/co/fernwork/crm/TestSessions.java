@@ -42,6 +42,18 @@ public class TestSessions {
         String email = testData.uniqueEmail();
         UUID userId = testData.createUser(email);
         testData.addMember(tenantId, userId, roleName);
+        return signIn(email, userId);
+    }
+
+    /** A new user with the role in an existing team of the tenant, signed in and inside the tenant. */
+    public Session signInNewMember(UUID tenantId, String roleName, UUID teamId) throws Exception {
+        String email = testData.uniqueEmail();
+        UUID userId = testData.createUser(email);
+        testData.addMemberToTeam(tenantId, userId, roleName, teamId);
+        return signIn(email, userId);
+    }
+
+    private Session signIn(String email, UUID userId) throws Exception {
         Cookie csrf = mockMvc.perform(get("/api/v1/session"))
                 .andReturn()
                 .getResponse()

@@ -65,6 +65,21 @@ public class TestData {
         });
     }
 
+    public UUID createTeam(UUID tenantId, String teamName) {
+        return tenantTransactionRunner.inTenant(tenantId, () -> teamService.create(teamName));
+    }
+
+    /** An active member of an existing team. */
+    public UUID addMemberToTeam(UUID tenantId, UUID userId, String roleName, UUID teamId) {
+        return tenantTransactionRunner.inTenant(
+                tenantId,
+                () -> membershipService.addMember(
+                        userId,
+                        roleService.findRoleIdsByName().get(roleName),
+                        Optional.of(teamId),
+                        MembershipStatus.ACTIVE));
+    }
+
     public UUID addMember(UUID tenantId, UUID userId, String roleName, MembershipStatus status) {
         return tenantTransactionRunner.inTenant(tenantId, () -> {
             Map<String, UUID> roleIds = roleService.findRoleIdsByName();

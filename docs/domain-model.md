@@ -93,7 +93,7 @@ Winning a lead does all of this in one transaction:
 ## Data access scope (inside one tenant)
 The member's role sets the scope for leads, projects and customers:
 - Own: records they own (owner_id)
-- Team: records of their team (team_id)
+- Team: records of their team (team_id), and their own; a member without a team sees only their own
 - All: everything in the tenant
 
 Also:

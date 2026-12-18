@@ -47,3 +47,15 @@ export function useMoneyInputProps(): MoneyInputProps {
     ? { prefix: symbol, ...separators }
     : { suffix: ` ${symbol}`, ...separators };
 }
+
+/** Formats a time as a date (dd/MM/yyyy in en-NZ) in the tenant's time zone and locale. */
+export function useFormatDate(): (iso: string) => string {
+  const tenant = useGetSession().data?.currentTenant;
+  const format = new Intl.DateTimeFormat(tenant?.locale ?? DEFAULT_LOCALE, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: tenant?.timeZone ?? "Pacific/Auckland",
+  });
+  return (iso) => format.format(new Date(iso));
+}

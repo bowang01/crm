@@ -29,6 +29,10 @@ public class EnquiryType extends BaseEntity {
         active = newActive;
     }
 
+    boolean isActive() {
+        return active;
+    }
+
     void delete(Instant now) {
         markDeleted(now);
     }

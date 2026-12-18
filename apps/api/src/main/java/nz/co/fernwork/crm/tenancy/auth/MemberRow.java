@@ -4,8 +4,8 @@ import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.security.AccessScope;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
+import nz.co.fernwork.crm.shared.security.HandOverScope;
 import nz.co.fernwork.crm.tenancy.auth.dto.SessionResponse;
-import nz.co.fernwork.crm.tenancy.role.HandOverScope;
 
 /** One active membership with its tenant, role and team, as the session query selects it. */
 record MemberRow(
@@ -36,7 +36,15 @@ record MemberRow(
         CurrentMember.RoleSwitches switches = new CurrentMember.RoleSwitches(
                 canUsePool, canUseCampaigns, canCorrectStage, canDelete, canManageSettings, canManageMembers);
         return new CurrentMember(
-                userId, tenantId, roleId, admin, scope, switches, Optional.ofNullable(membershipTeamId));
+                userId,
+                tenantId,
+                roleId,
+                admin,
+                scope,
+                createScope,
+                handOverScope,
+                switches,
+                Optional.ofNullable(membershipTeamId));
     }
 
     SessionResponse.CurrentTenant toCurrentTenant() {

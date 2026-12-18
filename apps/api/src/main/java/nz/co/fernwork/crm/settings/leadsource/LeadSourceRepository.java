@@ -26,5 +26,10 @@ interface LeadSourceRepository extends Repository<LeadSource, UUID> {
             + " where lower(source.name) = lower(:name) and source.id <> :id")
     boolean existsByNameOtherThan(String name, UUID id);
 
+    /** Locked for share while a record links to it, so it is not deleted meanwhile. */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select source from LeadSource source where source.id = :id")
+    Optional<LeadSource> findAndLockSharedById(UUID id);
+
     void flush();
 }

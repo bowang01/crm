@@ -1,0 +1,167 @@
+package nz.co.fernwork.crm.sales.customer;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import nz.co.fernwork.crm.shared.persistence.OwnedEntity;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
+
+/**
+ * Somebody the business knows: always one person, company name is a detail. Without an owner the
+ * customer is Enquiry only and has no status; with an owner it always has one. The source never
+ * changes after creation (docs/domain-model.md, "Customers").
+ */
+@Entity
+@Table(name = "customers")
+public class Customer extends OwnedEntity {
+
+    @Column(name = "name", nullable = false, length = 200)
+    private String name;
+
+    @Column(name = "company_name", length = 200)
+    private String companyName;
+
+    @Column(name = "job_title", length = 100)
+    private String jobTitle;
+
+    @Column(name = "phone", length = 30)
+    private String phone;
+
+    @Column(name = "email", length = 256)
+    private String email;
+
+    @Column(name = "address_line1", length = 200)
+    private String addressLine1;
+
+    @Column(name = "address_line2", length = 200)
+    private String addressLine2;
+
+    @Column(name = "suburb", length = 100)
+    private String suburb;
+
+    @Column(name = "city", length = 100)
+    private String city;
+
+    @Column(name = "postcode", length = 10)
+    private String postcode;
+
+    @Column(name = "country_code", nullable = false, length = 2)
+    private String countryCode;
+
+    @Column(name = "stage_id")
+    private UUID stageId;
+
+    @Column(name = "enquiry_type_id")
+    private UUID enquiryTypeId;
+
+    @Column(name = "source_id", nullable = false, updatable = false)
+    private UUID sourceId;
+
+    @Column(name = "source_detail", length = 300, updatable = false)
+    private String sourceDetail;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "privacy_notice_status", nullable = false, length = 30)
+    private PrivacyNoticeStatus privacyNoticeStatus;
+
+    @Column(name = "privacy_notified_at")
+    private Instant privacyNotifiedAt;
+
+    @Column(name = "remark")
+    private String remark;
+
+    protected Customer() {}
+
+    /** A customer added by hand. Data from a third-party source needs a privacy notice. */
+    static Customer create(
+            CustomerDetails details, UUID sourceId, Optional<String> sourceDetail, boolean thirdPartySource) {
+        Customer customer = new Customer();
+        customer.countryCode = "NZ";
+        customer.sourceId = sourceId;
+        customer.sourceDetail = sourceDetail.orElse(null);
+        customer.privacyNoticeStatus =
+                thirdPartySource ? PrivacyNoticeStatus.PENDING : PrivacyNoticeStatus.NOT_REQUIRED;
+        customer.change(details);
+        return customer;
+    }
+
+    /** The first owner makes an Enquiry only customer a customer, with the tenant's "new customer" status. */
+    void takeFirstOwner(UUID owner, Optional<UUID> team, UUID newCustomerStageId) {
+        if (getOwnerId().isPresent()) {
+            throw new CrmException(ErrorCode.CONFLICT, "The customer already has an owner");
+        }
+        assignOwner(owner, team);
+        stageId = newCustomerStageId;
+    }
+
+    void change(CustomerDetails details) {
+        name = details.name();
+        companyName = details.companyName().orElse(null);
+        jobTitle = details.jobTitle().orElse(null);
+        phone = details.phone().orElse(null);
+        email = details.email().orElse(null);
+        addressLine1 = details.addressLine1().orElse(null);
+        addressLine2 = details.addressLine2().orElse(null);
+        suburb = details.suburb().orElse(null);
+        city = details.city().orElse(null);
+        postcode = details.postcode().orElse(null);
+        enquiryTypeId = details.enquiryTypeId().orElse(null);
+        remark = details.remark().orElse(null);
+    }
+
+    /** A status chosen by hand. Enquiry only customers have none until they get an owner. */
+    void moveToStage(UUID newStageId) {
+        if (getOwnerId().isEmpty()) {
+            throw new CrmException(ErrorCode.CONFLICT, "An Enquiry only customer has no status");
+        }
+        stageId = newStageId;
+    }
+
+    /** The person has been told; their pending leads follow in Sprint 4. */
+    void markPrivacyNotified(Instant now) {
+        if (privacyNoticeStatus != PrivacyNoticeStatus.PENDING) {
+            throw new CrmException(ErrorCode.CONFLICT, "No privacy notice is pending");
+        }
+        privacyNoticeStatus = PrivacyNoticeStatus.NOTIFIED;
+        privacyNotifiedAt = now;
+    }
+
+    /**
+     * A new owner with their team. Owner and team always move together; an Enquiry only customer takes its
+     * first owner through {@link #takeFirstOwner} instead.
+     */
+    void handOver(UUID newOwner, Optional<UUID> newTeam) {
+        if (getOwnerId().isEmpty()) {
+            throw new CrmException(ErrorCode.CONFLICT, "An Enquiry only customer gets its first owner instead");
+        }
+        if (getOwnerId().equals(Optional.of(newOwner))) {
+            throw new CrmException(ErrorCode.CONFLICT, "The customer already belongs to this member");
+        }
+        assignOwner(newOwner, newTeam);
+    }
+
+    /**
+     * Soft delete. Refused while the customer has open leads or unfinished projects, also those of
+     * colleagues; the caller counts them with the customer locked.
+     */
+    void delete(boolean hasOpenWork, Instant now) {
+        if (hasOpenWork) {
+            throw new CrmException(ErrorCode.CUSTOMER_HAS_OPEN_WORK);
+        }
+        markDeleted(now);
+    }
+
+    boolean isEnquiryOnly() {
+        return getOwnerId().isEmpty();
+    }
+
+    Optional<UUID> getEnquiryTypeId() {
+        return Optional.ofNullable(enquiryTypeId);
+    }
+}

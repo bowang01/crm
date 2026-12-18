@@ -119,6 +119,20 @@ public class LeadSourceService {
         existing.delete(clock.instant());
     }
 
+    /**
+     * Locks the source for share before a customer or lead links to it ("Settings rows in use",
+     * docs/architecture.md). Empty when it does not exist in the tenant.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<SourceLink> lockForLink(UUID id) {
+        return leadSourceRepository
+                .findAndLockSharedById(id)
+                .map(source -> new SourceLink(source.isThirdParty(), source.isActive()));
+    }
+
+    /** What a record linking to a source needs to know: whether it needs a privacy notice, and whether it is shown. */
+    public record SourceLink(boolean thirdParty, boolean active) {}
+
     /** The sources a new tenant starts with (docs/database-schema.md, lead_sources). */
     @Transactional(propagation = Propagation.MANDATORY)
     public void createDefaultSources() {

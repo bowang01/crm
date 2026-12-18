@@ -1,4 +1,6 @@
 import type { RouteObject } from "react-router";
+import { CustomerDetailPage } from "../customers/CustomerDetailPage";
+import { CustomersPage } from "../customers/CustomersPage";
 import { HomePage } from "../home/HomePage";
 import { ChooseBusinessPage } from "../session/ChooseBusinessPage";
 import { RequireSession, RequireTenant } from "../session/RequireSession";
@@ -20,6 +22,8 @@ export const routes: RouteObject[] = [
             element: <AppLayout />,
             children: [
               { index: true, element: <HomePage /> },
+              { path: "customers", element: <CustomersPage /> },
+              { path: "customers/:id", element: <CustomerDetailPage /> },
               { path: "settings/:section?", element: <SettingsPage /> },
               { path: "*", element: <NotFoundPage /> },
             ],
