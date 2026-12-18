@@ -100,12 +100,18 @@ All checks for the side you changed must pass before committing.
 - Never commit or push before the user has reviewed the changes and said to commit. When the checks pass, leave the changes uncommitted, summarise what changed and wait. This covers every change (code, tests, docs, config), including small fixes and fixes for a failed CI check; approval of a plan or of an earlier commit does not count
 
 ## Branches
-- main: released code. Changes arrive only through a pull request from develop
-- develop: finished features for the next release
-- New work: branch from an up-to-date develop as feature/<name> or fix/<name>, and merge back into develop through a pull request
-- Do not commit features directly to main or develop
+Code flows one way: feature/<name> or fix/<name> → develop → main.
+
+- main: released code, what production runs. Changes arrive only through a pull request from develop, when a release is ready
+- develop: long-lived; finished features for the next release. It is never re-created from main
+- New work: update develop (git pull), then branch from it as feature/<name> or fix/<name>. Finish one branch and merge it into develop before starting the next; never branch from another unmerged feature branch
+- Urgent production fix: branch fix/<name> from main, merge it into main through a pull request, then merge main back into develop
+- Merge methods: feature or fix → develop with squash or a merge commit; develop → main always with a merge commit, never squash, so the two branches keep one history
+- After merging, delete the branch locally and on GitHub
+- Do not commit directly to main or develop
 - Commit, push, open or merge a pull request only after the user's review (see Working style)
-- GitHub Actions (.github/workflows/ci.yml) runs on every pull request. It has no real checks until there is code: add them with the first code of each side. main and develop accept only pull requests whose "api" and "web" checks pass
+- GitHub Actions (.github/workflows/ci.yml) runs on every pull request; main and develop accept only pull requests whose "api" and "web" checks pass
+- Dependabot (.github/dependabot.yml) opens weekly update pull requests against develop: patches and minors only, at least 7 days after release. Major versions are chosen by hand (stable majors, not the newest)
 
 ## Never
 - Read or modify .env files or application-local.yml / other local secrets
