@@ -11,6 +11,8 @@ RUN --mount=type=cache,target=/root/.m2 \
 # Run stage: only the JRE and the jar, running as a non-root user
 FROM eclipse-temurin:21-jre
 RUN useradd --system --uid 10001 --no-create-home app
+# The folder of the attachments (a volume in docker-compose.yml) belongs to the app user
+RUN mkdir -p /data/files && chown app /data/files
 WORKDIR /app
 COPY --from=build /build/target/crm-api-*.jar app.jar
 USER app

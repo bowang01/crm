@@ -7,3 +7,5 @@ springdoc:
 crm:
   session:
     secure-cookie: false
+  files:
+    root: target/test-files

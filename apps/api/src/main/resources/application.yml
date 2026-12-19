@@ -21,6 +21,11 @@ spring:
   jackson:
     # An empty Optional or null field is left out, as the OpenAPI spec (not required) says
     default-property-inclusion: non_absent
+  servlet:
+    multipart:
+      # One file per upload (docs/adr/0005-file-storage.md); UploadedFile checks the same limit
+      max-file-size: 20MB
+      max-request-size: 21MB
   # Sessions are stored in PostgreSQL; Flyway creates the tables (V2) in the schema "session"
   session:
     # Ends after 8 hours without a request; SessionMemberFilter also ends it 8 hours after sign-in.
@@ -40,6 +45,11 @@ jobrunr:
     enabled: false
   dashboard:
     enabled: false
+
+# Where attachments are stored (docs/adr/0005-file-storage.md): a Docker volume in dev and prod
+crm:
+  files:
+    root: ${CRM_FILES_ROOT:/data/files}
 
 server:
   port: 8080

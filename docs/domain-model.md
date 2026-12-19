@@ -88,6 +88,13 @@ Winning a lead does all of this in one transaction:
 
 - A task can have a reminder time. When it has passed, the assignee gets a TASK_DUE notification, once; changing the reminder time makes it due again. A reminder cannot be after the due time
 
+## Files and photos
+- A file belongs to a customer, and optionally to one of its leads or projects, and follows them for access like an activity: whoever may open the record sees its files. Winning a lead links its files to the project too
+- Anyone who may open the record can upload; only whoever uploaded a file, or an admin, can delete it. A file cannot be changed or renamed; upload a new one instead
+- Up to 20 MB a file. Allowed: photos (JPG, PNG, GIF, WebP, HEIC), PDF, Word, Excel, PowerPoint, TXT and CSV. JPG, PNG and GIF get a thumbnail (640 pixels at most). Where and how files are kept: docs/adr/0005-file-storage.md
+- Deleting a file hides it; its content stays on disk until the privacy purge (Sprint 10) removes it
+- Photos can show a person: the purge and the export of one person must include the files of their records
+
 ## Home page and notifications
 - The home page figures cover the leads the member may open (their access scope): open quotes (open leads that have a quote, amount excluding GST), won this month (in the tenant's time zone), win rate (won against lost; disqualified leads never count), the open stages with their lead counts and quoted amounts, and a follow-up list: open leads whose expected close date has passed (the oldest date first), then leads still at the first stage (the longest wait first)
 - Today's tasks, meetings and the calendar are always the member's own: tasks assigned to them, meetings they hold. Planned meetings that have ended without a saved result are listed as waiting for a result

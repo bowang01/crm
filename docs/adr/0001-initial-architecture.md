@@ -74,7 +74,7 @@ This record holds every technical decision made before development started. The 
 | --- | --- | --- |
 | Email | Spring Mail over SMTP; provider to be compared | Member invitations |
 | Quote PDF | HTML template turned into PDF, by a Java library or a Gotenberg container | Quotes |
-| File storage | Disk on the VPS or S3-compatible object storage | Attachments |
+| File storage | Decided: disk on the VPS in a Docker volume, behind a FileStorage interface (docs/adr/0005-file-storage.md) | Attachments |
 | CSV parsing | Apache Commons CSV | Imports |
 | Uptime monitoring | External service calling the health endpoint every minute | First production deployment |
 

@@ -44,11 +44,12 @@ import {
   useListMeetings,
 } from "../api/generated/endpoints/meeting-controller/meeting-controller";
 import { ActivityModal } from "./ActivityModal";
+import { FilesPanel } from "./FilesPanel";
 import { MeetingModal, MeetingResultModal } from "./MeetingModal";
 import { TaskModal } from "./TaskModal";
 import { type WorkSubject, refreshWork } from "./workCache";
 
-/** The tasks and the activities of a customer, lead or project, side by side. */
+/** The tasks, meetings, activities and files of a customer, lead or project. */
 export function RecordWork({ subject }: { subject: WorkSubject }) {
   return (
     <Stack gap="md">
@@ -57,6 +58,7 @@ export function RecordWork({ subject }: { subject: WorkSubject }) {
         <MeetingPanel subject={subject} />
       </SimpleGrid>
       <ActivityPanel subject={subject} />
+      <FilesPanel subject={subject} />
     </Stack>
   );
 }

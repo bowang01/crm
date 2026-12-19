@@ -550,6 +550,18 @@ export const en = {
     tellNobody: "Nobody found",
     types: { CALL: "Call", VISIT: "Visit", EMAIL: "Email", SMS: "SMS", NOTE: "Note" },
   },
+  file: {
+    title: "Files",
+    hint: "Photos, PDFs and documents up to 20 MB each. Choose files or drop them here.",
+    upload: "Upload",
+    uploaded_one: "{{count}} file uploaded",
+    uploaded_other: "{{count}} files uploaded",
+    empty: "No files yet",
+    download: "Download",
+    downloadOriginal: "Download the original ({{size}})",
+    deleteTitle: "Delete {{name}}?",
+    deleted: "File deleted",
+  },
   meeting: {
     title: "Meetings",
     plan: "Plan meeting",
@@ -693,6 +705,9 @@ export const en = {
     IN_USE: "This is still in use and cannot be deleted.",
     ONLY_ADMIN: "You are the only admin, so your role cannot change.",
     CANNOT_DEACTIVATE_SELF: "You cannot deactivate yourself.",
+    FILE_TOO_LARGE: "This file is bigger than 20 MB.",
+    FILE_TYPE_NOT_ALLOWED:
+      "This type of file is not allowed. Use a photo (JPG, PNG, GIF, WebP, HEIC), PDF, Word, Excel, PowerPoint, TXT or CSV.",
     INTERNAL_ERROR: "Something went wrong. Please try again.",
     UNKNOWN: "Something went wrong. Please try again.",
   },

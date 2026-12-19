@@ -28,6 +28,8 @@ export const API_ERROR_CODES = [
   "IN_USE",
   "ONLY_ADMIN",
   "CANNOT_DEACTIVATE_SELF",
+  "FILE_TOO_LARGE",
+  "FILE_TYPE_NOT_ALLOWED",
   "INTERNAL_ERROR",
 ] as const;
 

@@ -57,6 +57,9 @@ services:
       DB_PASSWORD: crm_dev
       # Password of the invented test accounts (docs/test-accounts.local.md). Set it in your shell; never commit it
       CRM_DEV_SEED_PASSWORD: ${CRM_DEV_SEED_PASSWORD:-}
+    volumes:
+      # Attachments (docs/adr/0005-file-storage.md); part of the backups
+      - files-data:/data/files
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
     healthcheck:
@@ -78,3 +81,4 @@ services:
 
 volumes:
   db-data:
+  files-data:
