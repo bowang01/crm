@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.persistence.PagedQuery;
+import nz.co.fernwork.crm.shared.security.AccessScope;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -91,6 +92,59 @@ public class MemberQueries {
                 .getResultStream()
                 .findFirst()
                 .map(row -> new ActiveMember(row.userId(), Optional.ofNullable(row.teamId())));
+    }
+
+    /** An active member with what decides which records they may open. Admins see everything. */
+    public record MemberAccessRow(UUID userId, String name, Optional<UUID> teamId, AccessScope scope) {}
+
+    /**
+     * Active members with their access scope, sorted by name; q matches part of the name. At most limit rows.
+     * For choosing whom to tell about a record: only those who may open it are offered.
+     */
+    @Transactional(readOnly = true)
+    public List<MemberAccessRow> listAccess(Optional<String> q, int limit) {
+        Optional<String> pattern = q.map(String::strip)
+                .filter(text -> !text.isEmpty())
+                .map(text -> "%" + escapeLike(text.toLowerCase()) + "%");
+        var query = entityManager.createQuery(
+                "select account.id, account.displayName, membership.teamId, role.scope, role.admin"
+                        + " from TenantMembership membership"
+                        + " join UserAccount account on account.id = membership.userId"
+                        + " join Role role on role.id = membership.roleId"
+                        + " where membership.status = :active and account.active = true"
+                        + pattern.map(value -> " and lower(account.displayName) like :pattern escape '\\'")
+                                .orElse("")
+                        + " order by lower(account.displayName), account.id",
+                Object[].class);
+        query.setParameter("active", MembershipStatus.ACTIVE);
+        pattern.ifPresent(value -> query.setParameter("pattern", value));
+        return query.setMaxResults(limit).getResultList().stream()
+                .map(MemberQueries::toAccessRow)
+                .toList();
+    }
+
+    /** The active member with this user id, with their access scope; empty for anybody else. */
+    @Transactional(readOnly = true)
+    public Optional<MemberAccessRow> findAccess(UUID userId) {
+        return entityManager
+                .createQuery(
+                        "select account.id, account.displayName, membership.teamId, role.scope, role.admin"
+                                + " from TenantMembership membership"
+                                + " join UserAccount account on account.id = membership.userId"
+                                + " join Role role on role.id = membership.roleId"
+                                + " where membership.status = :active and account.active = true"
+                                + " and membership.userId = :userId",
+                        Object[].class)
+                .setParameter("active", MembershipStatus.ACTIVE)
+                .setParameter("userId", userId)
+                .getResultStream()
+                .findFirst()
+                .map(MemberQueries::toAccessRow);
+    }
+
+    private static MemberAccessRow toAccessRow(Object[] row) {
+        AccessScope scope = (boolean) row[4] ? AccessScope.ALL : (AccessScope) row[3];
+        return new MemberAccessRow((UUID) row[0], (String) row[1], Optional.ofNullable((UUID) row[2]), scope);
     }
 
     /** Which members a reach leaves; the same rules as CurrentMember.mayCreateFor and mayHandOverTo. */

@@ -30,6 +30,7 @@ import { apiErrorKey } from "../api/http";
 import { MemberSelect } from "../customers/MemberSelect";
 import { useSelectState } from "../customers/selectState";
 import { DateField } from "../shared/DateField";
+import { refreshWork } from "../work/workCache";
 import { refreshLeads } from "./leadCache";
 import { isClosed, type StageLike } from "./leadStages";
 import { useMaySeeLead } from "./useMaySeeLead";
@@ -289,6 +290,7 @@ export function HandOverLeadModal({ lead, onClose }: ModalProps) {
   const navigate = useNavigate();
   const maySee = useMaySeeLead();
   const [toUserId, setToUserId] = useState<string | null>(null);
+  const [note, setNote] = useState("");
   const handOver = useHandOverLead({
     mutation: {
       onSuccess: (changed) => {
@@ -304,6 +306,7 @@ export function HandOverLeadModal({ lead, onClose }: ModalProps) {
           queryClient.removeQueries({ queryKey: getGetLeadQueryKey(changed.id), exact: true });
         }
         void refreshLeads(queryClient);
+        void refreshWork(queryClient);
       },
       onError: (error) => {
         notifications.show({ color: "red", message: t(apiErrorKey(error)) });
@@ -318,7 +321,10 @@ export function HandOverLeadModal({ lead, onClose }: ModalProps) {
         onSubmit={(event) => {
           event.preventDefault();
           if (toUserId !== null && !sameOwner) {
-            handOver.mutate({ id: lead.id, data: { toUserId, version: lead.version } });
+            handOver.mutate({
+              id: lead.id,
+              data: { toUserId, note: note.trim() || undefined, version: lead.version },
+            });
           }
         }}
       >
@@ -335,6 +341,17 @@ export function HandOverLeadModal({ lead, onClose }: ModalProps) {
             value={toUserId}
             onChange={setToUserId}
             meLabel={(name) => t("customer.me", { name })}
+          />
+          <Textarea
+            label={t("common.handOverNote")}
+            description={t("common.handOverNoteHint")}
+            autosize
+            minRows={2}
+            maxLength={2000}
+            value={note}
+            onChange={(event) => {
+              setNote(event.currentTarget.value);
+            }}
           />
           {sameOwner && (
             <Text size="sm" c="red">

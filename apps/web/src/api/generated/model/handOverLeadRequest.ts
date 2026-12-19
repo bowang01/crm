@@ -6,6 +6,7 @@
  */
 
 export interface HandOverLeadRequest {
+  note?: string;
   toUserId: string;
   version: number;
 }

@@ -22,6 +22,68 @@ describe("signing in", () => {
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
   });
 
+  it("offers the development accounts and signs in with one click", async () => {
+    let signedIn = false;
+    const fetchMock = mockApi({
+      "GET /api/v1/session": () =>
+        signedIn ? { body: sessionIn(abc, [abc]) } : problem(401, "UNAUTHORIZED"),
+      "GET /api/v1/dev/accounts": {
+        body: {
+          password: "Dev-pass-1",
+          accounts: [
+            {
+              email: "olivia@abc.example.com",
+              name: "Olivia Reid",
+              business: "ABC Builders",
+              role: "Admin",
+              active: true,
+            },
+            {
+              email: "gary@abc.example.com",
+              name: "Gary Holt",
+              business: "ABC Builders",
+              role: "Sales rep",
+              team: "Wellington",
+              active: false,
+            },
+          ],
+        },
+      },
+      "POST /api/v1/auth/login": () => {
+        signedIn = true;
+        return { body: sessionIn(abc, [abc]) };
+      },
+    });
+    renderApp("/sign-in");
+
+    expect(
+      await screen.findByRole("button", { name: "Sign in as Gary Holt at ABC Builders" }),
+    ).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sign in as Olivia Reid at ABC Builders" }),
+    );
+
+    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    const loginCall = fetchMock.mock.calls.find(([url]) =>
+      pathOf(url).endsWith("/api/v1/auth/login"),
+    );
+    expect(bodyOf(loginCall?.[1])).toEqual({
+      email: "olivia@abc.example.com",
+      password: "Dev-pass-1",
+    });
+  });
+
+  it("shows no development accounts when the server gives none", async () => {
+    mockApi({
+      "GET /api/v1/session": problem(401, "UNAUTHORIZED"),
+      "GET /api/v1/dev/accounts": { body: { accounts: [] } },
+    });
+    renderApp("/sign-in");
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.queryByText("Quick sign-in")).not.toBeInTheDocument();
+  });
+
   it("opens home after signing in with one business", async () => {
     let signedIn = false;
     const fetchMock = mockApi({

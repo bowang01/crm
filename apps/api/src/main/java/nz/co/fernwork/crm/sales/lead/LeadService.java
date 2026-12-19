@@ -26,6 +26,7 @@ import nz.co.fernwork.crm.sales.lead.dto.LeadStageHistoryResponse;
 import nz.co.fernwork.crm.sales.lead.dto.UpdateLeadRequest;
 import nz.co.fernwork.crm.sales.lead.dto.WinLeadRequest;
 import nz.co.fernwork.crm.sales.project.ProjectService;
+import nz.co.fernwork.crm.sales.spi.HandOverListener;
 import nz.co.fernwork.crm.sales.spi.LeadDeletionListener;
 import nz.co.fernwork.crm.sales.spi.LeadWonListener;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
@@ -63,6 +64,7 @@ public class LeadService {
     private final MemberLookupService memberLookupService;
     private final List<LeadDeletionListener> leadDeletionListeners;
     private final List<LeadWonListener> leadWonListeners;
+    private final List<HandOverListener> handOverListeners;
     private final ProjectService projectService;
     private final AuditLogService auditLogService;
     private final CurrentUser currentUser;
@@ -78,6 +80,7 @@ public class LeadService {
             MemberLookupService memberLookupService,
             List<LeadDeletionListener> leadDeletionListeners,
             List<LeadWonListener> leadWonListeners,
+            List<HandOverListener> handOverListeners,
             ProjectService projectService,
             AuditLogService auditLogService,
             CurrentUser currentUser,
@@ -91,6 +94,7 @@ public class LeadService {
         this.memberLookupService = memberLookupService;
         this.leadDeletionListeners = leadDeletionListeners;
         this.leadWonListeners = leadWonListeners;
+        this.handOverListeners = handOverListeners;
         this.projectService = projectService;
         this.auditLogService = auditLogService;
         this.currentUser = currentUser;
@@ -285,8 +289,14 @@ public class LeadService {
         if (!member.mayHandOverTo(owner.userId(), owner.teamId())) {
             throw new CrmException(ErrorCode.FORBIDDEN);
         }
+        Optional<UUID> oldOwnerId = lead.getOwnerId();
         lead.handOver(owner.userId(), owner.teamId());
         leadRepository.flush();
+        Optional<String> note = Objects.requireNonNullElse(request.note(), Optional.<String>empty())
+                .map(String::strip)
+                .filter(text -> !text.isEmpty());
+        handOverListeners.forEach(listener -> listener.handedOver(
+                lead.getCustomerId(), Optional.of(id), oldOwnerId, owner.userId(), owner.teamId(), note, true));
         // The new owner may be outside the scope of the member who handed it over
         return response(leadQueries.findAfterOwnerChange(id));
     }

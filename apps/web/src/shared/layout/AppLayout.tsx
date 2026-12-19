@@ -20,6 +20,7 @@ import {
   type LucideIcon,
   PanelLeft,
   Settings,
+  SquareCheckBig,
   Users,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -33,7 +34,8 @@ import { TenantSwitcher } from "./TenantSwitcher";
 
 interface NavItem {
   to: string;
-  labelKey: "nav.home" | "nav.customers" | "nav.leads" | "nav.projects" | "nav.settings";
+  labelKey:
+    "nav.home" | "nav.customers" | "nav.leads" | "nav.projects" | "nav.tasks" | "nav.settings";
   icon: LucideIcon;
 }
 
@@ -52,6 +54,7 @@ function useNavGroups(): NavGroup[] {
         { to: "/", labelKey: "nav.home", icon: House },
         { to: "/leads", labelKey: "nav.leads", icon: Handshake },
         { to: "/projects", labelKey: "nav.projects", icon: Hammer },
+        { to: "/tasks", labelKey: "nav.tasks", icon: SquareCheckBig },
         { to: "/customers", labelKey: "nav.customers", icon: Users },
       ],
     },

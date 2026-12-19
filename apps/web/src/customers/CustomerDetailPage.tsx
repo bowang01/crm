@@ -33,6 +33,7 @@ import type { CustomerResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { CustomerLeads } from "../leads/CustomerLeads";
 import { useFormatDate } from "../shared/format";
+import { RecordWork } from "../work/RecordWork";
 import { forgetCustomer, refreshCustomers } from "./customerCache";
 import { CustomerModal } from "./CustomerModal";
 import { CustomerStatusBadge } from "./CustomerTags";
@@ -121,6 +122,7 @@ export function CustomerDetailPage() {
         <CustomerLeads customerId={data.id} />
         <Panel title={t("customer.projects")} empty={t("customer.noProjects")} />
       </SimpleGrid>
+      <RecordWork subject={{ customerId: data.id }} />
       {editing && (
         <CustomerModal
           customer={data}

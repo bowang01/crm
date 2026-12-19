@@ -28,6 +28,7 @@ import { useSelectState } from "../customers/selectState";
 import { useFormatDate, useFormatDay, useFormatMoney } from "../shared/format";
 import { EditProjectModal } from "./ProjectModals";
 import { refreshProjects } from "./projectCache";
+import { RecordWork } from "../work/RecordWork";
 import { ProjectStageBadge } from "./ProjectStageBadge";
 
 /** One project: what the work is, for whom, and its status, which can be changed to any other. */
@@ -92,6 +93,7 @@ export function ProjectDetailPage() {
       <CompletedBanner project={data} />
       <Details project={data} />
       <CustomerCard project={data} />
+      <RecordWork subject={{ projectId: data.id }} />
       {editing && (
         <EditProjectModal
           project={data}

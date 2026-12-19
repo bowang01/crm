@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, Modal, Stack, Text } from "@mantine/core";
+import { Button, Checkbox, Group, Modal, Stack, Text, Textarea } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -7,6 +7,7 @@ import { useNavigate } from "react-router";
 import { useHandOverCustomer } from "../api/generated/endpoints/customer-controller/customer-controller";
 import type { CustomerResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { refreshWork } from "../work/workCache";
 import { forgetCustomer, replaceCustomer } from "./customerCache";
 import { MemberSelect } from "./MemberSelect";
 import { useMaySeeCustomer } from "./useShowCustomer";
@@ -22,10 +23,12 @@ export function HandOverModal(props: { customer: CustomerResponse; onClose: () =
   const maySee = useMaySeeCustomer();
   const [toUserId, setToUserId] = useState<string | null>(null);
   const [moveOpenLeads, setMoveOpenLeads] = useState(true);
+  const [note, setNote] = useState("");
   const handOver = useHandOverCustomer({
     mutation: {
       onSuccess: (customer) => {
         props.onClose();
+        void refreshWork(queryClient);
         notifications.show({
           color: "green",
           message: t("customer.handedOverTo", { name: customer.owner?.name ?? "" }),
@@ -58,6 +61,7 @@ export function HandOverModal(props: { customer: CustomerResponse; onClose: () =
               id: props.customer.id,
               data: {
                 toUserId,
+                note: note.trim() || undefined,
                 moveOpenLeads: props.customer.owner !== undefined && moveOpenLeads,
                 version: props.customer.version,
               },
@@ -88,6 +92,17 @@ export function HandOverModal(props: { customer: CustomerResponse; onClose: () =
               }}
             />
           )}
+          <Textarea
+            label={t("common.handOverNote")}
+            description={t("common.handOverNoteHint")}
+            autosize
+            minRows={2}
+            maxLength={2000}
+            value={note}
+            onChange={(event) => {
+              setNote(event.currentTarget.value);
+            }}
+          />
           {sameOwner && (
             <Text size="sm" c="red">
               {t("customer.alreadyOwner")}

@@ -1,7 +1,9 @@
 package nz.co.fernwork.crm.tenancy.spi;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.shared.security.AccessScope;
 import nz.co.fernwork.crm.tenancy.member.MemberQueries;
 import nz.co.fernwork.crm.tenancy.member.MembershipService;
 import org.springframework.stereotype.Service;
@@ -31,4 +33,41 @@ public class MemberLookupService {
     }
 
     public record ActiveMember(UUID userId, Optional<UUID> teamId) {}
+
+    /**
+     * An active member with what decides which records they may open: their scope (admins have ALL) and
+     * team. Read only, no lock.
+     */
+    public record MemberAccess(UUID userId, String name, Optional<UUID> teamId, AccessScope scope) {
+
+        /**
+         * Whether a record with this owner and team passes the member's access scope: ALL sees everything,
+         * a record without an owner is open to everybody, TEAM adds the records of their team (their own
+         * included), OWN only their own (docs/domain-model.md, "Data access scope").
+         */
+        public boolean mayOpen(Optional<UUID> ownerId, Optional<UUID> ownerTeamId) {
+            return scope == AccessScope.ALL
+                    || ownerId.isEmpty()
+                    || ownerId.get().equals(userId)
+                    || (scope == AccessScope.TEAM && teamId.isPresent() && teamId.equals(ownerTeamId));
+        }
+    }
+
+    /** The active member with this user id and their access; empty for anybody else. */
+    @Transactional(readOnly = true)
+    public Optional<MemberAccess> findActiveAccess(UUID userId) {
+        return memberQueries.findAccess(userId).map(MemberLookupService::toAccess);
+    }
+
+    /** Active members with their access, sorted by name, matching part of q; at most limit. */
+    @Transactional(readOnly = true)
+    public List<MemberAccess> listActiveAccess(Optional<String> q, int limit) {
+        return memberQueries.listAccess(q, limit).stream()
+                .map(MemberLookupService::toAccess)
+                .toList();
+    }
+
+    private static MemberAccess toAccess(MemberQueries.MemberAccessRow row) {
+        return new MemberAccess(row.userId(), row.name(), row.teamId(), row.scope());
+    }
 }

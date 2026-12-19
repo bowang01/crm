@@ -19,6 +19,7 @@ import nz.co.fernwork.crm.sales.customer.dto.MarkPrivacyNotifiedRequest;
 import nz.co.fernwork.crm.sales.customer.dto.UpdateCustomerRequest;
 import nz.co.fernwork.crm.sales.lead.CustomerLeadsService;
 import nz.co.fernwork.crm.sales.spi.CustomerDeletionListener;
+import nz.co.fernwork.crm.sales.spi.HandOverListener;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LinkedSource;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
@@ -53,6 +54,7 @@ public class CustomerService {
     private final CustomerWork customerWork;
     private final CustomerLeadsService customerLeadsService;
     private final List<CustomerDeletionListener> customerDeletionListeners;
+    private final List<HandOverListener> handOverListeners;
     private final AuditLogService auditLogService;
     private final CurrentUser currentUser;
     private final Clock clock;
@@ -67,6 +69,7 @@ public class CustomerService {
             CustomerWork customerWork,
             CustomerLeadsService customerLeadsService,
             List<CustomerDeletionListener> customerDeletionListeners,
+            List<HandOverListener> handOverListeners,
             AuditLogService auditLogService,
             CurrentUser currentUser,
             Clock clock) {
@@ -79,6 +82,7 @@ public class CustomerService {
         this.customerWork = customerWork;
         this.customerLeadsService = customerLeadsService;
         this.customerDeletionListeners = customerDeletionListeners;
+        this.handOverListeners = handOverListeners;
         this.auditLogService = auditLogService;
         this.currentUser = currentUser;
         this.clock = clock;
@@ -163,6 +167,7 @@ public class CustomerService {
         if (!member.mayHandOverTo(owner.userId(), owner.teamId())) {
             throw new CrmException(ErrorCode.FORBIDDEN);
         }
+        Optional<UUID> oldOwnerId = customer.getOwnerId();
         if (customer.isEnquiryOnly()) {
             customer.takeFirstOwner(owner.userId(), owner.teamId(), settingsLinkService.lockNewCustomerStage());
         } else {
@@ -170,6 +175,15 @@ public class CustomerService {
         }
         customerRepository.flush();
         customerLeadsService.handOver(member.tenantId(), leadIds, owner.userId(), owner.teamId(), clock.instant());
+        Optional<String> note = Objects.requireNonNullElse(request.note(), Optional.<String>empty())
+                .map(String::strip)
+                .filter(text -> !text.isEmpty());
+        handOverListeners.forEach(listener -> {
+            listener.handedOver(id, Optional.empty(), oldOwnerId, owner.userId(), owner.teamId(), note, true);
+            // The leads that moved along only move their open work; the note is on the customer
+            leadIds.forEach(leadId -> listener.handedOver(
+                    id, Optional.of(leadId), oldOwnerId, owner.userId(), owner.teamId(), Optional.empty(), false));
+        });
         // The new owner may be outside the scope of the member who handed it over
         return customerQueries.findAfterOwnerChange(id);
     }
@@ -278,6 +292,20 @@ public class CustomerService {
                 .map(name -> new CustomerLink(
                         customerId, name, customerQueries.find(customerId).isPresent()));
     }
+
+    /** The owner of a customer the member may open, for deciding who else may open it. Empty otherwise. */
+    @Transactional(readOnly = true)
+    public Optional<CustomerOwner> ownerOf(UUID customerId) {
+        return customerQueries
+                .find(customerId)
+                .map(customer -> new CustomerOwner(
+                        customer.name(),
+                        customer.owner().map(CustomerResponse.CustomerRefResponse::id),
+                        customer.team().map(CustomerResponse.CustomerRefResponse::id)));
+    }
+
+    /** Who owns a customer, and the team that comes with the owner; both empty for an Enquiry only customer. */
+    public record CustomerOwner(String name, Optional<UUID> ownerId, Optional<UUID> teamId) {}
 
     /** The known customer a new lead with this email or phone would belong to. */
     @Transactional(readOnly = true)

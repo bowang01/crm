@@ -14,6 +14,7 @@ import { RequireSession, RequireTenant } from "../session/RequireSession";
 import { SignInPage } from "../session/SignInPage";
 import { AppLayout } from "../shared/layout/AppLayout";
 import { NotFoundPage } from "../shared/pages/NotFoundPage";
+import { MyTasksPage } from "../work/MyTasksPage";
 import { SettingsPage } from "../settings/SettingsPage";
 
 export const routes: RouteObject[] = [
@@ -37,6 +38,7 @@ export const routes: RouteObject[] = [
               { path: "leads/:id/win", element: <WinLeadPage /> },
               { path: "projects", element: <ProjectsPage /> },
               { path: "projects/:id", element: <ProjectDetailPage /> },
+              { path: "tasks", element: <MyTasksPage /> },
               { path: "quotes/:id", element: <QuoteDetailPage /> },
               { path: "settings/:section?", element: <SettingsPage /> },
               { path: "*", element: <NotFoundPage /> },
