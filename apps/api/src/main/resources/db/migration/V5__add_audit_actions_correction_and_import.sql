@@ -1,0 +1,2 @@
+-- Two new audit actions: CORRECTION (details of a person corrected in all records) and IMPORT (CSV file imported).
+COMMENT ON COLUMN audit_logs.action IS 'What was done. LOGIN is written when a user enters a tenant; PERMISSION_CHANGE covers role rules, a member''s role and deactivation; CORRECTION is a privacy request to correct a person; IMPORT is a CSV import. Values: LOGIN, EXPORT, DELETE, PERMISSION_CHANGE, PURGE, STAGE_CORRECTION, CORRECTION, IMPORT.';

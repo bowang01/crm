@@ -61,6 +61,12 @@ class AuditLog {
         this.occurredAt = occurredAt;
     }
 
+    /** An action on one record with the names of what it touched (never values), e.g. correcting a person. */
+    AuditLog(UUID userId, AuditAction action, String entityType, UUID entityId, String details, Instant occurredAt) {
+        this(userId, action, entityType, entityId, occurredAt);
+        this.details = details;
+    }
+
     /** An action on one record, e.g. deleting a customer. */
     AuditLog(UUID userId, AuditAction action, String entityType, UUID entityId, Instant occurredAt) {
         this.userId = userId;

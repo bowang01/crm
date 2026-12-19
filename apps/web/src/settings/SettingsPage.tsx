@@ -8,17 +8,22 @@ import {
   Package,
   Plug,
   Receipt,
+  ShieldCheck,
+  Upload,
   Tag,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
+import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { BillingSettings } from "./BillingSettings";
 import { CompanyProfileSettings } from "./CompanyProfileSettings";
 import { EnquiryTypeSettings } from "./EnquiryTypeSettings";
+import { ImportSettings } from "./ImportSettings";
 import { LeadSourceSettings } from "./LeadSourceSettings";
 import { CustomerLifecycle, LeadLifecycle, ProjectLifecycle } from "./LifecycleSettings";
 import { PriceListSettings } from "./PriceListSettings";
+import { PrivacySettings } from "./PrivacySettings";
 import { useMayManageSettings } from "./useMayManageSettings";
 
 interface Section {
@@ -31,13 +36,17 @@ interface Section {
     | "sources.title"
     | "lifecycle.lead"
     | "lifecycle.project"
-    | "lifecycle.customer";
+    | "lifecycle.customer"
+    | "import.title"
+    | "privacyRequest.title";
   icon: LucideIcon;
   content: ReactNode;
+  /** Only admins see it. */
+  adminOnly?: boolean;
 }
 
 const groups: {
-  labelKey: "settings.groups.business" | "settings.groups.steps";
+  labelKey: "settings.groups.business" | "settings.groups.steps" | "settings.groups.data";
   items: Section[];
 }[] = [
   {
@@ -78,15 +87,31 @@ const groups: {
       },
     ],
   },
+  {
+    labelKey: "settings.groups.data",
+    items: [
+      { key: "import", labelKey: "import.title", icon: Upload, content: <ImportSettings /> },
+      {
+        key: "privacy",
+        labelKey: "privacyRequest.title",
+        icon: ShieldCheck,
+        content: <PrivacySettings />,
+        adminOnly: true,
+      },
+    ],
+  },
 ];
-
-const sections = groups.flatMap((group) => group.items);
 
 /** Business settings, one section at a time, chosen in the menu on the left. */
 export function SettingsPage() {
   const { t } = useTranslation();
   const { section } = useParams();
   const mayManage = useMayManageSettings();
+  const isAdmin = useGetSession().data?.currentTenant?.role.admin === true;
+  const visibleGroups = groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.adminOnly || isAdmin) }))
+    .filter((group) => group.items.length > 0);
+  const sections = visibleGroups.flatMap((group) => group.items);
   const current = sections.find((item) => item.key === section) ?? sections[0];
 
   if (!mayManage || current === undefined) {
@@ -103,7 +128,7 @@ export function SettingsPage() {
         <Title order={2} mb="sm">
           {t("settings.title")}
         </Title>
-        {groups.map((group) => (
+        {visibleGroups.map((group) => (
           <div key={group.labelKey}>
             <Text size="xs" fw={600} c="dimmed" pt="md" pb={4}>
               {t(group.labelKey)}

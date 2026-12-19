@@ -4,9 +4,15 @@ package nz.co.fernwork.crm.shared.audit;
 public enum AuditAction {
     /** Written when the user enters a tenant. */
     LOGIN,
+    /** The data of one person was exported (privacy request: access). */
     EXPORT,
     DELETE,
     PERMISSION_CHANGE,
+    /** The data of one person was physically deleted (privacy request: purge). */
     PURGE,
-    STAGE_CORRECTION
+    STAGE_CORRECTION,
+    /** The details of one person were corrected in all records (privacy request: correction). */
+    CORRECTION,
+    /** A CSV file was imported. */
+    IMPORT
 }
