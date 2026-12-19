@@ -42,7 +42,7 @@ Names are written as a user reads them. Fixed values are upper case in code, API
   - To the next open stage
   - From any open stage to Won
   - Closing: to Lost when the lead has a quote, otherwise to Disqualified. Both need a reason
-- A lead has a quote when it has an amount: only quotes set the amount
+- A lead has a quote when it has an amount: quotes set the amount, and winning sets the agreed amount
 - Sending the first quote moves the lead to the first stage that needs a quote, if it is still before it
 - A closed lead cannot be edited
 - Correction (role switch "correct"): any other stage, including reopening a Lost or Disqualified lead. Closing needs a reason. Stages that need a quote, and Lost, are only offered when the lead has a quote. A won lead cannot be corrected, because its project exists
@@ -50,7 +50,7 @@ Names are written as a user reads them. Fixed values are upper case in code, API
 
 ### Winning
 Winning a lead does all of this in one transaction:
-- Sets the agreed amount (excluding GST) and the stage Won
+- Sets the agreed amount (excluding GST) and the stage Won. Any open lead can be won; it needs no quote, and the agreed amount may differ from the latest quote
 - Creates the project with the lead's name, enquiry type, description, site address and amount. The project belongs to the owner of the lead, also when a colleague owns the customer
 - Moves the customer to the "won customer" status
 - Links the lead's activities, tasks, meetings, quotes and files to the project as well
@@ -58,9 +58,12 @@ Winning a lead does all of this in one transaction:
 ## Quotes
 - A quote belongs to a lead or a project, and to its customer. It is made line by line or from a standard quote of the price list
 - Amounts are stored excluding GST. GST is the tenant's rate (15%, or 0 when the tenant is not registered); the rate is stored on the quote so old quotes keep it
-- Numbers come from the tenant's quote prefix and counter, and never repeat
+- Each line's quantity times its unit price is rounded to cents using half-up rounding. The subtotal is the sum of those rounded line totals; GST is calculated on the subtotal and rounded to cents using half-up rounding
+- Numbers come from the tenant's quote prefix and counter, and never repeat: numbers already given, also to deleted quotes, are skipped
+- A sent quote cannot be changed or deleted on its own. To change the price, send a new quote; the newest quote sets the lead's amount
+- A quote is sent on an open lead only. Valid until lies from the issue day up to a year ahead; the issue day is today in the tenant's time zone
 - A quote on a lead sets the lead's amount to the quote's total excluding GST
-- Status: Sent, Accepted, Declined
+- Status: Sent, Accepted, Declined. The answer is recorded by hand and can be put back; it does not win or lose the lead
 
 ## Projects
 - A project is work for a customer, created by winning a lead or on its own. On its own it belongs to the owner of the customer, whoever creates it

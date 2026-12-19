@@ -1124,6 +1124,43 @@
         "tags" : [ "lead-controller" ]
       }
     },
+    "/api/v1/leads/{id}/win" : {
+      "post" : {
+        "operationId" : "winLead",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WinLeadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeadResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lead-controller" ]
+      }
+    },
     "/api/v1/lifecycle-stages" : {
       "get" : {
         "operationId" : "listStages",
@@ -1368,6 +1405,172 @@
           }
         },
         "tags" : [ "quote-package-controller" ]
+      }
+    },
+    "/api/v1/quotes" : {
+      "get" : {
+        "operationId" : "listQuotes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "leadId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseQuoteListItemResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quote-controller" ]
+      },
+      "post" : {
+        "operationId" : "createQuote",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateQuoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "quote-controller" ]
+      }
+    },
+    "/api/v1/quotes/{id}" : {
+      "get" : {
+        "operationId" : "getQuote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quote-controller" ]
+      }
+    },
+    "/api/v1/quotes/{id}/pdf" : {
+      "get" : {
+        "operationId" : "getQuotePdf",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quote-controller" ]
+      }
+    },
+    "/api/v1/quotes/{id}/status" : {
+      "put" : {
+        "operationId" : "changeQuoteStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeQuoteStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quote-controller" ]
       }
     },
     "/api/v1/services" : {
@@ -1757,6 +1960,20 @@
         },
         "required" : [ "stageId", "version" ]
       },
+      "ChangeQuoteStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "SENT", "ACCEPTED", "DECLINED" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "status", "version" ]
+      },
       "CompanyProfileResponse" : {
         "type" : "object",
         "properties" : {
@@ -1953,6 +2170,36 @@
           }
         },
         "required" : [ "lines", "name" ]
+      },
+      "CreateQuoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "leadId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteLineRequest"
+            },
+            "maxItems" : 100,
+            "minItems" : 1
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "validUntil" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "leadId", "lines", "title", "validUntil" ]
       },
       "CreateServiceItemRequest" : {
         "type" : "object",
@@ -2504,6 +2751,9 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "project" : {
+            "$ref" : "#/components/schemas/LeadRefResponse"
+          },
           "siteAddress" : {
             "type" : "string"
           },
@@ -2914,6 +3164,30 @@
         },
         "required" : [ "items", "page", "pageSize", "total" ]
       },
+      "PageResponseQuoteListItemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteListItemResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
       "PageResponseQuotePackageResponse" : {
         "type" : "object",
         "properties" : {
@@ -2962,6 +3236,128 @@
         },
         "required" : [ "items", "page", "pageSize", "total" ]
       },
+      "QuoteCustomerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "mayOpen" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "mayOpen", "name" ]
+      },
+      "QuoteLeadResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "mayOpen" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "mayOpen", "name" ]
+      },
+      "QuoteLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "quantity" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0
+          },
+          "serviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "unitPrice" : {
+            "type" : "number",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "description", "quantity", "unitPrice" ]
+      },
+      "QuoteLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lineTotal" : {
+            "type" : "number"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "serviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "description", "lineNo", "lineTotal", "quantity", "unitPrice" ]
+      },
+      "QuoteListItemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "issueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "owner" : {
+            "$ref" : "#/components/schemas/QuoteRefResponse"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "SENT", "ACCEPTED", "DECLINED" ]
+          },
+          "subtotalExclGst" : {
+            "type" : "number"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "totalInclGst" : {
+            "type" : "number"
+          },
+          "validUntil" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "createdAt", "id", "issueDate", "number", "status", "subtotalExclGst", "title", "totalInclGst", "validUntil" ]
+      },
       "QuotePackageLineRequest" : {
         "type" : "object",
         "properties" : {
@@ -3001,6 +3397,85 @@
           }
         },
         "required" : [ "id", "lines", "name", "totalExclGst", "version" ]
+      },
+      "QuoteRefResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "QuoteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "customer" : {
+            "$ref" : "#/components/schemas/QuoteCustomerResponse"
+          },
+          "gstAmount" : {
+            "type" : "number"
+          },
+          "gstRate" : {
+            "type" : "number"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "issueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lead" : {
+            "$ref" : "#/components/schemas/QuoteLeadResponse"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteLineResponse"
+            }
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "owner" : {
+            "$ref" : "#/components/schemas/QuoteRefResponse"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "SENT", "ACCEPTED", "DECLINED" ]
+          },
+          "subtotalExclGst" : {
+            "type" : "number"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "totalInclGst" : {
+            "type" : "number"
+          },
+          "validUntil" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "createdAt", "gstAmount", "gstRate", "id", "issueDate", "lead", "lines", "number", "status", "subtotalExclGst", "title", "totalInclGst", "validUntil", "version" ]
       },
       "Role" : {
         "type" : "object",
@@ -3499,6 +3974,29 @@
           }
         },
         "required" : [ "displayName", "email", "id" ]
+      },
+      "WinLeadRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "projectName" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "amount", "projectName", "version" ]
       }
     }
   }

@@ -13,8 +13,8 @@ import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LeadOutcome;
 
 /**
  * One lead. hasQuote decides the stages that need a quote and Lost; the amount comes from the quote,
- * excluding GST. The customer is absent when it was deleted; its name is shown also when the member may
- * not open it.
+ * excluding GST. project is the project of a won lead, when the member may open it. The customer is absent
+ * when it was deleted; its name is shown also when the member may not open it.
  */
 public record LeadResponse(
         @Schema(requiredMode = REQUIRED) UUID id,
@@ -41,6 +41,7 @@ public record LeadResponse(
         Optional<Instant> privacyNotifiedAt,
         Optional<LeadRefResponse> owner,
         Optional<LeadRefResponse> team,
+        Optional<LeadRefResponse> project,
         @Schema(requiredMode = REQUIRED) Instant createdAt,
         @Schema(requiredMode = REQUIRED) Instant updatedAt,
         @Schema(requiredMode = REQUIRED) int version) {

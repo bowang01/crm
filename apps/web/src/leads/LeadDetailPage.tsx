@@ -27,6 +27,7 @@ import {
   Pencil,
   ShieldAlert,
   Trash2,
+  Trophy,
   Undo2,
   UserRoundPen,
 } from "lucide-react";
@@ -46,6 +47,8 @@ import { useGetSession } from "../api/generated/endpoints/session-controller/ses
 import type { LeadResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { PrivacyPendingBadge } from "../customers/CustomerTags";
+import { LeadQuotes } from "../quotes/LeadQuotes";
+import { QuoteBuilderModal } from "../quotes/QuoteBuilderModal";
 import { useFormatDate, useFormatDateTime, useFormatDay, useFormatMoney } from "../shared/format";
 import { refreshLeads } from "./leadCache";
 import { CloseLeadModal, CorrectStageModal, EditLeadModal, HandOverLeadModal } from "./LeadModals";
@@ -58,7 +61,7 @@ import {
   type StageLike,
 } from "./leadStages";
 
-type Dialog = "edit" | "close" | "correct" | "handOver";
+type Dialog = "edit" | "close" | "correct" | "handOver" | "quote";
 
 /** One lead: what is asked and by whom, its stage with the moves it allows, and its stage history. */
 export function LeadDetailPage() {
@@ -120,6 +123,17 @@ export function LeadDetailPage() {
         </div>
         <Group gap="xs">
           {!closed && <NextStageButton lead={data} stages={stageList} />}
+          {!closed && (
+            <Button
+              color="teal"
+              variant="light"
+              leftSection={<Trophy size={16} />}
+              component={Link}
+              to={`/leads/${data.id}/win`}
+            >
+              {t("win.button")}
+            </Button>
+          )}
           {!closed && closing?.outcome === "LOST" && (
             <Button
               variant="default"
@@ -191,8 +205,23 @@ export function LeadDetailPage() {
       <Details lead={data} />
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         <Person lead={data} />
-        <History leadId={data.id} />
+        <LeadQuotes
+          leadId={data.id}
+          open={!closed}
+          onCreate={() => {
+            setDialog("quote");
+          }}
+        />
       </SimpleGrid>
+      <History leadId={data.id} />
+      {dialog === "quote" && (
+        <QuoteBuilderModal
+          lead={data}
+          onClose={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
       {dialog === "edit" && (
         <EditLeadModal
           lead={data}
@@ -339,19 +368,15 @@ function NextStageButton({ lead, stages }: { lead: LeadResponse; stages: StageLi
       </Button>
     );
   }
-  const hint =
-    move.kind === "needsQuote"
-      ? t("lead.needsQuote", { stage: move.stage.name })
-      : t("lead.lastOpenStage");
+  if (move.kind === "none") {
+    // After the last open stage only Won follows, which has its own button
+    return null;
+  }
+  const hint = t("lead.needsQuote", { stage: move.stage.name });
   return (
     <Tooltip label={hint} multiline w={260}>
       <Button data-disabled aria-disabled>
-        {t("lead.moveTo", {
-          stage:
-            move.kind === "needsQuote"
-              ? move.stage.name
-              : (stages.find((stage) => stage.outcome === "WON")?.name ?? ""),
-        })}
+        {t("lead.moveTo", { stage: move.stage.name })}
       </Button>
     </Tooltip>
   );
@@ -367,7 +392,9 @@ function ClosedBanner({ lead }: { lead: LeadResponse }) {
           color="teal"
           icon={<CircleCheck size={18} />}
           title={t("lead.wonBanner", { date: lead.closedAt ? formatDate(lead.closedAt) : "" })}
-        />
+        >
+          {lead.project && t("win.projectLine", { name: lead.project.name })}
+        </Alert>
       );
     case "LOST":
       return (

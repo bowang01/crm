@@ -5,6 +5,8 @@ import { HomePage } from "../home/HomePage";
 import { LeadDetailPage } from "../leads/LeadDetailPage";
 import { LeadsPage } from "../leads/LeadsPage";
 import { NewLeadPage } from "../leads/NewLeadPage";
+import { WinLeadPage } from "../leads/WinLeadPage";
+import { QuoteDetailPage } from "../quotes/QuoteDetailPage";
 import { ChooseBusinessPage } from "../session/ChooseBusinessPage";
 import { RequireSession, RequireTenant } from "../session/RequireSession";
 import { SignInPage } from "../session/SignInPage";
@@ -30,6 +32,8 @@ export const routes: RouteObject[] = [
               { path: "leads", element: <LeadsPage /> },
               { path: "leads/new", element: <NewLeadPage /> },
               { path: "leads/:id", element: <LeadDetailPage /> },
+              { path: "leads/:id/win", element: <WinLeadPage /> },
+              { path: "quotes/:id", element: <QuoteDetailPage /> },
               { path: "settings/:section?", element: <SettingsPage /> },
               { path: "*", element: <NotFoundPage /> },
             ],

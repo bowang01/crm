@@ -310,6 +310,21 @@ public class CustomerService {
         customerLeadsService.markPrivacyNotified(member.tenantId(), customerId, now);
     }
 
+    /**
+     * A lead of the customer was won: the customer moves to the "won customer" status, whoever owns it
+     * (docs/architecture.md, reviewed exceptions). The caller locked the customer first, then the lead; the
+     * won status is locked for share here.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void markLeadWon(UUID customerId) {
+        CurrentMember member = currentUser.requireMember();
+        Customer customer = customerRepository
+                .findAndLockIgnoringScope(member.tenantId(), customerId)
+                .orElseThrow(() -> new CrmException(ErrorCode.CONFLICT, "The customer of the lead was deleted"));
+        customer.leadWon(settingsLinkService.lockWonCustomerStage());
+        customerRepository.flush();
+    }
+
     /** A customer a lead links to; mayOpen false when it is outside the member's scope. */
     public record CustomerLink(UUID id, String name, boolean mayOpen) {}
 

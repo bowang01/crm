@@ -5,6 +5,7 @@ import jakarta.persistence.LockModeType;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import nz.co.fernwork.crm.settings.lifecyclestage.LifecycleStageService;
 import nz.co.fernwork.crm.settings.lifecyclestage.StageKind;
 import nz.co.fernwork.crm.settings.tenantsettings.TenantSettings.Billing;
@@ -141,6 +142,29 @@ public class TenantSettingsService {
     public UUID newCustomerStageId() {
         return tenantSettingsRepository
                 .findNewCustomerStageId()
+                .orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+    }
+
+    /**
+     * Locks the settings row, always the last lock of the transaction, takes the next free quote number and
+     * reads the GST registration with the same lock, so the quote gets the rate in force with its number.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public QuoteIssue takeQuoteNumber(Predicate<String> inUse) {
+        TenantSettings settings = findAndLockCurrent();
+        String number = settings.takeQuoteNumber(inUse);
+        tenantSettingsRepository.flush();
+        return new QuoteIssue(number, settings.isGstRegistered());
+    }
+
+    /** A quote number just taken, and whether the business adds GST. */
+    public record QuoteIssue(String number, boolean gstRegistered) {}
+
+    /** The status a customer gets when one of its leads is won, read without locking the settings row. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID wonCustomerStageId() {
+        return tenantSettingsRepository
+                .findWonCustomerStageId()
                 .orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
     }
 

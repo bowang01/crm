@@ -22,6 +22,16 @@ export function useFormatQuantity(): (quantity: number) => string {
   return (quantity) => format.format(quantity);
 }
 
+/** Formats a rate such as 0.15 as a percent (15%) in the tenant locale. */
+export function useFormatPercent(): (rate: number) => string {
+  const tenant = useGetSession().data?.currentTenant;
+  const format = new Intl.NumberFormat(tenant?.locale ?? DEFAULT_LOCALE, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  });
+  return (rate) => format.format(rate);
+}
+
 /** What a money NumberInput shows: the tenant's currency symbol and separators. */
 export interface MoneyInputProps {
   prefix?: string;

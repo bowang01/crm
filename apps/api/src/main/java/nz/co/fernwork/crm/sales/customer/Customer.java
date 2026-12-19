@@ -116,6 +116,14 @@ public class Customer extends OwnedEntity {
         remark = details.remark().orElse(null);
     }
 
+    /**
+     * One of its leads was won: the customer gets the tenant's "won customer" status. A customer with a
+     * lead always has an owner, so it is never Enquiry only here.
+     */
+    void leadWon(UUID wonCustomerStageId) {
+        moveToStage(wonCustomerStageId);
+    }
+
     /** A status chosen by hand. Enquiry only customers have none until they get an owner. */
     void moveToStage(UUID newStageId) {
         if (getOwnerId().isEmpty()) {

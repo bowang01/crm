@@ -14,7 +14,7 @@ import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
   useChangeLeadStage,
   useGetLeadBoard,
@@ -33,11 +33,12 @@ import { nextMove } from "./leadStages";
 
 /**
  * The open stages and Won as columns. A card is dragged to the next stage only, the same rule as the
- * button on the lead; Won waits for quotes (Sprint 5), Lost and Disqualified are in the table.
+ * button on the lead; dropping on Won opens the win page; Lost and Disqualified are in the table.
  */
 export function LeadBoard({ filter }: { filter: GetLeadBoardParams }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const board = useGetLeadBoard(filter);
   const [dragged, setDragged] = useState<LeadListItemResponse>();
   const change = useChangeLeadStage({
@@ -77,10 +78,17 @@ export function LeadBoard({ filter }: { filter: GetLeadBoardParams }) {
     if (dragged === undefined || dragged.stage.id === stage.id) {
       return false;
     }
+    if (stage.outcome === "WON") {
+      return dragged.stage.outcome === undefined;
+    }
     const move = target(dragged);
     return move.kind !== "none" && move.stage.id === stage.id;
   };
-  const drop = (lead: LeadListItemResponse) => {
+  const drop = (lead: LeadListItemResponse, stage: LeadStageResponse) => {
+    if (stage.outcome === "WON") {
+      void navigate(`/leads/${lead.id}/win`);
+      return;
+    }
     const move = target(lead);
     if (move.kind === "needsQuote") {
       notifications.show({ message: t("lead.needsQuote", { stage: move.stage.name }) });
@@ -112,7 +120,7 @@ export function LeadBoard({ filter }: { filter: GetLeadBoardParams }) {
             onDrag={setDragged}
             onDrop={() => {
               if (dragged !== undefined && canDrop(column.stage)) {
-                drop(dragged);
+                drop(dragged, column.stage);
               }
               setDragged(undefined);
             }}

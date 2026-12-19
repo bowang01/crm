@@ -3,3 +3,5 @@ mvnw text eol=lf
 *.sh text eol=lf
 # Windows scripts keep CRLF
 *.cmd text eol=crlf
+# Fonts are binary
+*.ttf binary

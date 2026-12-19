@@ -62,6 +62,19 @@ final class LeadPipeline {
         return stages.stream().filter(stage -> stage.id().equals(id)).findFirst();
     }
 
+    /** The fixed Won stage. */
+    Stage won() {
+        return stages.stream()
+                .filter(stage -> stage.is(LeadOutcome.WON))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("A tenant always has the Won stage"));
+    }
+
+    /** The first open stage that needs a quote, where the first quote moves a lead that is still before it. */
+    Optional<Stage> firstNeedingQuote() {
+        return stages.stream().filter(Stage::isOpen).filter(Stage::needsQuote).findFirst();
+    }
+
     /** The open stage after this open stage; empty after the last one, from where only Won follows. */
     Optional<Stage> next(Stage current) {
         return stages.stream()

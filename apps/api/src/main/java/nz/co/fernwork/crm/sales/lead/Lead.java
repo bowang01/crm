@@ -13,6 +13,7 @@ import java.util.UUID;
 import nz.co.fernwork.crm.sales.customer.LeadPerson;
 import nz.co.fernwork.crm.sales.customer.PrivacyNoticeStatus;
 import nz.co.fernwork.crm.sales.lead.LeadPipeline.Stage;
+import nz.co.fernwork.crm.sales.project.WonLead;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LeadOutcome;
 import nz.co.fernwork.crm.shared.persistence.OwnedEntity;
 import nz.co.fernwork.crm.shared.web.CrmException;
@@ -196,6 +197,37 @@ public class Lead extends OwnedEntity {
                 getId(), Optional.of(current.id()), target.id(), getAmount(), kept, correction, now);
     }
 
+    /**
+     * Winning (docs/domain-model.md, "Winning"): from any open stage to Won, with the agreed amount excluding
+     * GST, which needs no quote. The lead is closed afterwards; its project is written by the caller.
+     */
+    LeadStageHistory win(LeadPipeline pipeline, BigDecimal agreedAmount, Instant now) {
+        requireOpen();
+        Stage current = pipeline.stage(stageId);
+        Stage won = pipeline.won();
+        amount = agreedAmount;
+        stageId = won.id();
+        closedAt = now;
+        closedReason = null;
+        return new LeadStageHistory(
+                getId(), Optional.of(current.id()), won.id(), getAmount(), Optional.empty(), false, now);
+    }
+
+    /** What the project of this won lead takes over: the job, the amount and the owner with their team. */
+    WonLead wonLead(String projectName, Optional<LocalDate> dueDate, Optional<UUID> ownerTeamId) {
+        return new WonLead(
+                getId(),
+                customerId,
+                projectName,
+                Optional.ofNullable(enquiryTypeId),
+                Optional.ofNullable(description),
+                Optional.ofNullable(siteAddress),
+                amount,
+                dueDate,
+                getOwnerId().orElseThrow(),
+                ownerTeamId);
+    }
+
     /** A new owner with their team; only an open lead is handed over. */
     void handOver(UUID newOwner, Optional<UUID> newTeam) {
         requireOpen();
@@ -218,12 +250,17 @@ public class Lead extends OwnedEntity {
     }
 
     /**
-     * A quote on the lead sets its amount to the quote's total excluding GST (docs/domain-model.md,
-     * "Quotes"). Called by the quote model from Sprint 5; until then only by tests.
+     * A quote on the lead sets its amount to the quote's total excluding GST, the latest quote winning
+     * (docs/domain-model.md, "Quotes"). When the lead is still before the first stage that needs a quote,
+     * it moves there; the returned history row records that move.
      */
-    void takeQuoteTotal(BigDecimal total) {
+    Optional<LeadStageHistory> takeQuote(LeadPipeline pipeline, BigDecimal totalExclGst, Instant now) {
         requireOpen();
-        amount = total;
+        amount = totalExclGst;
+        Stage current = pipeline.stage(stageId);
+        return pipeline.firstNeedingQuote()
+                .filter(quoted -> quoted.position() > current.position())
+                .map(quoted -> change(current, quoted, Optional.empty(), false, now));
     }
 
     private void requireQuoteFor(Stage target) {
@@ -254,6 +291,10 @@ public class Lead extends OwnedEntity {
     /** Only a quote sets the amount, so a lead with an amount has a quote. */
     boolean hasQuote() {
         return amount != null;
+    }
+
+    String getName() {
+        return name;
     }
 
     UUID getCustomerId() {
