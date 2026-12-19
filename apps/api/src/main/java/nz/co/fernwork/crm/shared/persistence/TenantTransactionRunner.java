@@ -13,7 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * opens, so the tenant is bound first and the transaction always starts new.
  *
  * <p>Only the tenancy module (sign-in, switching tenant, provisioning) may use this; ArchitectureTests
- * checks it. Background jobs will be allowed when JobRunr is added.
+ * checks it. Background jobs (classes with a JobRunr @Job method) may use it too, and must take the tenant id as an argument (docs/architecture.md, "Background jobs").
  */
 @Component
 public class TenantTransactionRunner {

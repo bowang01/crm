@@ -13,6 +13,7 @@ import { ChooseBusinessPage } from "../session/ChooseBusinessPage";
 import { RequireSession, RequireTenant } from "../session/RequireSession";
 import { SignInPage } from "../session/SignInPage";
 import { AppLayout } from "../shared/layout/AppLayout";
+import { NotificationsPage } from "../notifications/NotificationsPage";
 import { NotFoundPage } from "../shared/pages/NotFoundPage";
 import { MyTasksPage } from "../work/MyTasksPage";
 import { SettingsPage } from "../settings/SettingsPage";
@@ -39,6 +40,7 @@ export const routes: RouteObject[] = [
               { path: "projects", element: <ProjectsPage /> },
               { path: "projects/:id", element: <ProjectDetailPage /> },
               { path: "tasks", element: <MyTasksPage /> },
+              { path: "notifications", element: <NotificationsPage /> },
               { path: "quotes/:id", element: <QuoteDetailPage /> },
               { path: "settings/:section?", element: <SettingsPage /> },
               { path: "*", element: <NotFoundPage /> },

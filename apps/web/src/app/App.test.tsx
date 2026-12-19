@@ -13,7 +13,9 @@ describe("app shell", () => {
     mockApi({ "GET /api/v1/session": { body: sessionIn(abc) } });
     renderApp("/");
 
-    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Tom$/ }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Fernwork CRM" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Switch business" })).toHaveTextContent(
@@ -30,6 +32,8 @@ describe("app shell", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Back to home" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Tom$/ }),
+    ).toBeInTheDocument();
   });
 });

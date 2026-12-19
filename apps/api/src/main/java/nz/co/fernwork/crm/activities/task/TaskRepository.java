@@ -1,10 +1,16 @@
 package nz.co.fernwork.crm.activities.task;
 
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.QueryHint;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.Repository;
 
 interface TaskRepository extends Repository<Task, UUID> {
@@ -14,6 +20,13 @@ interface TaskRepository extends Repository<Task, UUID> {
     /** The task; access is checked by the caller. */
     @Query("select task from Task task where task.id = :id")
     Optional<Task> findById(UUID id);
+
+    /** The open tasks of the tenant whose reminder time has come and was not sent yet, locked; rows another job holds are skipped. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))
+    @Query("select task from Task task where task.status = nz.co.fernwork.crm.activities.task.TaskStatus.OPEN"
+            + " and task.remindAt <= :now and task.remindedAt is null order by task.remindAt, task.id")
+    List<Task> findDueReminders(Instant now, Limit limit);
 
     /** Soft-deletes the tasks of a deleted lead with the lead's deletedAt, whoever owns them. Native. */
     @Modifying

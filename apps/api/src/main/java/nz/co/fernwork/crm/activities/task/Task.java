@@ -114,6 +114,11 @@ public class Task extends BaseEntity {
         completedAt = null;
     }
 
+    /** Remembers that the reminder was sent, so it is not sent again until the reminder time changes. */
+    void markReminded(Instant now) {
+        remindedAt = now;
+    }
+
     void delete(Instant now) {
         markDeleted(now);
     }

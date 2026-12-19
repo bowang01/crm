@@ -23,6 +23,7 @@
     "@mantine/hooks": "~9.9.1",
     "@mantine/modals": "~9.9.1",
     "@mantine/notifications": "~9.9.1",
+    "@mantine/schedule": "~9.9.1",
     "@mantine/spotlight": "~9.9.1",
     "@tanstack/react-query": "^5.108.7",
     "clsx": "^2.1.1",

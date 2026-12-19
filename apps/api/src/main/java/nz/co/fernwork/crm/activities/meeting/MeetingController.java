@@ -3,6 +3,7 @@ package nz.co.fernwork.crm.activities.meeting;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.activities.meeting.dto.CreateMeetingRequest;
@@ -36,7 +37,8 @@ class MeetingController {
 
     /**
      * The meetings of one customer (those on no lead or project), lead or project when one id is given; with
-     * none, the meetings the member holds. Planned ones first, the soonest first.
+     * none, the meetings the member holds. Planned ones first, the soonest first. from and to (ISO
+     * 8601) keep only the meetings that start in that time.
      */
     @GetMapping
     PageResponse<MeetingResponse> listMeetings(
@@ -44,10 +46,12 @@ class MeetingController {
             @RequestParam Optional<UUID> leadId,
             @RequestParam Optional<UUID> projectId,
             @RequestParam Optional<MeetingState> state,
+            @RequestParam Optional<Instant> from,
+            @RequestParam Optional<Instant> to,
             @RequestParam(defaultValue = PageParams.DEFAULT_PAGE) @Min(1) int page,
             @RequestParam(defaultValue = PageParams.DEFAULT_PAGE_SIZE) @Min(1) @Max(PageParams.MAX_PAGE_SIZE)
                     int pageSize) {
-        return meetingService.list(customerId, leadId, projectId, state, new PageParams(page, pageSize));
+        return meetingService.list(customerId, leadId, projectId, state, from, to, new PageParams(page, pageSize));
     }
 
     @PostMapping

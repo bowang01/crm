@@ -15,6 +15,7 @@ import nz.co.fernwork.crm.sales.lead.dto.LeadBoardResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadListItemResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadStageHistoryResponse;
+import nz.co.fernwork.crm.sales.lead.dto.LeadSummaryResponse;
 import nz.co.fernwork.crm.sales.lead.dto.UpdateLeadRequest;
 import nz.co.fernwork.crm.sales.lead.dto.WinLeadRequest;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -38,9 +39,11 @@ import org.springframework.web.bind.annotation.RestController;
 class LeadController {
 
     private final LeadService leadService;
+    private final LeadSummaryService leadSummaryService;
 
-    LeadController(LeadService leadService) {
+    LeadController(LeadService leadService, LeadSummaryService leadSummaryService) {
         this.leadService = leadService;
+        this.leadSummaryService = leadSummaryService;
     }
 
     @GetMapping
@@ -72,6 +75,12 @@ class LeadController {
             @RequestParam Optional<UUID> sourceId,
             @RequestParam Optional<UUID> ownerId) {
         return leadService.board(LeadListFilter.board(q, sourceId, ownerId));
+    }
+
+    /** The figures of the home page over the leads the member may open. */
+    @GetMapping("/summary")
+    LeadSummaryResponse getLeadSummary() {
+        return leadSummaryService.get();
     }
 
     @GetMapping("/{id}")

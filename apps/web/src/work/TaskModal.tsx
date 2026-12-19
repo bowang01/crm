@@ -1,7 +1,9 @@
 import { Button, Group, Modal, Stack, TextInput, Textarea } from "@mantine/core";
+import { DateTimePicker } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
+import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import {
@@ -40,12 +42,14 @@ export function TaskModal(props: {
     title: string;
     description: string;
     dueDate: string | null;
+    remindAt: string | null;
     assigneeId: string | null;
   }>({
     initialValues: {
       title: task?.title ?? "",
       description: task?.description ?? "",
       dueDate: task?.dueDate ?? null,
+      remindAt: task?.remindAt ? dayjs(task.remindAt).format("YYYY-MM-DD HH:mm:ss") : null,
       assigneeId: task?.assignee?.id ?? me?.id ?? null,
     },
     validate: {
@@ -64,8 +68,7 @@ export function TaskModal(props: {
             title: values.title.trim(),
             description: values.description.trim() || undefined,
             dueDate: values.dueDate ?? undefined,
-            // The form has no reminder yet; one set elsewhere stays
-            remindAt: task?.remindAt,
+            remindAt: values.remindAt ? dayjs(values.remindAt).toISOString() : undefined,
           };
           if (task) {
             update.mutate({
@@ -96,6 +99,15 @@ export function TaskModal(props: {
           />
           <Group grow align="flex-start">
             <DateField label={t("task.dueDate")} {...form.getInputProps("dueDate")} />
+            <DateTimePicker
+              label={t("task.remindAt")}
+              description={t("task.remindHint")}
+              clearable
+              valueFormat="DD/MM/YYYY h:mm A"
+              {...form.getInputProps("remindAt")}
+            />
+          </Group>
+          <Group grow align="flex-start">
             <MemberSelect
               label={t("task.assignee")}
               reach="CREATE"

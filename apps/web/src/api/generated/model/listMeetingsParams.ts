@@ -11,6 +11,8 @@ export type ListMeetingsParams = {
   leadId?: string;
   projectId?: string;
   state?: ListMeetingsState;
+  from?: string;
+  to?: string;
   /** @minimum 1 */
   page?: number;
   /**

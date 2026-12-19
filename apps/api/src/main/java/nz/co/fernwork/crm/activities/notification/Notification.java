@@ -41,4 +41,11 @@ public class Notification extends BaseEntity {
         notification.entityId = entityId;
         return notification;
     }
+
+    /** Marks it read; reading it again keeps the first time. */
+    void markRead(Instant now) {
+        if (readAt == null) {
+            readAt = now;
+        }
+    }
 }

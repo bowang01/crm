@@ -1,6 +1,7 @@
 package nz.co.fernwork.crm.activities.meeting;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -66,14 +67,25 @@ public class MeetingService {
             Optional<UUID> leadId,
             Optional<UUID> projectId,
             Optional<MeetingState> state,
+            Optional<Instant> from,
+            Optional<Instant> to,
             PageParams page) {
         CurrentMember member = currentUser.requireMember();
         boolean ofRecord = customerId.isPresent() || leadId.isPresent() || projectId.isPresent();
         if (ofRecord) {
             workRecordService.open(new Subject(customerId, leadId, projectId));
         }
+        if (from.isPresent() && to.isPresent() && !to.get().isAfter(from.get())) {
+            throw new CrmException(ErrorCode.VALIDATION_FAILED, "to must be after from");
+        }
         MeetingFilter filter = new MeetingFilter(
-                customerId, leadId, projectId, ofRecord ? Optional.empty() : Optional.of(member.userId()), state);
+                customerId,
+                leadId,
+                projectId,
+                ofRecord ? Optional.empty() : Optional.of(member.userId()),
+                state,
+                from,
+                to);
         PageResponse<MeetingRow> rows = meetingQueries.list(filter, page);
         return new PageResponse<>(responses(rows.items(), member), rows.page(), rows.pageSize(), rows.total());
     }

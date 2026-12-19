@@ -30,6 +30,7 @@ import { CustomerSpotlight } from "../../customers/CustomerSpotlight";
 import { useSignOut } from "../../session/useSignOut";
 import { useMayManageSettings } from "../../settings/useMayManageSettings";
 import { NewMenu } from "./NewMenu";
+import { NotificationBell } from "./NotificationBell";
 import { TenantSwitcher } from "./TenantSwitcher";
 
 interface NavItem {
@@ -105,6 +106,7 @@ export function AppLayout() {
           <Group ml="auto" gap="sm" wrap="nowrap">
             <CustomerSpotlight />
             <NewMenu />
+            <NotificationBell />
             <UserMenu />
           </Group>
         </Group>
