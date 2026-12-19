@@ -29,6 +29,7 @@ import nz.co.fernwork.crm.sales.project.ProjectService;
 import nz.co.fernwork.crm.sales.spi.LeadDeletionListener;
 import nz.co.fernwork.crm.sales.spi.LeadWonListener;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
+import nz.co.fernwork.crm.settings.spi.SettingsLinkService.ComebackLabels;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
@@ -56,6 +57,7 @@ public class LeadService {
     private final LeadRepository leadRepository;
     private final LeadStageHistoryRepository leadStageHistoryRepository;
     private final LeadQueries leadQueries;
+    private final LeadComebacks leadComebacks;
     private final CustomerService customerService;
     private final SettingsLinkService settingsLinkService;
     private final MemberLookupService memberLookupService;
@@ -70,6 +72,7 @@ public class LeadService {
             LeadRepository leadRepository,
             LeadStageHistoryRepository leadStageHistoryRepository,
             LeadQueries leadQueries,
+            LeadComebacks leadComebacks,
             CustomerService customerService,
             SettingsLinkService settingsLinkService,
             MemberLookupService memberLookupService,
@@ -82,6 +85,7 @@ public class LeadService {
         this.leadRepository = leadRepository;
         this.leadStageHistoryRepository = leadStageHistoryRepository;
         this.leadQueries = leadQueries;
+        this.leadComebacks = leadComebacks;
         this.customerService = customerService;
         this.settingsLinkService = settingsLinkService;
         this.memberLookupService = memberLookupService;
@@ -347,7 +351,15 @@ public class LeadService {
                 .map(link -> new LeadCustomerResponse(link.id(), link.name(), link.mayOpen()));
         Optional<LeadRefResponse> project =
                 projectService.findForLead(row.id()).map(link -> new LeadRefResponse(link.id(), link.name()));
-        return LeadQueries.toResponse(row, customer, project);
+        ComebackLabels labels = settingsLinkService.comebackLabels();
+        Optional<LeadComeback> comeback = leadComebacks.of(
+                currentUser.requireMember().tenantId(),
+                row.id(),
+                row.customerId(),
+                row.createdAt(),
+                labels.returned(),
+                labels.resurrected());
+        return LeadQueries.toResponse(row, customer, project, comeback);
     }
 
     private static LeadJob job(

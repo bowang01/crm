@@ -6,6 +6,7 @@
  */
 import type { LeadCustomerResponse } from './leadCustomerResponse';
 import type { LeadRefResponse } from './leadRefResponse';
+import type { LeadResponseComeback } from './leadResponseComeback';
 import type { LeadResponsePrivacyNoticeStatus } from './leadResponsePrivacyNoticeStatus';
 import type { LeadSourceLinkResponse } from './leadSourceLinkResponse';
 import type { LeadStageResponse } from './leadStageResponse';
@@ -14,6 +15,7 @@ export interface LeadResponse {
   amount?: number;
   closedAt?: string;
   closedReason?: string;
+  comeback?: LeadResponseComeback;
   companyName?: string;
   createdAt: string;
   customer?: LeadCustomerResponse;

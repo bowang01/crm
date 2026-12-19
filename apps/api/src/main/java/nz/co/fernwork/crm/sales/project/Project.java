@@ -6,8 +6,13 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LinkedProjectStage;
 import nz.co.fernwork.crm.shared.persistence.OwnedEntity;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
 
 /**
  * Work for a customer (docs/domain-model.md, "Projects"). Sprint 5 creates projects only by winning a lead;
@@ -69,6 +74,59 @@ public class Project extends OwnedEntity {
         project.dueDate = lead.dueDate().orElse(null);
         project.assignOwner(lead.ownerId(), lead.ownerTeamId());
         return project;
+    }
+
+    /** A project on its own, at the first status, for the owner of its customer. */
+    static Project create(
+            UUID customerId, ProjectJob job, UUID ownerId, Optional<UUID> ownerTeamId, UUID firstStageId) {
+        Project project = new Project();
+        project.customerId = customerId;
+        project.stageId = firstStageId;
+        project.assignOwner(ownerId, ownerTeamId);
+        project.writeJob(job);
+        return project;
+    }
+
+    void change(ProjectJob job) {
+        writeJob(job);
+    }
+
+    /**
+     * A move to any other status (docs/domain-model.md, "Projects"). Completed sets completedAt; moving
+     * away from it clears it.
+     */
+    void moveTo(List<LinkedProjectStage> stages, UUID targetId, Instant now) {
+        LinkedProjectStage target = stages.stream()
+                .filter(stage -> stage.id().equals(targetId))
+                .findFirst()
+                .orElseThrow(() -> new CrmException(ErrorCode.VALIDATION_FAILED, "Not a project status of the tenant"));
+        if (target.id().equals(stageId)) {
+            throw new CrmException(ErrorCode.CONFLICT, "The project is already at this status");
+        }
+        stageId = target.id();
+        completedAt = target.completed() ? now : null;
+    }
+
+    private void writeJob(ProjectJob job) {
+        name = job.name();
+        enquiryTypeId = job.enquiryTypeId().orElse(null);
+        description = job.description().orElse(null);
+        siteAddress = job.siteAddress().orElse(null);
+        amount = job.amount().orElse(null);
+        startDate = job.startDate().orElse(null);
+        dueDate = job.dueDate().orElse(null);
+    }
+
+    Optional<Instant> getCompletedAt() {
+        return Optional.ofNullable(completedAt);
+    }
+
+    UUID getStageId() {
+        return stageId;
+    }
+
+    Optional<UUID> getEnquiryTypeId() {
+        return Optional.ofNullable(enquiryTypeId);
     }
 
     String getName() {

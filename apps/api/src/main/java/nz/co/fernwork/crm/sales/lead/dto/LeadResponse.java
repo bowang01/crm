@@ -9,11 +9,13 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.sales.customer.PrivacyNoticeStatus;
+import nz.co.fernwork.crm.sales.lead.LeadComeback;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LeadOutcome;
 
 /**
  * One lead. hasQuote decides the stages that need a quote and Lost; the amount comes from the quote,
- * excluding GST. project is the project of a won lead, when the member may open it. The customer is absent
+ * excluding GST. comeback is the Returned or Resurrected label the tenant shows. project is the project
+ * of a won lead, when the member may open it. The customer is absent
  * when it was deleted; its name is shown also when the member may not open it.
  */
 public record LeadResponse(
@@ -42,6 +44,7 @@ public record LeadResponse(
         Optional<LeadRefResponse> owner,
         Optional<LeadRefResponse> team,
         Optional<LeadRefResponse> project,
+        Optional<LeadComeback> comeback,
         @Schema(requiredMode = REQUIRED) Instant createdAt,
         @Schema(requiredMode = REQUIRED) Instant updatedAt,
         @Schema(requiredMode = REQUIRED) int version) {

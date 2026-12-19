@@ -2,7 +2,9 @@ package nz.co.fernwork.crm.sales.customer;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -323,6 +325,52 @@ public class CustomerService {
                 .orElseThrow(() -> new CrmException(ErrorCode.CONFLICT, "The customer of the lead was deleted"));
         customer.leadWon(settingsLinkService.lockWonCustomerStage());
         customerRepository.flush();
+    }
+
+    /**
+     * The customer a project on its own is for, locked, within the member's scope, and the project's owner:
+     * the owner of the customer, whoever creates the project. An Enquiry only customer has none, so the
+     * creator chooses one within the role's "create for" reach, who becomes the customer's first owner with
+     * the "new customer" status. Lock order: customer, owner's membership, settings rows
+     * (docs/architecture.md); the caller locks the project statuses after this.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public ProjectCustomer customerForNewProject(UUID customerId, Optional<UUID> chosenOwnerId) {
+        CurrentMember member = currentUser.requireMember();
+        Customer customer = findAndLock(customerId);
+        if (customer.isEnquiryOnly()) {
+            UUID ownerId = chosenOwnerId.orElseThrow(
+                    () -> new CrmException(ErrorCode.VALIDATION_FAILED, "An Enquiry only customer needs an owner"));
+            ActiveMember owner = lockOwner(member, ownerId);
+            customer.takeFirstOwner(owner.userId(), owner.teamId(), settingsLinkService.lockNewCustomerStage());
+            customerRepository.flush();
+            return new ProjectCustomer(customerId, owner.userId(), owner.teamId());
+        }
+        if (chosenOwnerId.isPresent()) {
+            throw new CrmException(ErrorCode.VALIDATION_FAILED, "The project belongs to the owner of its customer");
+        }
+        ActiveMember owner = memberLookupService
+                .lockActiveMember(customer.getOwnerId().orElseThrow())
+                .orElseThrow(() -> new CrmException(ErrorCode.CONFLICT, "The owner of the customer is not active"));
+        return new ProjectCustomer(customerId, owner.userId(), owner.teamId());
+    }
+
+    /** The names of customers, also those the member may not open (a project can belong to a colleague's customer). */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> namesOf(Collection<UUID> customerIds) {
+        return customerMatches.names(currentUser.requireMember().tenantId(), customerIds);
+    }
+
+    /** The customer of a new project with the owner the project gets. */
+    public record ProjectCustomer(UUID customerId, UUID ownerId, Optional<UUID> ownerTeamId) {}
+
+    /**
+     * Ids of customers whose name contains the text, also those the member may not open, so a project of a
+     * colleague's customer is found by the name shown on it. Capped, because it only narrows a project search.
+     */
+    @Transactional(readOnly = true)
+    public List<UUID> idsByName(String text) {
+        return customerMatches.idsByName(currentUser.requireMember().tenantId(), text, 500);
     }
 
     /** A customer a lead links to; mayOpen false when it is outside the member's scope. */

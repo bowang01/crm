@@ -5,6 +5,7 @@ export * from './lead-controller/lead-controller';
 export * from './lead-source-controller/lead-source-controller';
 export * from './lifecycle-stage-controller/lifecycle-stage-controller';
 export * from './member-controller/member-controller';
+export * from './project-controller/project-controller';
 export * from './quote-controller/quote-controller';
 export * from './quote-package-controller/quote-package-controller';
 export * from './service-item-controller/service-item-controller';

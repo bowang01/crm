@@ -1,5 +1,5 @@
 import { Button, Menu } from "@mantine/core";
-import { Handshake, Plus, Users } from "lucide-react";
+import { Hammer, Handshake, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -27,6 +27,14 @@ export function NewMenu() {
             }}
           >
             {t("create.lead")}
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<Hammer size={14} />}
+            onClick={() => {
+              void navigate("/projects?new=1");
+            }}
+          >
+            {t("create.project")}
           </Menu.Item>
           <Menu.Item
             leftSection={<Users size={14} />}

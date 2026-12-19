@@ -69,6 +69,9 @@ Winning a lead does all of this in one transaction:
 - A project is work for a customer, created by winning a lead or on its own. On its own it belongs to the owner of the customer, whoever creates it
 - The tenant sets up the project statuses in order; new projects start at the first. Completed always exists
 - A project can move to any status. Moving to Completed sets completed_at; moving away clears it
+- On its own a project is for a customer the member may open. The first project of an Enquiry only customer gives that customer an owner (chosen by the creator, within the "create for" reach), who owns the project too. A project on its own does not change the customer status
+- A project can be edited at any status. The due date cannot be before the start date
+- The board shows Completed only for projects completed in the last 30 days; the list shows all
 
 ## Activities, tasks and meetings
 - Each one belongs to a customer, and optionally to one of its leads or projects. There is no record without a customer
