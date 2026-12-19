@@ -67,12 +67,14 @@ class PrivacyRequestController {
     @GetMapping(value = "/{id}/export", produces = "application/zip")
     ResponseEntity<InputStreamResource> exportPersonData(@PathVariable UUID id) throws IOException {
         PrivacyRequestService.PersonExport export = privacyRequestService.export(id);
+        // Read the size first: on Linux the file is unlinked as soon as it is opened for delete-on-close
+        long size = Files.size(export.file());
         // The temporary file goes away when the response has been sent
         InputStreamResource body = new InputStreamResource(
                 Files.newInputStream(export.file(), StandardOpenOption.READ, StandardOpenOption.DELETE_ON_CLOSE));
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/zip"))
-                .contentLength(Files.size(export.file()))
+                .contentLength(size)
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()
