@@ -108,6 +108,18 @@ public class SettingsLinkService {
     }
 
     /**
+     * The project statuses of the tenant in their order, locked for share, so none is deleted or reordered
+     * while a project is written to one of them.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<LinkedProjectStage> lockProjectStages() {
+        return lifecycleStageService.lockStagesOfKind(StageKind.PROJECT).stream()
+                .map(stage -> new LinkedProjectStage(
+                        stage.getId(), stage.getPosition(), stage.getOutcome().isPresent()))
+                .toList();
+    }
+
+    /**
      * The lead stages of the tenant in their order, locked for share, so none is deleted or reordered while
      * a lead is written to one of them.
      */
@@ -142,6 +154,16 @@ public class SettingsLinkService {
         return new QuoteNumber(issue.number(), issue.gstRegistered());
     }
 
+    /** Which of the labels Returned and Resurrected the tenant shows. */
+    @Transactional(readOnly = true)
+    public ComebackLabels comebackLabels() {
+        var settings = tenantSettingsService.getCustomerLifecycle();
+        return new ComebackLabels(settings.showReturnedLabel(), settings.showResurrectedLabel());
+    }
+
+    /** The comeback labels the tenant shows. */
+    public record ComebackLabels(boolean returned, boolean resurrected) {}
+
     /** A quote number just taken, and whether the business adds GST to it. */
     public record QuoteNumber(String number, boolean gstRegistered) {}
 
@@ -150,6 +172,9 @@ public class SettingsLinkService {
 
     /** A lead stage; open stages have no outcome. */
     public record LinkedLeadStage(UUID id, int position, Optional<LeadOutcome> outcome, boolean needsQuote) {}
+
+    /** A project status; the fixed Completed status is the only one with an outcome. */
+    public record LinkedProjectStage(UUID id, int position, boolean completed) {}
 
     /** The fixed lead stages that close a lead. */
     public enum LeadOutcome {

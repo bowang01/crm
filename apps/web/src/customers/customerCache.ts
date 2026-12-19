@@ -4,6 +4,7 @@ import {
   getListCustomersQueryKey,
 } from "../api/generated/endpoints/customer-controller/customer-controller";
 import { getListLeadsQueryKey } from "../api/generated/endpoints/lead-controller/lead-controller";
+import { getListProjectsQueryKey } from "../api/generated/endpoints/project-controller/project-controller";
 import type { CustomerResponse } from "../api/generated/model";
 
 /**
@@ -42,9 +43,9 @@ function isCustomerKey(queryKey: readonly unknown[]): boolean {
   const [first] = queryKey;
   return (
     typeof first === "string" &&
-    // The lead prefix covers the lead lists, board, details and histories
-    [getListCustomersQueryKey()[0], getListLeadsQueryKey()[0]].some((prefix) =>
-      first.startsWith(prefix),
+    // The lead and project prefixes cover their lists, boards, details and histories
+    [getListCustomersQueryKey()[0], getListLeadsQueryKey()[0], getListProjectsQueryKey()[0]].some(
+      (prefix) => first.startsWith(prefix),
     )
   );
 }

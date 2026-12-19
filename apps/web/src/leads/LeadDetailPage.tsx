@@ -118,6 +118,13 @@ export function LeadDetailPage() {
             <Title order={2}>{data.name}</Title>
             <LeadStageBadge stage={data.stage} />
             <PrivacyPendingBadge status={data.privacyNoticeStatus} />
+            {data.comeback && (
+              <Tooltip label={t(`comeback.${data.comeback}_why`)} multiline w={260}>
+                <Badge variant="outline" color={data.comeback === "RETURNED" ? "grape" : "pink"}>
+                  {t(`comeback.${data.comeback}`)}
+                </Badge>
+              </Tooltip>
+            )}
           </Group>
           <Text c="dimmed">{[data.personName, data.companyName].filter(Boolean).join(", ")}</Text>
         </div>

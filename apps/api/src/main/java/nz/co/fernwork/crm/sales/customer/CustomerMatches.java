@@ -1,5 +1,9 @@
 package nz.co.fernwork.crm.sales.customer;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -64,5 +68,43 @@ class CustomerMatches {
                 .params(tenantId, customerId)
                 .query(String.class)
                 .optional();
+    }
+
+    /** Ids of customers whose name contains the text (case ignored), whoever owns them; at most {@code limit}. */
+    List<UUID> idsByName(UUID tenantId, String text, int limit) {
+        return jdbcClient
+                .sql("""
+                        select id from customers
+                        where tenant_id = ? and deleted_at is null and lower(name) like ? escape '\\'
+                        order by id
+                        limit ?
+                        """)
+                .params(
+                        tenantId,
+                        "%"
+                                + text.toLowerCase()
+                                        .replace("\\", "\\\\")
+                                        .replace("%", "\\%")
+                                        .replace("_", "\\_") + "%",
+                        limit)
+                .query(UUID.class)
+                .list();
+    }
+
+    /** The names of customers, whoever owns them; deleted customers are missing from the result. */
+    Map<UUID, String> names(UUID tenantId, Collection<UUID> customerIds) {
+        if (customerIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, String> names = new HashMap<>();
+        jdbcClient
+                .sql("select id, name from customers where tenant_id = ? and id = any(?) and deleted_at is null")
+                .params(tenantId, customerIds.toArray(UUID[]::new))
+                .query((row, index) -> {
+                    names.put(row.getObject("id", UUID.class), row.getString("name"));
+                    return index;
+                })
+                .list();
+        return names;
     }
 }

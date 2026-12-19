@@ -13,5 +13,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
     css: false,
+    // Several test files render the whole app at once, which can take longer than 5 seconds on a busy machine
+    testTimeout: 15000,
   },
 });

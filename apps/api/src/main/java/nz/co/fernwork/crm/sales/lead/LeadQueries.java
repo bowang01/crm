@@ -268,7 +268,10 @@ class LeadQueries {
     }
 
     static LeadResponse toResponse(
-            LeadRow row, Optional<LeadCustomerResponse> customer, Optional<LeadRefResponse> project) {
+            LeadRow row,
+            Optional<LeadCustomerResponse> customer,
+            Optional<LeadRefResponse> project,
+            Optional<LeadComeback> comeback) {
         return new LeadResponse(
                 row.id(),
                 row.name(),
@@ -295,6 +298,7 @@ class LeadQueries {
                 ref(row.ownerId(), row.ownerName()),
                 ref(row.teamId(), row.teamName()),
                 project,
+                comeback,
                 row.createdAt(),
                 row.updatedAt(),
                 row.version());
