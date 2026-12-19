@@ -93,10 +93,63 @@ class LeadTests {
 
         assertCode(() -> lead.moveTo(PIPELINE, QUOTED.id(), Optional.empty(), NOW), ErrorCode.QUOTE_REQUIRED);
 
-        lead.takeQuoteTotal(new BigDecimal("1200.00"));
-        LeadStageHistory history = lead.moveTo(PIPELINE, QUOTED.id(), Optional.empty(), NOW);
+        Optional<LeadStageHistory> history = lead.takeQuote(PIPELINE, new BigDecimal("1200.00"), NOW);
+
         assertThat(lead.getStageId()).isEqualTo(QUOTED.id());
-        assertThat(history).extracting("amount").isEqualTo(new BigDecimal("1200.00"));
+        assertThat(history).hasValueSatisfying(row -> {
+            assertThat(row.getFromStageId()).contains(CONTACTED.id());
+            assertThat(row.getToStageId()).isEqualTo(QUOTED.id());
+            assertThat(row.isCorrection()).isFalse();
+            assertThat(row).extracting("amount").isEqualTo(new BigDecimal("1200.00"));
+        });
+    }
+
+    @Test
+    void aLaterQuoteReplacesTheAmountWithoutMovingTheLead() {
+        Lead lead = lead();
+        lead.takeQuote(PIPELINE, new BigDecimal("1200.00"), NOW);
+        lead.moveTo(PIPELINE, NEGOTIATION.id(), Optional.empty(), NOW);
+
+        Optional<LeadStageHistory> history = lead.takeQuote(PIPELINE, new BigDecimal("950.00"), NOW);
+
+        assertThat(history).isEmpty();
+        assertThat(lead.getStageId()).isEqualTo(NEGOTIATION.id());
+        assertThat(lead.getAmount()).contains(new BigDecimal("950.00"));
+    }
+
+    @Test
+    void aQuoteDoesNotMoveALeadWhenNoStageNeedsOne() {
+        LeadPipeline pipeline = LeadPipeline.ofStages(List.of(NEW, CONTACTED, WON, LOST, DISQUALIFIED));
+        Lead lead = lead();
+
+        assertThat(lead.takeQuote(pipeline, BigDecimal.TEN, NOW)).isEmpty();
+        assertThat(lead.getStageId()).isEqualTo(NEW.id());
+        assertThat(lead.hasQuote()).isTrue();
+    }
+
+    @Test
+    void aClosedLeadTakesNoQuote() {
+        Lead lead = lead();
+        lead.moveTo(PIPELINE, DISQUALIFIED.id(), REASON, NOW);
+
+        assertCode(() -> lead.takeQuote(PIPELINE, BigDecimal.TEN, NOW), ErrorCode.LEAD_CLOSED);
+    }
+
+    @Test
+    void aLeadIsWonFromAnyOpenStageWithTheAgreedAmountAndThenClosed() {
+        Lead lead = lead();
+
+        LeadStageHistory history = lead.win(PIPELINE, new BigDecimal("4500.00"), NOW);
+
+        assertThat(lead.getStageId()).isEqualTo(WON.id());
+        assertThat(lead.isClosed()).isTrue();
+        assertThat(lead.getAmount()).contains(new BigDecimal("4500.00"));
+        assertThat(history.getFromStageId()).contains(NEW.id());
+        assertThat(history.getToStageId()).isEqualTo(WON.id());
+        assertThat(history.getReason()).isEmpty();
+        assertCode(() -> lead.win(PIPELINE, BigDecimal.ONE, NOW), ErrorCode.LEAD_CLOSED);
+        assertCode(() -> lead.correct(PIPELINE, NEW.id(), Optional.empty(), NOW), ErrorCode.LEAD_WON);
+        assertCode(() -> lead.delete(PIPELINE, NOW), ErrorCode.LEAD_WON);
     }
 
     @Test
@@ -125,7 +178,7 @@ class LeadTests {
     @Test
     void withAQuoteALeadIsLostNotDisqualified() {
         Lead lead = lead();
-        lead.takeQuoteTotal(BigDecimal.TEN);
+        lead.takeQuote(PIPELINE, BigDecimal.TEN, NOW);
 
         assertCode(() -> lead.moveTo(PIPELINE, DISQUALIFIED.id(), REASON, NOW), ErrorCode.CONFLICT);
 

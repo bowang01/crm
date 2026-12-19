@@ -16,6 +16,7 @@ import nz.co.fernwork.crm.sales.lead.dto.LeadListItemResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadStageHistoryResponse;
 import nz.co.fernwork.crm.sales.lead.dto.UpdateLeadRequest;
+import nz.co.fernwork.crm.sales.lead.dto.WinLeadRequest;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.SortDirection;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
@@ -102,6 +103,12 @@ class LeadController {
     @PutMapping("/{id}/stage")
     LeadResponse changeLeadStage(@PathVariable UUID id, @Valid @RequestBody ChangeLeadStageRequest body) {
         return leadService.changeStage(id, body);
+    }
+
+    /** Wins an open lead: creates its project and moves the customer to the won status. */
+    @PostMapping("/{id}/win")
+    LeadResponse winLead(@PathVariable UUID id, @Valid @RequestBody WinLeadRequest body) {
+        return leadService.win(id, body);
     }
 
     @PostMapping("/{id}/hand-over")

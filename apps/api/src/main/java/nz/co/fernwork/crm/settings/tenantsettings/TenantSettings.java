@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
@@ -129,6 +130,19 @@ public class TenantSettings extends BaseEntity {
         nextInvoiceNumber = billing.nextInvoiceNumber();
         paymentDays = billing.paymentDays();
         invoiceNote = billing.invoiceNote().orElse(null);
+    }
+
+    /**
+     * Takes the next free quote number: the counter may have been set lower than a number in use, so
+     * numbers in use are skipped, and the counter moves past the one taken. The row must be locked.
+     */
+    String takeQuoteNumber(Predicate<String> inUse) {
+        int number = nextQuoteNumber;
+        while (inUse.test(quotePrefix + number)) {
+            number = Math.addExact(number, 1);
+        }
+        nextQuoteNumber = Math.addExact(number, 1);
+        return quotePrefix + number;
     }
 
     /** The customer statuses set automatically, and which comeback labels are shown. */

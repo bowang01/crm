@@ -30,6 +30,7 @@ export interface LeadResponse {
   phone?: string;
   privacyNoticeStatus: LeadResponsePrivacyNoticeStatus;
   privacyNotifiedAt?: string;
+  project?: LeadRefResponse;
   siteAddress?: string;
   source: LeadSourceLinkResponse;
   sourceDetail?: string;

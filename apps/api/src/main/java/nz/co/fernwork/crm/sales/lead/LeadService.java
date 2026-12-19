@@ -21,9 +21,13 @@ import nz.co.fernwork.crm.sales.lead.dto.LeadListItemResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadPersonRequest;
 import nz.co.fernwork.crm.sales.lead.dto.LeadResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadResponse.LeadCustomerResponse;
+import nz.co.fernwork.crm.sales.lead.dto.LeadResponse.LeadRefResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadStageHistoryResponse;
 import nz.co.fernwork.crm.sales.lead.dto.UpdateLeadRequest;
+import nz.co.fernwork.crm.sales.lead.dto.WinLeadRequest;
+import nz.co.fernwork.crm.sales.project.ProjectService;
 import nz.co.fernwork.crm.sales.spi.LeadDeletionListener;
+import nz.co.fernwork.crm.sales.spi.LeadWonListener;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
@@ -56,6 +60,8 @@ public class LeadService {
     private final SettingsLinkService settingsLinkService;
     private final MemberLookupService memberLookupService;
     private final List<LeadDeletionListener> leadDeletionListeners;
+    private final List<LeadWonListener> leadWonListeners;
+    private final ProjectService projectService;
     private final AuditLogService auditLogService;
     private final CurrentUser currentUser;
     private final Clock clock;
@@ -68,6 +74,8 @@ public class LeadService {
             SettingsLinkService settingsLinkService,
             MemberLookupService memberLookupService,
             List<LeadDeletionListener> leadDeletionListeners,
+            List<LeadWonListener> leadWonListeners,
+            ProjectService projectService,
             AuditLogService auditLogService,
             CurrentUser currentUser,
             Clock clock) {
@@ -78,6 +86,8 @@ public class LeadService {
         this.settingsLinkService = settingsLinkService;
         this.memberLookupService = memberLookupService;
         this.leadDeletionListeners = leadDeletionListeners;
+        this.leadWonListeners = leadWonListeners;
+        this.projectService = projectService;
         this.auditLogService = auditLogService;
         this.currentUser = currentUser;
         this.clock = clock;
@@ -197,6 +207,39 @@ public class LeadService {
     }
 
     /**
+     * Wins an open lead in one transaction (docs/domain-model.md, "Winning"): the agreed amount and the stage
+     * Won, the project for the lead's owner, the customer's "won customer" status, and the lead's quotes
+     * (later also activities, tasks, meetings and files) linked to the project. Locks: the customer, the
+     * lead, the owner's membership, then the stages, enquiry type and won customer status (for share).
+     */
+    @Transactional
+    public LeadResponse win(UUID id, WinLeadRequest request) {
+        currentUser.requireMember();
+        boolean customerExists = customerService.lockForLeadChange(findCustomerId(id));
+        Lead lead = findAndLock(id);
+        lead.checkVersion(request.version());
+        if (lead.isClosed()) {
+            throw new CrmException(ErrorCode.LEAD_CLOSED);
+        }
+        if (!customerExists) {
+            throw new CrmException(ErrorCode.CONFLICT, "The customer of the lead was deleted");
+        }
+        ActiveMember owner = lead.getOwnerId()
+                .flatMap(memberLookupService::lockActiveMember)
+                .orElseThrow(() -> new CrmException(ErrorCode.CONFLICT, "The owner of the lead is not active"));
+        LeadPipeline pipeline = LeadPipeline.of(settingsLinkService.lockLeadStages());
+        leadStageHistoryRepository.save(lead.win(pipeline, request.amount(), clock.instant()));
+        leadRepository.flush();
+        UUID projectId = projectService.createForWonLead(lead.wonLead(
+                request.projectName().strip(),
+                Objects.requireNonNullElse(request.dueDate(), Optional.empty()),
+                owner.teamId()));
+        customerService.markLeadWon(lead.getCustomerId());
+        leadWonListeners.forEach(listener -> listener.leadWon(id, projectId));
+        return get(id);
+    }
+
+    /**
      * A correction to any other stage, also reopening a closed lead; needs the role switch "correct" and
      * goes to the audit log. Reopening needs the customer to exist still.
      */
@@ -302,7 +345,9 @@ public class LeadService {
         Optional<LeadCustomerResponse> customer = customerService
                 .linkOfLead(row.customerId())
                 .map(link -> new LeadCustomerResponse(link.id(), link.name(), link.mayOpen()));
-        return LeadQueries.toResponse(row, customer);
+        Optional<LeadRefResponse> project =
+                projectService.findForLead(row.id()).map(link -> new LeadRefResponse(link.id(), link.name()));
+        return LeadQueries.toResponse(row, customer, project);
     }
 
     private static LeadJob job(

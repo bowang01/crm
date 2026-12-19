@@ -267,7 +267,8 @@ class LeadQueries {
         };
     }
 
-    static LeadResponse toResponse(LeadRow row, Optional<LeadCustomerResponse> customer) {
+    static LeadResponse toResponse(
+            LeadRow row, Optional<LeadCustomerResponse> customer, Optional<LeadRefResponse> project) {
         return new LeadResponse(
                 row.id(),
                 row.name(),
@@ -293,6 +294,7 @@ class LeadQueries {
                 Optional.ofNullable(row.privacyNotifiedAt()),
                 ref(row.ownerId(), row.ownerName()),
                 ref(row.teamId(), row.teamName()),
+                project,
                 row.createdAt(),
                 row.updatedAt(),
                 row.version());

@@ -35,7 +35,8 @@ import type {
   MarkPrivacyNotifiedRequest,
   PageResponseLeadListItemResponse,
   PageResponseLeadStageHistoryResponse,
-  UpdateLeadRequest
+  UpdateLeadRequest,
+  WinLeadRequest
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -959,3 +960,71 @@ export function useListLeadStageHistory<TData = Awaited<ReturnType<typeof listLe
 
 
 
+export const getWinLeadUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/leads/${id}/win`
+}
+
+export const winLead = async (id: string,
+    winLeadRequest: WinLeadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<LeadResponse> => {
+
+  return apiFetch<LeadResponse>(getWinLeadUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(winLeadRequest)
+  }
+);}
+
+
+
+
+
+export const getWinLeadMutationKey = () => ['winLead'] as const;
+
+export const getWinLeadMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof winLead>>, TError,WinLeadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof winLead>>, TError,WinLeadMutationVariables, TContext> => {
+
+const mutationKey = getWinLeadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof winLead>>, WinLeadMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  winLead(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WinLeadMutationResult = NonNullable<Awaited<ReturnType<typeof winLead>>>
+    export type WinLeadMutationBody = WinLeadRequest
+    export type WinLeadMutationError = unknown
+    export type WinLeadMutationVariables = {id: string;data: WinLeadRequest}
+
+    export const useWinLead = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof winLead>>, TError,WinLeadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof winLead>>,
+        TError,
+        WinLeadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getWinLeadMutationOptions(options), queryClient);
+    }

@@ -414,6 +414,7 @@ The user who made the change is created_by_id. Index: (tenant_id, lead_id, chang
 | note | text | yes | |
 
 - CHECK: lead_id or project_id is set.
+- owner_id and team_id record who made the quote; access follows its lead or project, not the owner (docs/architecture.md, "Query filters").
 - Indexes: (tenant_id, customer_id), (tenant_id, lead_id), (tenant_id, project_id), (tenant_id, owner_id).
 
 ### quote_lines

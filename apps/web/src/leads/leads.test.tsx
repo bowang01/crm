@@ -117,6 +117,7 @@ const common = {
   },
   "GET /api/v1/members": { body: page([{ id: tom.id, name: tom.displayName }]) },
   "GET /api/v1/customers": { body: page([]) },
+  "GET /api/v1/quotes": { body: page([]) },
   "GET /api/v1/leads/l-1/stage-history": {
     body: page([
       {
@@ -183,6 +184,73 @@ describe("leads", () => {
       expect(sent).toEqual({ stageId: contacted.id, version: 2 });
     });
     expect(await screen.findByText("Moved to Contacted")).toBeInTheDocument();
+  });
+
+  it("are won by dropping them on Won, which opens the win page", async () => {
+    let sent: unknown;
+    mockApi({
+      "GET /api/v1/session": { body: managerSession() },
+      ...common,
+      "GET /api/v1/tenant-settings/profile": { body: { name: abc.name, gstRegistered: true } },
+      "GET /api/v1/leads/board": {
+        body: {
+          wonSince: "2026-11-19T00:00:00Z",
+          cardsPerColumn: 50,
+          columns: [
+            { stage: ref(newStage), count: 1, totalAmount: 0, items: [card({})] },
+            { stage: ref(won), count: 0, totalAmount: 0, items: [] },
+          ],
+        },
+      },
+      "GET /api/v1/leads/l-1": () => ({
+        body:
+          sent === undefined
+            ? lead({ amount: 4000, hasQuote: true, wantedDate: "2027-02-01" })
+            : lead({
+                stage: ref(won),
+                closedAt: "2026-12-19T01:00:00Z",
+                project: { id: "p-1", name: "Deck build" },
+                version: 3,
+              }),
+      }),
+      "POST /api/v1/leads/l-1/win": (body) => {
+        sent = body;
+        return {
+          body: lead({
+            stage: ref(won),
+            closedAt: "2026-12-19T01:00:00Z",
+            project: { id: "p-1", name: "Deck build" },
+            version: 3,
+          }),
+        };
+      },
+    });
+    renderApp("/leads");
+
+    const deck = await screen.findByRole("link", { name: "Deck" });
+    const wonColumn = screen.getByRole("region", { name: "Won" });
+    const cardElement = deck.closest("[draggable='true']");
+    if (cardElement === null) throw new Error("no card");
+    fireEvent.dragStart(cardElement, { dataTransfer: { setData: vi.fn() } });
+    fireEvent.dragOver(wonColumn);
+    fireEvent.drop(wonColumn);
+
+    expect(await screen.findByRole("heading", { name: "Win Deck" })).toBeInTheDocument();
+    expect(screen.getByText("The lead's quotes are linked to the project")).toBeInTheDocument();
+    const name = screen.getByRole("textbox", { name: /Project name/ });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Deck build");
+    await userEvent.click(screen.getByRole("button", { name: "Mark as won" }));
+
+    await waitFor(() => {
+      expect(sent).toEqual({
+        projectName: "Deck build",
+        amount: 4000,
+        dueDate: "2027-02-01",
+        version: 2,
+      });
+    });
+    expect(await screen.findByText("Project: Deck build")).toBeInTheDocument();
   });
 
   it("are listed in the table with open and closed ones", async () => {
