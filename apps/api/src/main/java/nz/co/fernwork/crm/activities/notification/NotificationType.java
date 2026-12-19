@@ -1,0 +1,10 @@
+package nz.co.fernwork.crm.activities.notification;
+
+/** What happened; the UI builds the text from it (docs/database-schema.md, "notifications"). */
+public enum NotificationType {
+    TASK_DUE,
+    RECORD_ASSIGNED,
+    MENTION,
+    QUOTE_ACCEPTED,
+    INVOICE_OVERDUE
+}

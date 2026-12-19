@@ -80,6 +80,11 @@ Winning a lead does all of this in one transaction:
 - Meetings: Site visit, Teams meeting or Phone call, with start, duration, place, invited people and a note. The result of a meeting is saved as an activity and marks the meeting as done
 - A note can mention colleagues, who get a notification. Only colleagues who may open the record can be mentioned
 - Whoever may open a lead, project or customer also sees what colleagues added to it. Rows of a lead or project follow that lead or project; other rows follow the customer
+- A record's page lists what was added to that record itself: a customer page shows only the rows that belong to no lead or project, a won lead's rows also show on its project
+- Only whoever wrote an activity, or an admin, changes or deletes it. A task is changed, reassigned or deleted by its assignee, whoever added it, or an admin; whoever may open its record can mark it done or open again. A task is assigned to an active member within the role's "create for" reach
+- A meeting is planned until its result is saved: the result becomes an activity on the same record (site visit: visit, phone call: call, Teams meeting: note) and the meeting is done. Only a planned meeting can be changed. Invited people are email addresses; the CRM sends no invitations yet
+- A note can tell colleagues who may open the record under their own access scope; and only they can be given a task on it
+- A task's due date is a day in the tenant's time zone; My tasks groups open tasks as overdue, today, the next 7 days, later and no due date
 
 ## Handing over
 - A lead, project or customer can be handed over to another member, with a note, within the role's "hand over to" reach

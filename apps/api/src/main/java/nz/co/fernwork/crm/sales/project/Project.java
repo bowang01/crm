@@ -129,6 +129,10 @@ public class Project extends OwnedEntity {
         return Optional.ofNullable(enquiryTypeId);
     }
 
+    UUID getCustomerId() {
+        return customerId;
+    }
+
     String getName() {
         return name;
     }

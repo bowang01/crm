@@ -58,6 +58,9 @@ class SecurityConfiguration {
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
                         .permitAll()
+                        // Empty unless the local development seed password is set (DevAccountService)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dev/accounts")
+                        .permitAll()
                         .requestMatchers(
                                 "/actuator/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error")
                         .permitAll()

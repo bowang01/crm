@@ -15,6 +15,7 @@ import { Navigate, useNavigate } from "react-router";
 import { useLogin } from "../api/generated/endpoints/auth-controller/auth-controller";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { apiErrorKey } from "../api/http";
+import { DevAccounts } from "./DevAccounts";
 import { startNewSession } from "./sessionCache";
 
 export function SignInPage() {
@@ -47,7 +48,7 @@ export function SignInPage() {
   }
 
   return (
-    <Center mih="100vh" p="md" bg="gray.0">
+    <Center mih="100vh" p="md" bg="gray.0" style={{ flexDirection: "column" }}>
       <Paper withBorder shadow="sm" p="xl" w="100%" maw={400}>
         <form
           noValidate
@@ -84,6 +85,12 @@ export function SignInPage() {
           </Stack>
         </form>
       </Paper>
+      <DevAccounts
+        pending={login.isPending || session.isPending}
+        onSignIn={(email, password) => {
+          login.mutate({ data: { email, password } });
+        }}
+      />
     </Center>
   );
 }

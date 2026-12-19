@@ -47,6 +47,7 @@ import { useGetSession } from "../api/generated/endpoints/session-controller/ses
 import type { LeadResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { PrivacyPendingBadge } from "../customers/CustomerTags";
+import { RecordWork } from "../work/RecordWork";
 import { LeadQuotes } from "../quotes/LeadQuotes";
 import { QuoteBuilderModal } from "../quotes/QuoteBuilderModal";
 import { useFormatDate, useFormatDateTime, useFormatDay, useFormatMoney } from "../shared/format";
@@ -220,6 +221,7 @@ export function LeadDetailPage() {
           }}
         />
       </SimpleGrid>
+      <RecordWork subject={{ leadId: data.id }} />
       <History leadId={data.id} />
       {dialog === "quote" && (
         <QuoteBuilderModal

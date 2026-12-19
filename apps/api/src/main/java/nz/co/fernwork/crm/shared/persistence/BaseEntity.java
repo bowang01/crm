@@ -77,6 +77,10 @@ public abstract class BaseEntity {
         return Optional.ofNullable(deletedAt);
     }
 
+    public Optional<UUID> getCreatedById() {
+        return Optional.ofNullable(createdById);
+    }
+
     public int getVersion() {
         return version;
     }
