@@ -86,6 +86,13 @@ Winning a lead does all of this in one transaction:
 - A note can tell colleagues who may open the record under their own access scope; and only they can be given a task on it
 - A task's due date is a day in the tenant's time zone; My tasks groups open tasks as overdue, today, the next 7 days, later and no due date
 
+- A task can have a reminder time. When it has passed, the assignee gets a TASK_DUE notification, once; changing the reminder time makes it due again. A reminder cannot be after the due time
+
+## Home page and notifications
+- The home page figures cover the leads the member may open (their access scope): open quotes (open leads that have a quote, amount excluding GST), won this month (in the tenant's time zone), win rate (won against lost; disqualified leads never count), the open stages with their lead counts and quoted amounts, and a follow-up list: open leads whose expected close date has passed (the oldest date first), then leads still at the first stage (the longest wait first)
+- Today's tasks, meetings and the calendar are always the member's own: tasks assigned to them, meetings they hold. Planned meetings that have ended without a saved result are listed as waiting for a result
+- Notifications are for one member only. Opening one marks it read; all can be marked read at once. A notification about a record the member can no longer open shows no name and no link
+
 ## Handing over
 - A lead, project or customer can be handed over to another member, with a note, within the role's "hand over to" reach
 - The open tasks and planned meetings of the old owner on that record move along. Done work stays with whoever did it

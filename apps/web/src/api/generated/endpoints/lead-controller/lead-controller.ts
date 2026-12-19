@@ -30,6 +30,7 @@ import type {
   HandOverLeadRequest,
   LeadBoardResponse,
   LeadResponse,
+  LeadSummaryResponse,
   ListLeadStageHistoryParams,
   ListLeadsParams,
   MarkPrivacyNotifiedRequest,
@@ -341,6 +342,100 @@ export function useGetLeadBoard<TData = Awaited<ReturnType<typeof getLeadBoard>>
   const queryOptions = getGetLeadBoardQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLeadBoard>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetLeadSummaryUrl = () => {
+
+
+
+
+  return `/api/v1/leads/summary`
+}
+
+export const getLeadSummary = async ( options?: Parameters<typeof apiFetch>[1]): Promise<LeadSummaryResponse> => {
+
+  return apiFetch<LeadSummaryResponse>(getGetLeadSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLeadSummaryQueryKey = () => {
+    const queryKey = [
+    `/api/v1/leads/summary`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getLeadSummary>>, unknown>;
+    }
+
+
+export const getGetLeadSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getLeadSummary>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeadSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLeadSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLeadSummary>>> = ({ signal }) => getLeadSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLeadSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLeadSummary>>, TError> }
+}
+
+export type GetLeadSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getLeadSummary>>>
+export type GetLeadSummaryQueryError = unknown
+
+
+export function useGetLeadSummary<TData = Awaited<ReturnType<typeof getLeadSummary>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeadSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLeadSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getLeadSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLeadSummary>>, TError> }
+export function useGetLeadSummary<TData = Awaited<ReturnType<typeof getLeadSummary>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeadSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLeadSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getLeadSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLeadSummary>>, TError> }
+export function useGetLeadSummary<TData = Awaited<ReturnType<typeof getLeadSummary>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeadSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLeadSummary>>, TError> }
+export function useGetLeadSummary<TData = Awaited<ReturnType<typeof getLeadSummary>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLeadSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLeadSummary>>, TError> } {
+
+  const queryOptions = getGetLeadSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLeadSummary>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

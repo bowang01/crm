@@ -58,6 +58,8 @@ class MeetingQueries {
         filter.state()
                 .ifPresent(state -> conditions.add(
                         state == MeetingState.PLANNED ? "meeting.doneAt is null" : "meeting.doneAt is not null"));
+        filter.from().ifPresent(from -> conditions.add("meeting.startsAt >= :from"));
+        filter.to().ifPresent(to -> conditions.add("meeting.startsAt < :to"));
         String where = conditions.isEmpty() ? "" : " where " + String.join(" and ", conditions);
         TypedQuery<MeetingRow> items = entityManager.createQuery(SELECT + where + """
                          order by case when meeting.doneAt is null then 0 else 1 end,
@@ -71,6 +73,8 @@ class MeetingQueries {
             filter.leadId().ifPresent(id -> query.setParameter("leadId", id));
             filter.projectId().ifPresent(id -> query.setParameter("projectId", id));
             filter.ownerId().ifPresent(id -> query.setParameter("ownerId", id));
+            filter.from().ifPresent(from -> query.setParameter("from", from));
+            filter.to().ifPresent(to -> query.setParameter("to", to));
         }
         return PagedQuery.page(items, count, page);
     }

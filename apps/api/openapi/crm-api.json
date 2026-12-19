@@ -1084,6 +1084,24 @@
         "tags" : [ "lead-controller" ]
       }
     },
+    "/api/v1/leads/summary" : {
+      "get" : {
+        "operationId" : "getLeadSummary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeadSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lead-controller" ]
+      }
+    },
     "/api/v1/leads/{id}" : {
       "delete" : {
         "operationId" : "deleteLead",
@@ -1502,6 +1520,22 @@
           }
         }, {
           "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "in" : "query",
           "name" : "page",
           "required" : false,
           "schema" : {
@@ -1712,6 +1746,65 @@
         "tags" : [ "member-controller" ]
       }
     },
+    "/api/v1/notifications" : {
+      "get" : {
+        "operationId" : "listNotifications",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "unreadOnly",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseNotificationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/api/v1/notifications/read-all" : {
+      "post" : {
+        "operationId" : "markAllNotificationsRead",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
     "/api/v1/notifications/unread-count" : {
       "get" : {
         "operationId" : "getUnreadNotificationCount",
@@ -1725,6 +1818,26 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/api/v1/notifications/{id}/read" : {
+      "post" : {
+        "operationId" : "markNotificationRead",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "notification-controller" ]
@@ -3788,6 +3901,19 @@
         },
         "required" : [ "id", "mayOpen", "name" ]
       },
+      "LeadFollowUpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "lead" : {
+            "$ref" : "#/components/schemas/LeadListItemResponse"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "CLOSE_DATE_MISSED", "WAITING" ]
+          }
+        },
+        "required" : [ "lead", "reason" ]
+      },
       "LeadListItemResponse" : {
         "type" : "object",
         "properties" : {
@@ -4098,6 +4224,73 @@
         },
         "required" : [ "color", "id", "name", "needsQuote" ]
       },
+      "LeadSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "followUpCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "followUps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LeadFollowUpResponse"
+            }
+          },
+          "lostCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "openQuotesAmount" : {
+            "type" : "number"
+          },
+          "openQuotesCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LeadSummaryStageResponse"
+            }
+          },
+          "wonCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wonThisMonthAmount" : {
+            "type" : "number"
+          },
+          "wonThisMonthCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "followUpCount", "followUps", "lostCount", "openQuotesAmount", "openQuotesCount", "stages", "wonCount", "wonThisMonthAmount", "wonThisMonthCount" ]
+      },
+      "LeadSummaryStageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "color" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "color", "count", "id", "name" ]
+      },
       "LifecycleStageResponse" : {
         "type" : "object",
         "properties" : {
@@ -4308,6 +4501,38 @@
           }
         },
         "required" : [ "id", "name" ]
+      },
+      "NotificationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "entityId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "entityType" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMER", "LEAD", "PROJECT", "TASK", "QUOTE" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "read" : {
+            "type" : "boolean"
+          },
+          "recordName" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "TASK_DUE", "RECORD_ASSIGNED", "MENTION", "QUOTE_ACCEPTED", "INVOICE_OVERDUE" ]
+          }
+        },
+        "required" : [ "createdAt", "id", "read", "type" ]
       },
       "PackageLine" : {
         "type" : "object",
@@ -4536,6 +4761,30 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/MentionableResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PageResponseNotificationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationResponse"
             }
           },
           "page" : {

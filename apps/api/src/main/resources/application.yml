@@ -30,6 +30,17 @@ spring:
       table-name: session.spring_session
       initialize-schema: never
 
+# Background jobs (docs/architecture.md, "Background jobs"). JobRunr creates its tables in the schema "jobs"
+# (created by Flyway V4). The server runs the jobs; the dashboard stays off until it is protected.
+jobrunr:
+  database:
+    table-prefix: "jobs."
+  # Off by default (tests, other tools); the dev and prod profiles switch it on
+  background-job-server:
+    enabled: false
+  dashboard:
+    enabled: false
+
 server:
   port: 8080
 
@@ -57,6 +68,9 @@ spring:
   config:
     activate:
       on-profile: dev
+jobrunr:
+  background-job-server:
+    enabled: true
 springdoc:
   api-docs:
     enabled: true
@@ -76,6 +90,9 @@ spring:
   config:
     activate:
       on-profile: prod
+jobrunr:
+  background-job-server:
+    enabled: true
 logging:
   structured:
     format:

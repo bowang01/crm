@@ -6,6 +6,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
@@ -205,6 +206,10 @@ class ArchitectureTests {
     static final ArchRule onlyTenancyDecidesTheTenant = noClasses()
             .that()
             .resideOutsideOfPackages(ROOT + ".tenancy..", ROOT + ".shared.persistence..", ROOT + ".shared.security..")
+            .and(not(DescribedPredicate.describe(
+                    "run a JobRunr background job",
+                    (JavaClass javaClass) -> javaClass.getMethods().stream()
+                            .anyMatch(method -> method.isAnnotatedWith(org.jobrunr.jobs.annotations.Job.class)))))
             .should()
             .callMethod(TenantContext.class, "bind", java.util.UUID.class)
             .orShould()
@@ -212,7 +217,9 @@ class ArchitectureTests {
             .orShould()
             .dependOnClassesThat()
             .areAssignableTo(TenantTransactionRunner.class)
-            .because("the current tenant comes only from the session (docs/architecture.md)");
+            .because(
+                    "the current tenant comes only from the session; a background job (a class with a JobRunr @Job method) carries"
+                            + " the tenant id it works for (docs/architecture.md)");
 
     /**
      * Fails when a class implements one of our interfaces ending in Listener but its name does not end

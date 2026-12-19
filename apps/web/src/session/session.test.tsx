@@ -63,7 +63,9 @@ describe("signing in", () => {
       screen.getByRole("button", { name: "Sign in as Olivia Reid at ABC Builders" }),
     );
 
-    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Tom$/ }),
+    ).toBeInTheDocument();
     const loginCall = fetchMock.mock.calls.find(([url]) =>
       pathOf(url).endsWith("/api/v1/auth/login"),
     );
@@ -98,7 +100,9 @@ describe("signing in", () => {
 
     await signIn();
 
-    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Tom$/ }),
+    ).toBeInTheDocument();
     const loginCall = fetchMock.mock.calls.find(([url]) =>
       pathOf(url).endsWith("/api/v1/auth/login"),
     );
@@ -147,7 +151,9 @@ describe("signing in", () => {
     expect(await screen.findByRole("heading", { name: "Choose a business" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "XYZ Plumbing" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Tom$/ }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Switch business" })).toHaveTextContent(
       "XYZ Plumbing",
     );

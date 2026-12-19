@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,6 +20,9 @@ import nz.co.fernwork.crm.sales.lead.dto.LeadResponse.LeadRefResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadResponse.LeadSourceLinkResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadResponse.LeadStageResponse;
 import nz.co.fernwork.crm.sales.lead.dto.LeadStageHistoryResponse;
+import nz.co.fernwork.crm.sales.lead.dto.LeadSummaryResponse;
+import nz.co.fernwork.crm.sales.lead.dto.LeadSummaryResponse.LeadFollowUpResponse;
+import nz.co.fernwork.crm.sales.lead.dto.LeadSummaryResponse.LeadSummaryStageResponse;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LeadOutcome;
 import nz.co.fernwork.crm.shared.persistence.OwnedEntity;
 import nz.co.fernwork.crm.shared.persistence.PagedQuery;
@@ -205,6 +209,113 @@ class LeadQueries {
                 rows.page(),
                 rows.pageSize(),
                 rows.total());
+    }
+
+    /** Cards on the home page follow-up list; the total comes with it. */
+    static final int FOLLOW_UPS = 5;
+
+    /** The home page figures; see LeadSummaryResponse. */
+    @Transactional(readOnly = true)
+    LeadSummaryResponse summary(Instant monthStart, LocalDate today) {
+        List<LeadStageRow> openStages =
+                entityManager.createQuery("""
+                select new nz.co.fernwork.crm.sales.lead.LeadStageRow(
+                    stage.id, stage.name, stage.color, cast(stage.outcome as String), stage.needsQuote)
+                from LifecycleStage stage
+                where cast(stage.kind as String) = 'LEAD' and stage.outcome is null
+                order by stage.position
+                """, LeadStageRow.class).getResultList();
+
+        Map<UUID, Object[]> openByStage = new HashMap<>();
+        entityManager
+                .createQuery("""
+                        select lead.stageId, count(lead), coalesce(sum(lead.amount), 0) from Lead lead
+                        where lead.closedAt is null group by lead.stageId
+                        """, Object[].class)
+                .getResultList()
+                .forEach(row -> openByStage.put((UUID) row[0], row));
+        BigDecimal openQuotesAmount = BigDecimal.ZERO;
+        List<LeadSummaryStageResponse> stages = new ArrayList<>();
+        for (LeadStageRow stage : openStages) {
+            Object[] row = openByStage.get(stage.id());
+            long count = row == null ? 0 : (Long) row[1];
+            BigDecimal amount = row == null ? BigDecimal.ZERO : (BigDecimal) row[2];
+            stages.add(new LeadSummaryStageResponse(stage.id(), stage.name(), stage.color(), count, amount));
+            openQuotesAmount = openQuotesAmount.add(amount);
+        }
+        long openQuotesCount = entityManager
+                .createQuery(
+                        "select count(lead) from Lead lead where lead.closedAt is null and lead.amount is not null",
+                        Long.class)
+                .getSingleResult();
+
+        long wonCount = 0;
+        long lostCount = 0;
+        for (Object[] row : entityManager.createQuery("""
+                        select cast(stage.outcome as String), count(lead) from Lead lead
+                        join LifecycleStage stage on stage.id = lead.stageId
+                        where cast(stage.outcome as String) in ('WON', 'LOST') group by stage.outcome
+                        """, Object[].class).getResultList()) {
+            if ("WON".equals(row[0])) {
+                wonCount = (Long) row[1];
+            } else {
+                lostCount = (Long) row[1];
+            }
+        }
+        Object[] won = entityManager
+                .createQuery("""
+                        select count(lead), coalesce(sum(lead.amount), 0) from Lead lead
+                        join LifecycleStage stage on stage.id = lead.stageId
+                        where cast(stage.outcome as String) = 'WON' and lead.closedAt >= :monthStart
+                        """, Object[].class)
+                .setParameter("monthStart", monthStart)
+                .getSingleResult();
+
+        // Follow-ups: missed close dates first (the oldest date first), then leads waiting at the first stage
+        String late = " where lead.closedAt is null and lead.expectedCloseDate < :today";
+        long lateCount = entityManager
+                .createQuery("select count(lead) from Lead lead" + late, Long.class)
+                .setParameter("today", today)
+                .getSingleResult();
+        List<LeadFollowUpResponse> followUps = new ArrayList<>(entityManager
+                .createQuery(SELECT_ROW + FROM + late + " order by lead.expectedCloseDate, lead.id", LeadRow.class)
+                .setParameter("today", today)
+                .setMaxResults(FOLLOW_UPS)
+                .getResultList()
+                .stream()
+                .map(row -> new LeadFollowUpResponse(toListItem(row), FollowUpReason.CLOSE_DATE_MISSED))
+                .toList());
+        long waitingCount = 0;
+        if (!openStages.isEmpty()) {
+            String waiting = " where lead.closedAt is null and lead.stageId = :firstStageId"
+                    + " and (lead.expectedCloseDate is null or lead.expectedCloseDate >= :today)";
+            UUID firstStageId = openStages.getFirst().id();
+            waitingCount = entityManager
+                    .createQuery("select count(lead) from Lead lead" + waiting, Long.class)
+                    .setParameter("firstStageId", firstStageId)
+                    .setParameter("today", today)
+                    .getSingleResult();
+            if (followUps.size() < FOLLOW_UPS) {
+                entityManager
+                        .createQuery(SELECT_ROW + FROM + waiting + " order by lead.createdAt, lead.id", LeadRow.class)
+                        .setParameter("firstStageId", firstStageId)
+                        .setParameter("today", today)
+                        .setMaxResults(FOLLOW_UPS - followUps.size())
+                        .getResultList()
+                        .forEach(row ->
+                                followUps.add(new LeadFollowUpResponse(toListItem(row), FollowUpReason.WAITING)));
+            }
+        }
+        return new LeadSummaryResponse(
+                openQuotesAmount,
+                openQuotesCount,
+                (BigDecimal) won[1],
+                (Long) won[0],
+                wonCount,
+                lostCount,
+                stages,
+                lateCount + waitingCount,
+                followUps);
     }
 
     private record Where(String text, Map<String, Object> parameters) {}

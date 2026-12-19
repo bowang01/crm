@@ -98,6 +98,15 @@ class MeetingApiTests {
         mockMvc.perform(rep.as(get("/api/v1/meetings?state=DONE")))
                 .andExpect(jsonPath("$.total").value(2))
                 .andExpect(jsonPath("$.items[0].id").value(doneNew));
+        // Only the meetings that start from the first time (included) and before the second (excluded)
+        mockMvc.perform(rep.as(get("/api/v1/meetings?from=" + soon(-20) + "&to=" + soon(10))))
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[0].id").value(soonest))
+                .andExpect(jsonPath("$.items[1].id").value(doneNew));
+        mockMvc.perform(rep.as(get("/api/v1/meetings?from=" + soon(10))))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(late));
+        mockMvc.perform(rep.as(get("/api/v1/meetings?from=not-a-time"))).andExpect(status().isBadRequest());
         mockMvc.perform(rep.as(get("/api/v1/meetings?state=PLANNED&page=2&pageSize=1")))
                 .andExpect(jsonPath("$.total").value(2))
                 .andExpect(jsonPath("$.items.length()").value(1))
