@@ -31,6 +31,7 @@ import { useListStages } from "../api/generated/endpoints/lifecycle-stage-contro
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import type { CustomerResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { CustomerLeads } from "../leads/CustomerLeads";
 import { useFormatDate } from "../shared/format";
 import { forgetCustomer, refreshCustomers } from "./customerCache";
 import { CustomerModal } from "./CustomerModal";
@@ -117,7 +118,7 @@ export function CustomerDetailPage() {
       {data.privacyNoticeStatus === "PENDING" && <PrivacyAlert customer={data} />}
       <Details customer={data} />
       <SimpleGrid cols={{ base: 1, md: 2 }}>
-        <Panel title={t("customer.leads")} empty={t("customer.noLeads")} />
+        <CustomerLeads customerId={data.id} />
         <Panel title={t("customer.projects")} empty={t("customer.noProjects")} />
       </SimpleGrid>
       {editing && (
@@ -336,7 +337,7 @@ function PrivacyAlert({ customer }: { customer: CustomerResponse }) {
   );
 }
 
-/** A block below the details; leads and projects fill it in later sprints. */
+/** A block below the details; projects fill it in Sprint 6. */
 function Panel({ title, empty }: { title: string; empty: string }) {
   return (
     <Card withBorder radius="md" padding="lg">

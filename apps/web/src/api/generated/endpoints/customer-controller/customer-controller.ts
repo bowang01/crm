@@ -26,10 +26,12 @@ import type {
 import type {
   ChangeCustomerStageRequest,
   CreateCustomerRequest,
+  CustomerMatchResponse,
   CustomerResponse,
   HandOverCustomerRequest,
   ListCustomersParams,
   MarkPrivacyNotifiedRequest,
+  MatchCustomerParams,
   PageResponseCustomerListItemResponse,
   UpdateCustomerRequest
 } from '../../model';
@@ -244,7 +246,108 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCreateCustomerMutationOptions(options), queryClient);
     }
-    export const getDeleteCustomerUrl = (id: string,) => {
+    export const getMatchCustomerUrl = (params?: MatchCustomerParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/customers/match?${stringifiedParams}` : `/api/v1/customers/match`
+}
+
+export const matchCustomer = async (params?: MatchCustomerParams, options?: Parameters<typeof apiFetch>[1]): Promise<CustomerMatchResponse> => {
+
+  return apiFetch<CustomerMatchResponse>(getMatchCustomerUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMatchCustomerQueryKey = (params?: MatchCustomerParams,) => {
+    const queryKey = [
+    `/api/v1/customers/match`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof matchCustomer>>, unknown>;
+    }
+
+
+export const getMatchCustomerQueryOptions = <TData = Awaited<ReturnType<typeof matchCustomer>>, TError = unknown>(params?: MatchCustomerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matchCustomer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMatchCustomerQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof matchCustomer>>> = ({ signal }) => matchCustomer(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof matchCustomer>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchCustomer>>, TError> }
+}
+
+export type MatchCustomerQueryResult = NonNullable<Awaited<ReturnType<typeof matchCustomer>>>
+export type MatchCustomerQueryError = unknown
+
+
+export function useMatchCustomer<TData = Awaited<ReturnType<typeof matchCustomer>>, TError = unknown>(
+ params: undefined |  MatchCustomerParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof matchCustomer>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof matchCustomer>>,
+          TError,
+          Awaited<ReturnType<typeof matchCustomer>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchCustomer>>, TError> }
+export function useMatchCustomer<TData = Awaited<ReturnType<typeof matchCustomer>>, TError = unknown>(
+ params?: MatchCustomerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matchCustomer>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof matchCustomer>>,
+          TError,
+          Awaited<ReturnType<typeof matchCustomer>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchCustomer>>, TError> }
+export function useMatchCustomer<TData = Awaited<ReturnType<typeof matchCustomer>>, TError = unknown>(
+ params?: MatchCustomerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matchCustomer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchCustomer>>, TError> }
+export function useMatchCustomer<TData = Awaited<ReturnType<typeof matchCustomer>>, TError = unknown>(
+ params?: MatchCustomerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matchCustomer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchCustomer>>, TError> } {
+
+  const queryOptions = getMatchCustomerQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof matchCustomer>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getDeleteCustomerUrl = (id: string,) => {
 
 
 

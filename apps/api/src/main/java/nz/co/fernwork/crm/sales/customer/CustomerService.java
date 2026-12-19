@@ -9,10 +9,13 @@ import java.util.UUID;
 import nz.co.fernwork.crm.sales.customer.dto.ChangeCustomerStageRequest;
 import nz.co.fernwork.crm.sales.customer.dto.CreateCustomerRequest;
 import nz.co.fernwork.crm.sales.customer.dto.CustomerListItemResponse;
+import nz.co.fernwork.crm.sales.customer.dto.CustomerMatchResponse;
+import nz.co.fernwork.crm.sales.customer.dto.CustomerMatchResponse.MatchedCustomerResponse;
 import nz.co.fernwork.crm.sales.customer.dto.CustomerResponse;
 import nz.co.fernwork.crm.sales.customer.dto.HandOverCustomerRequest;
 import nz.co.fernwork.crm.sales.customer.dto.MarkPrivacyNotifiedRequest;
 import nz.co.fernwork.crm.sales.customer.dto.UpdateCustomerRequest;
+import nz.co.fernwork.crm.sales.lead.CustomerLeadsService;
 import nz.co.fernwork.crm.sales.spi.CustomerDeletionListener;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LinkedSource;
@@ -23,10 +26,12 @@ import nz.co.fernwork.crm.shared.security.HandOverScope;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
+import nz.co.fernwork.crm.shared.web.SortDirection;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
 import nz.co.fernwork.crm.tenancy.spi.MemberLookupService;
 import nz.co.fernwork.crm.tenancy.spi.MemberLookupService.ActiveMember;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -40,9 +45,11 @@ public class CustomerService {
     private final CustomerRepository customerRepository;
     private final CustomerQueries customerQueries;
     private final CustomerEmails customerEmails;
+    private final CustomerMatches customerMatches;
     private final SettingsLinkService settingsLinkService;
     private final MemberLookupService memberLookupService;
     private final CustomerWork customerWork;
+    private final CustomerLeadsService customerLeadsService;
     private final List<CustomerDeletionListener> customerDeletionListeners;
     private final AuditLogService auditLogService;
     private final CurrentUser currentUser;
@@ -52,9 +59,11 @@ public class CustomerService {
             CustomerRepository customerRepository,
             CustomerQueries customerQueries,
             CustomerEmails customerEmails,
+            CustomerMatches customerMatches,
             SettingsLinkService settingsLinkService,
             MemberLookupService memberLookupService,
             CustomerWork customerWork,
+            CustomerLeadsService customerLeadsService,
             List<CustomerDeletionListener> customerDeletionListeners,
             AuditLogService auditLogService,
             CurrentUser currentUser,
@@ -62,9 +71,11 @@ public class CustomerService {
         this.customerRepository = customerRepository;
         this.customerQueries = customerQueries;
         this.customerEmails = customerEmails;
+        this.customerMatches = customerMatches;
         this.settingsLinkService = settingsLinkService;
         this.memberLookupService = memberLookupService;
         this.customerWork = customerWork;
+        this.customerLeadsService = customerLeadsService;
         this.customerDeletionListeners = customerDeletionListeners;
         this.auditLogService = auditLogService;
         this.currentUser = currentUser;
@@ -126,7 +137,8 @@ public class CustomerService {
     /**
      * Gives the customer to another member within the role's "hand over to" reach; owner and team move
      * together. An Enquiry only customer gets the tenant's "new customer" status with its first owner.
-     * Locks: customer, then the new owner's membership, then the status (docs/architecture.md).
+     * With moveOpenLeads the open leads of the old owner on this customer move along. Locks: customer, its
+     * leads, then the new owner's membership, then the status (docs/architecture.md).
      */
     @Transactional
     public CustomerResponse handOver(UUID id, HandOverCustomerRequest request) {
@@ -136,6 +148,13 @@ public class CustomerService {
         }
         Customer customer = findAndLock(id);
         customer.checkVersion(request.version());
+        // Leads of the old owner, which can be outside the member's scope: a reviewed exception
+        List<UUID> leadIds = Objects.requireNonNullElse(request.moveOpenLeads(), Optional.<Boolean>empty())
+                                .orElse(false)
+                        && !customer.isEnquiryOnly()
+                ? customerLeadsService.lockOpenLeadsOf(
+                        member.tenantId(), id, customer.getOwnerId().orElseThrow())
+                : List.of();
         ActiveMember owner = memberLookupService
                 .lockActiveMember(request.toUserId())
                 .orElseThrow(() -> new CrmException(ErrorCode.VALIDATION_FAILED, "Not an active member"));
@@ -148,6 +167,7 @@ public class CustomerService {
             customer.handOver(owner.userId(), owner.teamId());
         }
         customerRepository.flush();
+        customerLeadsService.handOver(member.tenantId(), leadIds, owner.userId(), owner.teamId(), clock.instant());
         // The new owner may be outside the scope of the member who handed it over
         return customerQueries.findAfterOwnerChange(id);
     }
@@ -165,11 +185,139 @@ public class CustomerService {
         }
         Customer customer = findAndLock(id);
         Instant now = clock.instant();
-        customer.delete(customerWork.hasOpenWork(member.tenantId(), id), now);
+        customer.delete(
+                customerLeadsService.hasOpenLeads(member.tenantId(), id)
+                        || customerWork.hasUnfinishedProjects(member.tenantId(), id),
+                now);
         customerRepository.flush();
         customerWork.deleteProjects(member.tenantId(), id, now);
         customerDeletionListeners.forEach(listener -> listener.customerDeleted(id, now));
         auditLogService.recordDelete(member.userId(), "customers", id);
+    }
+
+    /**
+     * The customer a new lead belongs to, locked, and the lead's owner, checked against the role's "create
+     * for" reach and locked. A chosen customer must be within the scope; a person is matched to a known
+     * customer of anybody, or becomes a new customer with the lead's owner, source and enquiry type. Locks
+     * the source and enquiry type too. Lock order: customer, owner's membership, settings rows
+     * (docs/architecture.md); the caller locks the lead stages after this.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public LeadCustomer customerForNewLead(NewLeadCustomer request) {
+        CurrentMember member = currentUser.requireMember();
+        Optional<Customer> known;
+        LeadPerson person;
+        if (request.customerId().isPresent()) {
+            Customer chosen = findAndLock(request.customerId().get());
+            known = Optional.of(chosen);
+            person = chosen.person();
+        } else {
+            person = request.person()
+                    .orElseThrow(() -> new CrmException(ErrorCode.VALIDATION_FAILED, "Choose a customer or a person"));
+            known = customerMatches
+                    .find(member.tenantId(), person.email(), person.phone())
+                    .map(id -> customerRepository
+                            .findAndLockIgnoringScope(member.tenantId(), id)
+                            .orElseThrow(() -> new CrmException(ErrorCode.CONCURRENCY_CONFLICT)));
+        }
+        ActiveMember owner = lockOwner(member, request.ownerId());
+        LinkedSource source = lockShownSource(request.sourceId());
+        request.enquiryTypeId().ifPresent(this::lockShownEnquiryType);
+
+        Customer customer;
+        if (known.isPresent()) {
+            customer = known.get();
+            customer.takeNewLead(
+                    owner.userId(),
+                    owner.teamId(),
+                    person.companyName(),
+                    source.thirdParty(),
+                    settingsLinkService::lockNewCustomerStage);
+        } else {
+            CustomerDetails details = new CustomerDetails(
+                    person.name(),
+                    person.companyName(),
+                    person.jobTitle(),
+                    person.phone(),
+                    person.email(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    request.enquiryTypeId(),
+                    Optional.empty());
+            customer = Customer.create(details, request.sourceId(), request.sourceDetail(), source.thirdParty());
+            customer.takeFirstOwner(owner.userId(), owner.teamId(), settingsLinkService.lockNewCustomerStage());
+            customerRepository.save(customer);
+        }
+        customerRepository.flush();
+        return new LeadCustomer(customer.getId(), person, owner.userId(), owner.teamId(), source.thirdParty());
+    }
+
+    /**
+     * Locks the customer of a lead before the lead changes, whoever owns the customer (docs/architecture.md,
+     * "Records of one customer"). False when the customer was deleted.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean lockForLeadChange(UUID customerId) {
+        CurrentMember member = currentUser.requireMember();
+        return customerRepository
+                .findAndLockIgnoringScope(member.tenantId(), customerId)
+                .isPresent();
+    }
+
+    /** The customer of a lead: its name, also when it belongs to a colleague, and whether the member may open it. */
+    @Transactional(readOnly = true)
+    public Optional<CustomerLink> linkOfLead(UUID customerId) {
+        CurrentMember member = currentUser.requireMember();
+        return customerMatches
+                .name(member.tenantId(), customerId)
+                .map(name -> new CustomerLink(
+                        customerId, name, customerQueries.find(customerId).isPresent()));
+    }
+
+    /** The known customer a new lead with this email or phone would belong to. */
+    @Transactional(readOnly = true)
+    public CustomerMatchResponse findMatch(Optional<String> email, Optional<String> phone) {
+        CurrentMember member = currentUser.requireMember();
+        Optional<UUID> id = customerMatches.find(member.tenantId(), clean(email), clean(phone));
+        return new CustomerMatchResponse(id.flatMap(customerId -> {
+            Optional<CustomerResponse> visible = customerQueries.find(customerId);
+            if (visible.isPresent()) {
+                return Optional.of(new MatchedCustomerResponse(
+                        customerId, visible.get().name(), visible.get().companyName(), true));
+            }
+            return customerMatches
+                    .name(member.tenantId(), customerId)
+                    .map(name -> new MatchedCustomerResponse(customerId, name, Optional.empty(), false));
+        }));
+    }
+
+    /**
+     * The person of a lead has been told (IPP3A): the lead's customer, whoever owns it, and all its pending
+     * leads are marked. A customer that was deleted is skipped; its leads are still marked.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void markPersonNotified(UUID customerId) {
+        CurrentMember member = currentUser.requireMember();
+        Instant now = clock.instant();
+        customerRepository
+                .findAndLockIgnoringScope(member.tenantId(), customerId)
+                .filter(customer -> customer.isPrivacyNoticePending())
+                .ifPresent(customer -> customer.markPrivacyNotified(now));
+        customerRepository.flush();
+        customerLeadsService.markPrivacyNotified(member.tenantId(), customerId, now);
+    }
+
+    /** A customer a lead links to; mayOpen false when it is outside the member's scope. */
+    public record CustomerLink(UUID id, String name, boolean mayOpen) {}
+
+    private LinkedSource lockShownSource(UUID sourceId) {
+        return settingsLinkService
+                .lockSource(sourceId)
+                .filter(LinkedSource::active)
+                .orElseThrow(() -> new CrmException(ErrorCode.VALIDATION_FAILED, "Not a shown source of the tenant"));
     }
 
     /** A hidden enquiry type may stay on a customer that has it, but cannot be chosen anew. */
@@ -226,7 +374,9 @@ public class CustomerService {
         currentUser.requireMember();
         Customer customer = findAndLock(id);
         customer.checkVersion(request.version());
-        customer.markPrivacyNotified(clock.instant());
+        Instant now = clock.instant();
+        customer.markPrivacyNotified(now);
+        customerLeadsService.markPrivacyNotified(currentUser.requireMember().tenantId(), id, now);
         customerRepository.flush();
         return get(id);
     }

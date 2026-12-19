@@ -1,6 +1,7 @@
 package nz.co.fernwork.crm.sales.customer;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -9,11 +10,13 @@ import java.util.UUID;
 import nz.co.fernwork.crm.sales.customer.dto.ChangeCustomerStageRequest;
 import nz.co.fernwork.crm.sales.customer.dto.CreateCustomerRequest;
 import nz.co.fernwork.crm.sales.customer.dto.CustomerListItemResponse;
+import nz.co.fernwork.crm.sales.customer.dto.CustomerMatchResponse;
 import nz.co.fernwork.crm.sales.customer.dto.CustomerResponse;
 import nz.co.fernwork.crm.sales.customer.dto.HandOverCustomerRequest;
 import nz.co.fernwork.crm.sales.customer.dto.MarkPrivacyNotifiedRequest;
 import nz.co.fernwork.crm.sales.customer.dto.UpdateCustomerRequest;
 import nz.co.fernwork.crm.shared.web.PageParams;
+import nz.co.fernwork.crm.shared.web.SortDirection;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -55,6 +58,14 @@ class CustomerController {
                 sort,
                 direction,
                 new PageParams(page, pageSize));
+    }
+
+    /** The known customer a new lead with this email or phone would belong to, whoever owns it. */
+    @GetMapping("/match")
+    CustomerMatchResponse matchCustomer(
+            @RequestParam Optional<@Email @Size(max = 256) String> email,
+            @RequestParam Optional<@Size(max = 30) String> phone) {
+        return customerService.findMatch(email, phone);
     }
 
     @GetMapping("/{id}")

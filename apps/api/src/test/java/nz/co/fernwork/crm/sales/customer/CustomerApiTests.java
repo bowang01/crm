@@ -407,7 +407,7 @@ class CustomerApiTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CUSTOMER_HAS_OPEN_WORK"));
         jdbcClient
-                .sql("update leads set stage_id = ? where id = ?")
+                .sql("update leads set stage_id = ?, closed_at = now(), closed_reason = 'Price' where id = ?")
                 .params(stage(tenant, "LEAD", "LOST"), lead)
                 .update();
         UUID project = insertProject(tenant, customer, colleague.userId(), null);

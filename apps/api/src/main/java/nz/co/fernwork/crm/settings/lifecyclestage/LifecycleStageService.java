@@ -215,6 +215,15 @@ public class LifecycleStageService {
                 .orElse(false);
     }
 
+    /**
+     * All stages of this kind in their order, locked for share: a save of the stages, which locks them for
+     * update, waits until the caller's transaction ends. Callers lock stages before tenant_settings.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<LifecycleStage> lockStagesOfKind(StageKind kind) {
+        return lifecycleStageRepository.findAndLockSharedByKind(kind);
+    }
+
     private static LifecycleStageResponse toResponse(
             LifecycleStage stage, Optional<Boolean> inUse, Optional<Long> recordCount) {
         return new LifecycleStageResponse(

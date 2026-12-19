@@ -55,6 +55,11 @@ public record CurrentMember(
         return admin || switches.canManageSettings();
     }
 
+    /** Correcting a lead stage: admins always, other roles with the switch "correct". */
+    public boolean mayCorrectStage() {
+        return admin || switches.canCorrectStage();
+    }
+
     /** Deleting leads and customers: admins always, other roles with the switch "delete". */
     public boolean mayDelete() {
         return admin || switches.canDelete();

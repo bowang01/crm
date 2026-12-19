@@ -3,9 +3,13 @@ import {
   getGetCustomerQueryKey,
   getListCustomersQueryKey,
 } from "../api/generated/endpoints/customer-controller/customer-controller";
+import { getListLeadsQueryKey } from "../api/generated/endpoints/lead-controller/lead-controller";
 import type { CustomerResponse } from "../api/generated/model";
 
-/** After a customer changes, every list and detail that may show it is read again. */
+/**
+ * After a customer changes, every list and detail that may show it is read again, the leads included:
+ * they show the customer's name and link, and may move with it (hand-over, privacy notice).
+ */
 export function refreshCustomers(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ predicate: (query) => isCustomerKey(query.queryKey) });
 }
@@ -36,5 +40,11 @@ export function replaceCustomer(
 
 function isCustomerKey(queryKey: readonly unknown[]): boolean {
   const [first] = queryKey;
-  return typeof first === "string" && first.startsWith(getListCustomersQueryKey()[0]);
+  return (
+    typeof first === "string" &&
+    // The lead prefix covers the lead lists, board, details and histories
+    [getListCustomersQueryKey()[0], getListLeadsQueryKey()[0]].some((prefix) =>
+      first.startsWith(prefix),
+    )
+  );
 }

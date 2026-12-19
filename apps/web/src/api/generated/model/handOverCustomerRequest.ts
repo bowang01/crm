@@ -6,6 +6,7 @@
  */
 
 export interface HandOverCustomerRequest {
+  moveOpenLeads?: boolean;
   toUserId: string;
   version: number;
 }

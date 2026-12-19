@@ -1,6 +1,6 @@
 # Backend architecture (apps/api)
 
-Status: foundation, business settings and customers (Sprint 3). Sign-in, sessions, tenant selection, the tenant condition, the soft-delete filter, Problem Details, paging (PageResponse) and the audit log exist (tenancy module); lifecycle stages, lead sources, enquiry types, the customer lifecycle choices, the company profile, quote and invoice numbering, the price list and standard quotes can be edited (settings module). Customers can be listed, added, edited, given a status and marked as told about the privacy notice, handed over and deleted (sales module), with the access-scope filter on OwnedEntity; active members can be listed for choosing an owner or whom to hand over to. Library choices and their reasons: docs/adr/0001-initial-architecture.md
+Status: foundation, business settings, customers and leads (Sprint 4). Sign-in, sessions, tenant selection, the tenant condition, the soft-delete filter, Problem Details, paging (PageResponse) and the audit log exist (tenancy module); lifecycle stages, lead sources, enquiry types, the customer lifecycle choices, the company profile, quote and invoice numbering, the price list and standard quotes can be edited (settings module). Customers can be listed, added, edited, given a status and marked as told about the privacy notice, handed over and deleted (sales module), with the access-scope filter on OwnedEntity; leads can be listed (table and board), added for a chosen or matched customer, edited, moved through their stages, closed and corrected, handed over (also with their customer) and deleted, with their stage history; active members can be listed for choosing an owner or whom to hand over to. Library choices and their reasons: docs/adr/0001-initial-architecture.md
 
 ## Project
 
@@ -117,13 +117,16 @@ Three conditions apply to every query on business data: tenant, soft delete and 
 Reviewed exceptions:
 
 - Sign-in reads the memberships of the user who is signing in, before a tenant is known (root tenant, only in this query)
-- Deleting a customer ignores the scope for its leads, projects and linked records, because they can belong to colleagues: open ones block the delete, the rest is deleted with it (sales.customer.CustomerWork, until the lead and project models exist; other modules join through sales.spi.CustomerDeletionListener)
+- Deleting a customer ignores the scope for its leads, projects and linked records, because they can belong to colleagues: open ones block the delete, the rest is deleted with it (open leads: sales.lead.CustomerLeadsService; projects: sales.customer.CustomerWork until the project model exists; other modules join through sales.spi.CustomerDeletionListener)
 - Winning or deleting a lead ignores the scope for its activities, tasks, meetings, quotes and files, because they can belong to colleagues and must follow the lead
-- Handing over a customer ignores the scope for its open leads and projects of the old owner, which the new owner may take along
+- Handing over a customer ignores the scope for its open leads and projects of the old owner, which the new owner may take along (leads: sales.lead.CustomerLeadsService.lockOpenLeadsOf and handOver). Marking a customer as told about the privacy notice marks its pending leads too, whoever owns them (CustomerLeadsService.markPrivacyNotified)
 - Deactivating a member ignores the scope for the records they own, which move to the new owner
 - Checking whether a lifecycle stage, source, enquiry type, service, role or team is in use ignores the scope, and the soft-delete filter for references that must stay valid
-- Answering a create or hand-over of a customer (later also a lead) reads that row without the scope filter, because a role may give records to colleagues whose records it cannot open (create or hand-over reach wider than scope); the filter is enabled again right after (sales.customer.CustomerQueries.findAfterOwnerChange)
+- Answering a create or hand-over of a customer or lead reads that row without the scope filter, because a role may give records to colleagues whose records it cannot open (create or hand-over reach wider than scope); the filter is enabled again right after (sales.customer.CustomerQueries.findAfterOwnerChange, sales.lead.LeadQueries.findAfterOwnerChange)
 - Checking whether another customer already uses an email ignores the scope, because the email is unique in the tenant (sales.customer.CustomerEmails)
+- A new lead for a known person is matched to that customer by email or phone, whoever owns it, and changes it (first owner, empty company name, pending privacy notice); its name is shown on the lead also to members who cannot open it (sales.customer.CustomerMatches, CustomerRepository.findAndLockIgnoringScope)
+- Changing the stage of a lead locks its customer first, also when a colleague owns the customer (CustomerService.lockForLeadChange)
+- Marking a lead's person as told about the privacy notice marks their customer and its other pending leads too, whoever owns them (CustomerService.markPersonNotified)
 
 ## Records of one customer
 

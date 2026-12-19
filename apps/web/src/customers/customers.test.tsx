@@ -64,6 +64,8 @@ const detail = (extra: Partial<CustomerResponse>): CustomerResponse => ({
 });
 
 const settingsLists = {
+  // The leads block on the customer page
+  "GET /api/v1/leads": { body: page([]) },
   "GET /api/v1/lifecycle-stages": {
     body: [{ ...prospect, kind: "CUSTOMER", position: 1, needsQuote: false, version: 0 }],
   },
@@ -306,7 +308,7 @@ describe("customers", () => {
     );
 
     await waitFor(() => {
-      expect(sent).toEqual({ toUserId: "u-2", version: 3 });
+      expect(sent).toEqual({ toUserId: "u-2", moveOpenLeads: true, version: 3 });
     });
     expect(await screen.findByText("Customer handed over to Kim Lee")).toBeInTheDocument();
     expect(
@@ -367,11 +369,26 @@ describe("customers", () => {
     expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
   });
 
-  it("are found from any page with Ctrl K", async () => {
+  it("are found from any page with Ctrl K, together with leads", async () => {
     mockApi({
       "GET /api/v1/session": { body: managerSession() },
       ...settingsLists,
       "GET /api/v1/customers": { body: page([listItem({ companyName: "Smith Builders" })]) },
+      "GET /api/v1/leads": {
+        body: page([
+          {
+            id: "l-1",
+            name: "Deck for Aroha",
+            personName: "Aroha Smith",
+            stage: { id: "s-new", name: "New", color: "blue", needsQuote: false },
+            source: { id: "src-1", name: "Email" },
+            hasQuote: false,
+            privacyNoticeStatus: "NOT_REQUIRED",
+            createdAt: "2026-12-18T22:00:00Z",
+            version: 1,
+          },
+        ]),
+      },
       "GET /api/v1/customers/c-1": {
         body: detail({ id: "c-1", name: "Aroha Smith", privacyNoticeStatus: "NOT_REQUIRED" }),
       },
@@ -380,9 +397,10 @@ describe("customers", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /Search/ }));
     await userEvent.type(
-      await screen.findByRole("textbox", { name: /Search customers by name/ }),
+      await screen.findByRole("textbox", { name: /Search customers and leads/ }),
       "aro",
     );
+    expect(await screen.findByText("Deck for Aroha")).toBeInTheDocument();
     await userEvent.click(await screen.findByText("Smith Builders"));
 
     expect(await screen.findByRole("heading", { name: "Aroha Smith" })).toBeInTheDocument();

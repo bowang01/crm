@@ -31,4 +31,10 @@ public class AuditLogService {
     public void recordDelete(UUID userId, String entityType, UUID entityId) {
         auditLogRepository.save(new AuditLog(userId, AuditAction.DELETE, entityType, entityId, clock.instant()));
     }
+
+    /** A lead stage corrected by the user (role switch "correct"). No personal values. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordStageCorrection(UUID userId, UUID leadId) {
+        auditLogRepository.save(new AuditLog(userId, AuditAction.STAGE_CORRECTION, "leads", leadId, clock.instant()));
+    }
 }

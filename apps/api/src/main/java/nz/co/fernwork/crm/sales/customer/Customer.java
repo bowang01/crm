@@ -8,6 +8,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import nz.co.fernwork.crm.shared.persistence.OwnedEntity;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
@@ -123,7 +124,44 @@ public class Customer extends OwnedEntity {
         stageId = newStageId;
     }
 
-    /** The person has been told; their pending leads follow in Sprint 4. */
+    /**
+     * A new lead for this known person (docs/domain-model.md, "Customers"). An Enquiry only customer
+     * becomes a customer with the lead's owner and the "new customer" status. The customer keeps its
+     * details; only an empty company name is filled from the lead. New data from a third-party source makes
+     * the privacy notice pending again, even when the person was told before.
+     */
+    void takeNewLead(
+            UUID leadOwner,
+            Optional<UUID> leadTeam,
+            Optional<String> leadCompanyName,
+            boolean thirdPartySource,
+            Supplier<UUID> newCustomerStageId) {
+        if (isEnquiryOnly()) {
+            takeFirstOwner(leadOwner, leadTeam, newCustomerStageId.get());
+        }
+        if (companyName == null) {
+            companyName = leadCompanyName.orElse(null);
+        }
+        if (thirdPartySource) {
+            privacyNoticeStatus = PrivacyNoticeStatus.PENDING;
+        }
+    }
+
+    /** The person's details as a new lead copies them. */
+    LeadPerson person() {
+        return new LeadPerson(
+                name,
+                Optional.ofNullable(companyName),
+                Optional.ofNullable(jobTitle),
+                Optional.ofNullable(phone),
+                Optional.ofNullable(email));
+    }
+
+    boolean isPrivacyNoticePending() {
+        return privacyNoticeStatus == PrivacyNoticeStatus.PENDING;
+    }
+
+    /** The person has been told; the caller marks their pending leads too. */
     void markPrivacyNotified(Instant now) {
         if (privacyNoticeStatus != PrivacyNoticeStatus.PENDING) {
             throw new CrmException(ErrorCode.CONFLICT, "No privacy notice is pending");
