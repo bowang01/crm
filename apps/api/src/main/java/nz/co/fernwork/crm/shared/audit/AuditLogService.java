@@ -2,8 +2,10 @@ package nz.co.fernwork.crm.shared.audit;
 
 import java.net.InetAddress;
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,39 @@ public class AuditLogService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordDelete(UUID userId, String entityType, UUID entityId) {
         auditLogRepository.save(new AuditLog(userId, AuditAction.DELETE, entityType, entityId, clock.instant()));
+    }
+
+    /** The data of one person exported; entityType is the table name of the record the request is about. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordExport(UUID userId, String entityType, UUID entityId) {
+        auditLogRepository.save(new AuditLog(userId, AuditAction.EXPORT, entityType, entityId, clock.instant()));
+    }
+
+    /** The data of one person physically deleted. The id stays in the log; the entry holds no personal values. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordPurge(UUID userId, String entityType, UUID entityId) {
+        auditLogRepository.save(new AuditLog(userId, AuditAction.PURGE, entityType, entityId, clock.instant()));
+    }
+
+    /**
+     * The details of a person corrected. {@code fields} are names of fixed fields such as "email", never
+     * values; they are not escaped, so they must come from the code.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordCorrection(UUID userId, String entityType, UUID entityId, List<String> fields) {
+        String details = fields.stream()
+                .map(field -> "\"" + field + "\"")
+                .collect(Collectors.joining(",", "{\"fields\":[", "]}"));
+        auditLogRepository.save(
+                new AuditLog(userId, AuditAction.CORRECTION, entityType, entityId, details, clock.instant()));
+    }
+
+    /** A CSV file imported: how many rows were added and how many failed. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordImport(UUID userId, UUID importJobId, int imported, int failed) {
+        String details = "{\"imported\":" + imported + ",\"failed\":" + failed + "}";
+        auditLogRepository.save(
+                new AuditLog(userId, AuditAction.IMPORT, "import_jobs", importJobId, details, clock.instant()));
     }
 
     /** A lead stage corrected by the user (role switch "correct"). No personal values. */

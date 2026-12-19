@@ -137,6 +137,18 @@ Role switches, on top of the scope: use the pool, use campaigns, correct stages,
 - Company profile, GST registration, quote and invoice numbering and terms
 - Price list (services without GST) and standard quotes made from it
 
+## Privacy requests (Privacy Act 2020)
+- A person is one customer. Admins only record and answer a request about them, in settings under Data: see their data (access), correct it, or delete it for good (purge). A request has a deadline of 20 working days (Monday to Friday, public holidays not skipped) and ends as completed or declined (with a reason without personal information). Requests are kept as proof of the answer
+- Access: a ZIP with data.json (the customer, its leads with stage history, projects, quotes with lines, activities, tasks, meetings, files list, and the title and time of meetings of other customers that invite one of their emails) and the files themselves. Deleted records are included. The first download completes the request; it can be downloaded again
+- Correction: replaces the details of the customer and the person copy on every lead (closed and deleted ones too), and the old emails in the invited people of meetings. Another live customer with the new email: DUPLICATE_EMAIL
+- Purge: physically deletes the customer, leads, stage history, projects, quotes, activities, tasks, meetings, files (rows, and content with thumbnails after the commit) and notifications about those records, and removes the person's emails from the invited people of other meetings. Works also for a deleted customer. The request stays without the customer. It cannot be undone
+- Each action goes to the audit log (EXPORT, CORRECTION with the names of the changed fields, PURGE) without personal values
+
+## Importing customers
+- Admins and roles that change the business settings import customers from a CSV file (UTF-8, comma separated, at most 2000 rows and 2 MB). The first line names the columns: name (required), company_name, job_title, phone, email, address_line1, address_line2, suburb, city, postcode, remark; other columns are ignored
+- The whole file has one lead source (and optional detail), and optionally one owner within the role's "create for" reach; without an owner the customers are Enquiry only. A source collected by somebody else makes each customer need the privacy notice
+- Every row follows the rules of adding a customer by hand. A row that fails (missing name, invalid value, an email another customer has, also earlier in the same file) is skipped and reported with its line, column and code, never its values. The import and its counts are saved and go to the audit log (IMPORT). Leads are not imported yet
+
 ## Privacy notice (IPP3A)
 - Data from a source collected by somebody else starts as Notice needed (PENDING) on the lead and the customer
 - New data from such a source makes a known customer PENDING again, even when the person was told before

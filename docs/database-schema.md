@@ -154,7 +154,7 @@ Append-only: rows are never updated or soft-deleted.
 | id | uuid | no | Primary key |
 | tenant_id | uuid | no | FK to tenants |
 | user_id | uuid | yes | Null for background jobs |
-| action | varchar(60) | no | LOGIN (written when the user enters a tenant), EXPORT, DELETE, PERMISSION_CHANGE (role rules, a member's role, deactivating), PURGE, STAGE_CORRECTION |
+| action | varchar(60) | no | LOGIN (written when the user enters a tenant), EXPORT, DELETE, PERMISSION_CHANGE (role rules, a member's role, deactivating), PURGE, STAGE_CORRECTION, CORRECTION (a person corrected by a privacy request), IMPORT (CSV import) |
 | entity_type | varchar(30) | yes | |
 | entity_id | uuid | yes | No foreign key, so the entry survives a purge |
 | details | jsonb | yes | Names of changed fields, never personal values |

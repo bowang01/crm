@@ -22,6 +22,7 @@
         <springdoc.version>3.3.0</springdoc.version>
         <openpdf.version>3.0.8</openpdf.version>
         <jobrunr.version>9.1.1</jobrunr.version>
+        <commons-csv.version>1.14.1</commons-csv.version>
         <archunit.version>1.5.1</archunit.version>
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
@@ -92,6 +93,13 @@
             <groupId>org.jobrunr</groupId>
             <artifactId>jobrunr-spring-boot-4-starter</artifactId>
             <version>${jobrunr.version}</version>
+        </dependency>
+
+        <!-- CSV import of customers (Sprint 10) -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-csv</artifactId>
+            <version>${commons-csv.version}</version>
         </dependency>
 
         <!-- Tests -->
