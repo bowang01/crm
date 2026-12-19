@@ -21,6 +21,8 @@ public enum ErrorCode {
     IN_USE(HttpStatus.CONFLICT),
     ONLY_ADMIN(HttpStatus.CONFLICT),
     CANNOT_DEACTIVATE_SELF(HttpStatus.CONFLICT),
+    FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE),
+    FILE_TYPE_NOT_ALLOWED(HttpStatus.UNSUPPORTED_MEDIA_TYPE),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final HttpStatus status;

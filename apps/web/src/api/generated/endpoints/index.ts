@@ -1,4 +1,5 @@
 export * from './activity-controller/activity-controller';
+export * from './attachment-controller/attachment-controller';
 export * from './auth-controller/auth-controller';
 export * from './customer-controller/customer-controller';
 export * from './dev-account-controller/dev-account-controller';

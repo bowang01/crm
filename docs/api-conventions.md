@@ -29,6 +29,8 @@
 | LEAD_WON | 409 | A won lead cannot be corrected or deleted, because its project exists |
 | QUOTE_REQUIRED | 409 | The lead needs a quote for this stage or for Lost |
 | NAME_TAKEN | 409 | Another stage, lead source, enquiry type, service or standard quote of the tenant already has this name (case ignored) |
+| FILE_TOO_LARGE | 413 | An uploaded file is bigger than 20 MB (or a photo has more than 50 million pixels) |
+| FILE_TYPE_NOT_ALLOWED | 415 | The type of an uploaded file is not on the list (docs/adr/0005-file-storage.md), or the file is not what its extension says |
 | IN_USE | 409 | A stage, role, team, lead source, enquiry type or service that is in use cannot be deleted |
 | ONLY_ADMIN | 409 | The only admin cannot change their own role |
 | CANNOT_DEACTIVATE_SELF | 409 | Members cannot deactivate themselves |

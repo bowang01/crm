@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 /** Signs in a new member through the API and sends requests as them, with the CSRF token like the app. */
 @TestComponent
@@ -21,6 +22,11 @@ public class TestSessions {
 
         /** Adds the cookies and, for requests that change data, the CSRF header. */
         public MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request) {
+            return request.cookie(session, csrf).header("X-XSRF-TOKEN", csrf.getValue());
+        }
+
+        /** The same for an upload (multipart). */
+        public MockMultipartHttpServletRequestBuilder as(MockMultipartHttpServletRequestBuilder request) {
             return request.cookie(session, csrf).header("X-XSRF-TOKEN", csrf.getValue());
         }
 

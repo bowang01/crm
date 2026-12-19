@@ -110,6 +110,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
+    /** The multipart limit of application.yml; the same answer as UploadedFile gives for a big file. */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        return ResponseEntity.status(ErrorCode.FILE_TOO_LARGE.status()).body(body(ErrorCode.FILE_TOO_LARGE));
+    }
+
     /** Spring's own errors (unreadable body, unknown path, wrong method...) get a code too. */
     @Override
     protected @Nullable ResponseEntity<Object> handleExceptionInternal(
