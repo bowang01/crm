@@ -16,6 +16,7 @@ import nz.co.fernwork.crm.sales.customer.dto.CustomerResponse.CustomerStageRespo
 import nz.co.fernwork.crm.shared.persistence.OwnedEntity;
 import nz.co.fernwork.crm.shared.persistence.PagedQuery;
 import nz.co.fernwork.crm.shared.web.PageParams;
+import nz.co.fernwork.crm.shared.web.SortDirection;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
 import org.hibernate.Session;
 import org.springframework.stereotype.Component;

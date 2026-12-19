@@ -1,6 +1,7 @@
 export * from './auth-controller/auth-controller';
 export * from './customer-controller/customer-controller';
 export * from './enquiry-type-controller/enquiry-type-controller';
+export * from './lead-controller/lead-controller';
 export * from './lead-source-controller/lead-source-controller';
 export * from './lifecycle-stage-controller/lifecycle-stage-controller';
 export * from './member-controller/member-controller';

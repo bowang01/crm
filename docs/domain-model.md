@@ -42,6 +42,7 @@ Names are written as a user reads them. Fixed values are upper case in code, API
   - To the next open stage
   - From any open stage to Won
   - Closing: to Lost when the lead has a quote, otherwise to Disqualified. Both need a reason
+- A lead has a quote when it has an amount: only quotes set the amount
 - Sending the first quote moves the lead to the first stage that needs a quote, if it is still before it
 - A closed lead cannot be edited
 - Correction (role switch "correct"): any other stage, including reopening a Lost or Disqualified lead. Closing needs a reason. Stages that need a quote, and Lost, are only offered when the lead has a quote. A won lead cannot be corrected, because its project exists

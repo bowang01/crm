@@ -6,13 +6,14 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useListCustomers } from "../api/generated/endpoints/customer-controller/customer-controller";
+import { useListLeads } from "../api/generated/endpoints/lead-controller/lead-controller";
 import { apiErrorKey } from "../api/http";
 
 const RESULTS = 8;
 
 /**
  * Ctrl K (Cmd K on a Mac) search in the top bar. Searches the customers the member may see, on the
- * server, by name, company, phone or email; later sprints add leads and projects.
+ * server, by name, company, phone or email, and the leads by job too; projects follow in Sprint 6.
  */
 export function CustomerSpotlight() {
   const { t } = useTranslation();
@@ -24,21 +25,27 @@ export function CustomerSpotlight() {
     { query: { enabled: q.length > 0 } },
   );
 
+  const leads = useListLeads({ q, pageSize: RESULTS }, { query: { enabled: q.length > 0 } });
+
   let content;
   if (q.length === 0) {
     content = <Spotlight.Empty>{t("spotlight.typeMore")}</Spotlight.Empty>;
-  } else if (customers.isError) {
-    content = <Spotlight.Empty>{t(apiErrorKey(customers.error))}</Spotlight.Empty>;
-  } else if (customers.data === undefined) {
+  } else if (customers.isError || leads.isError) {
+    content = (
+      <Spotlight.Empty>
+        {t(apiErrorKey(customers.isError ? customers.error : leads.error))}
+      </Spotlight.Empty>
+    );
+  } else if (customers.data === undefined || leads.data === undefined) {
     content = (
       <Spotlight.Empty>
         <Loader size="sm" aria-label={t("common.loading")} />
       </Spotlight.Empty>
     );
-  } else if (customers.data.items.length === 0) {
+  } else if (customers.data.items.length === 0 && leads.data.items.length === 0) {
     content = <Spotlight.Empty>{t("spotlight.nothingFound")}</Spotlight.Empty>;
   } else {
-    content = customers.data.items.map((customer) => (
+    const customerActions = customers.data.items.map((customer) => (
       <Spotlight.Action
         key={customer.id}
         onClick={() => {
@@ -60,6 +67,40 @@ export function CustomerSpotlight() {
         </Group>
       </Spotlight.Action>
     ));
+    const leadActions = leads.data.items.map((lead) => (
+      <Spotlight.Action
+        key={lead.id}
+        onClick={() => {
+          void navigate(`/leads/${lead.id}`);
+        }}
+      >
+        <Group justify="space-between" wrap="nowrap" w="100%">
+          <div>
+            <Text size="sm">{lead.name}</Text>
+            <Text size="xs" c="dimmed">
+              {[lead.personName, lead.companyName, lead.phone].filter(Boolean).join(" · ")}
+            </Text>
+          </div>
+          <Badge variant="light" color={lead.stage.color} size="sm">
+            {lead.stage.name}
+          </Badge>
+        </Group>
+      </Spotlight.Action>
+    ));
+    content = (
+      <>
+        {customerActions.length > 0 && (
+          <Spotlight.ActionsGroup label={t("spotlight.customers")}>
+            {customerActions}
+          </Spotlight.ActionsGroup>
+        )}
+        {leadActions.length > 0 && (
+          <Spotlight.ActionsGroup label={t("spotlight.leads")}>
+            {leadActions}
+          </Spotlight.ActionsGroup>
+        )}
+      </>
+    );
   }
 
   return (

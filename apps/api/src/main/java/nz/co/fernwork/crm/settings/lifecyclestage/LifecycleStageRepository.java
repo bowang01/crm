@@ -24,5 +24,10 @@ interface LifecycleStageRepository extends Repository<LifecycleStage, UUID> {
     @Query("select stage from LifecycleStage stage where stage.id = :id")
     Optional<LifecycleStage> findAndLockSharedById(UUID id);
 
+    /** The stages of one kind in their order, locked so none of them is deleted or reordered meanwhile. */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select stage from LifecycleStage stage where stage.kind = :kind order by stage.position")
+    List<LifecycleStage> findAndLockSharedByKind(StageKind kind);
+
     void flush();
 }

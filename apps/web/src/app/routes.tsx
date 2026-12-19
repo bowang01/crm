@@ -2,6 +2,9 @@ import type { RouteObject } from "react-router";
 import { CustomerDetailPage } from "../customers/CustomerDetailPage";
 import { CustomersPage } from "../customers/CustomersPage";
 import { HomePage } from "../home/HomePage";
+import { LeadDetailPage } from "../leads/LeadDetailPage";
+import { LeadsPage } from "../leads/LeadsPage";
+import { NewLeadPage } from "../leads/NewLeadPage";
 import { ChooseBusinessPage } from "../session/ChooseBusinessPage";
 import { RequireSession, RequireTenant } from "../session/RequireSession";
 import { SignInPage } from "../session/SignInPage";
@@ -24,6 +27,9 @@ export const routes: RouteObject[] = [
               { index: true, element: <HomePage /> },
               { path: "customers", element: <CustomersPage /> },
               { path: "customers/:id", element: <CustomerDetailPage /> },
+              { path: "leads", element: <LeadsPage /> },
+              { path: "leads/new", element: <NewLeadPage /> },
+              { path: "leads/:id", element: <LeadDetailPage /> },
               { path: "settings/:section?", element: <SettingsPage /> },
               { path: "*", element: <NotFoundPage /> },
             ],

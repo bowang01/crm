@@ -13,7 +13,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { House, type LucideIcon, PanelLeft, Settings, Users } from "lucide-react";
+import { Handshake, House, type LucideIcon, PanelLeft, Settings, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
 import { useGetSession } from "../../api/generated/endpoints/session-controller/session-controller";
@@ -25,7 +25,7 @@ import { TenantSwitcher } from "./TenantSwitcher";
 
 interface NavItem {
   to: string;
-  labelKey: "nav.home" | "nav.customers" | "nav.settings";
+  labelKey: "nav.home" | "nav.customers" | "nav.leads" | "nav.settings";
   icon: LucideIcon;
 }
 
@@ -42,6 +42,7 @@ function useNavGroups(): NavGroup[] {
       labelKey: "nav.groups.work",
       items: [
         { to: "/", labelKey: "nav.home", icon: House },
+        { to: "/leads", labelKey: "nav.leads", icon: Handshake },
         { to: "/customers", labelKey: "nav.customers", icon: Users },
       ],
     },

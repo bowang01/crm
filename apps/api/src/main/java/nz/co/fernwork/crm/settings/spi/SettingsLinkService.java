@@ -1,5 +1,6 @@
 package nz.co.fernwork.crm.settings.spi;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.settings.enquirytype.EnquiryTypeService;
@@ -70,6 +71,31 @@ public class SettingsLinkService {
         throw new CrmException(ErrorCode.CONFLICT, "The new customer status of the tenant does not exist");
     }
 
+    /**
+     * The lead stages of the tenant in their order, locked for share, so none is deleted or reordered while
+     * a lead is written to one of them.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<LinkedLeadStage> lockLeadStages() {
+        return lifecycleStageService.lockStagesOfKind(StageKind.LEAD).stream()
+                .map(stage -> new LinkedLeadStage(
+                        stage.getId(),
+                        stage.getPosition(),
+                        stage.getOutcome().map(outcome -> LeadOutcome.valueOf(outcome.name())),
+                        stage.isNeedsQuote()))
+                .toList();
+    }
+
     /** Whether records from the source need a privacy notice (IPP3A), and whether it can still be chosen. */
     public record LinkedSource(boolean thirdParty, boolean active) {}
+
+    /** A lead stage; open stages have no outcome. */
+    public record LinkedLeadStage(UUID id, int position, Optional<LeadOutcome> outcome, boolean needsQuote) {}
+
+    /** The fixed lead stages that close a lead. */
+    public enum LeadOutcome {
+        WON,
+        LOST,
+        DISQUALIFIED
+    }
 }

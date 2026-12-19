@@ -1,4 +1,4 @@
-import { Button, Group, Modal, Stack, Text } from "@mantine/core";
+import { Button, Checkbox, Group, Modal, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -13,7 +13,7 @@ import { useMaySeeCustomer } from "./useShowCustomer";
 
 /**
  * Gives the customer to another member within the role's "hand over to" reach. An Enquiry only customer
- * gets its first owner this way. When the member can no longer see it, they go back to the list.
+ * gets its first owner this way; the open leads of the old owner on it can move along. When the member can no longer see it, they go back to the list.
  */
 export function HandOverModal(props: { customer: CustomerResponse; onClose: () => void }) {
   const { t } = useTranslation();
@@ -21,6 +21,7 @@ export function HandOverModal(props: { customer: CustomerResponse; onClose: () =
   const navigate = useNavigate();
   const maySee = useMaySeeCustomer();
   const [toUserId, setToUserId] = useState<string | null>(null);
+  const [moveOpenLeads, setMoveOpenLeads] = useState(true);
   const handOver = useHandOverCustomer({
     mutation: {
       onSuccess: (customer) => {
@@ -55,7 +56,11 @@ export function HandOverModal(props: { customer: CustomerResponse; onClose: () =
           if (toUserId !== null && !sameOwner) {
             handOver.mutate({
               id: props.customer.id,
-              data: { toUserId, version: props.customer.version },
+              data: {
+                toUserId,
+                moveOpenLeads: props.customer.owner !== undefined && moveOpenLeads,
+                version: props.customer.version,
+              },
             });
           }
         }}
@@ -74,6 +79,15 @@ export function HandOverModal(props: { customer: CustomerResponse; onClose: () =
             onChange={setToUserId}
             meLabel={(name) => t("customer.me", { name })}
           />
+          {props.customer.owner && (
+            <Checkbox
+              label={t("customer.moveOpenLeads", { name: props.customer.owner.name })}
+              checked={moveOpenLeads}
+              onChange={(event) => {
+                setMoveOpenLeads(event.currentTarget.checked);
+              }}
+            />
+          )}
           {sameOwner && (
             <Text size="sm" c="red">
               {t("customer.alreadyOwner")}

@@ -59,3 +59,38 @@ export function useFormatDate(): (iso: string) => string {
   });
   return (iso) => format.format(new Date(iso));
 }
+
+/** Formats a calendar day (yyyy-MM-dd, no time zone) as dd/MM/yyyy in the tenant locale. */
+export function useFormatDay(): (day: string) => string {
+  const tenant = useGetSession().data?.currentTenant;
+  const format = new Intl.DateTimeFormat(tenant?.locale ?? DEFAULT_LOCALE, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return (day) => format.format(new Date(`${day}T00:00:00Z`));
+}
+
+/** Today as yyyy-MM-dd in the tenant's time zone. */
+export function useToday(): () => string {
+  const tenant = useGetSession().data?.currentTenant;
+  const format = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tenant?.timeZone ?? "Pacific/Auckland",
+  });
+  return () => format.format(new Date());
+}
+
+/** Date and time in the tenant's time zone. */
+export function useFormatDateTime(): (iso: string) => string {
+  const tenant = useGetSession().data?.currentTenant;
+  const format = new Intl.DateTimeFormat(tenant?.locale ?? DEFAULT_LOCALE, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: tenant?.timeZone ?? "Pacific/Auckland",
+  });
+  return (iso) => format.format(new Date(iso));
+}
