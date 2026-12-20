@@ -31,5 +31,11 @@ interface EnquiryTypeRepository extends Repository<EnquiryType, UUID> {
     @Query("select enquiryType from EnquiryType enquiryType where enquiryType.id = :id")
     Optional<EnquiryType> findAndLockSharedById(UUID id);
 
+    /** A shown type by name, case ignored, locked for share like findAndLockSharedById. */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select enquiryType from EnquiryType enquiryType"
+            + " where lower(enquiryType.name) = lower(:name) and enquiryType.active = true")
+    Optional<EnquiryType> findAndLockSharedShownByName(String name);
+
     void flush();
 }

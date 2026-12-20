@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.settings.leadsource.dto.CreateLeadSourceRequest;
 import nz.co.fernwork.crm.settings.leadsource.dto.LeadSourceResponse;
+import nz.co.fernwork.crm.settings.leadsource.dto.ReplaceIntakeKeyRequest;
 import nz.co.fernwork.crm.settings.leadsource.dto.UpdateLeadSourceRequest;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
@@ -51,6 +52,12 @@ class LeadSourceController {
     @PutMapping("/{id}")
     LeadSourceResponse updateLeadSource(@PathVariable UUID id, @Valid @RequestBody UpdateLeadSourceRequest body) {
         return leadSourceService.update(id, body);
+    }
+
+    /** Replaces the key of the intake address (docs/adr/0006-pool-intake.md); the old address stops working. */
+    @PostMapping("/{id}/intake-key")
+    LeadSourceResponse replaceIntakeKey(@PathVariable UUID id, @Valid @RequestBody ReplaceIntakeKeyRequest body) {
+        return leadSourceService.replaceIntakeKey(id, body.version());
     }
 
     @DeleteMapping("/{id}")

@@ -1190,6 +1190,43 @@
         "tags" : [ "lead-source-controller" ]
       }
     },
+    "/api/v1/lead-sources/{id}/intake-key" : {
+      "post" : {
+        "operationId" : "replaceIntakeKey",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReplaceIntakeKeyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeadSourceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lead-source-controller" ]
+      }
+    },
     "/api/v1/leads" : {
       "get" : {
         "operationId" : "listLeads",
@@ -2141,6 +2178,146 @@
         "tags" : [ "notification-controller" ]
       }
     },
+    "/api/v1/pool" : {
+      "get" : {
+        "operationId" : "listPoolEnquiries",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "sourceId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "enquiryTypeId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePoolEnquiryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "pool-controller" ]
+      }
+    },
+    "/api/v1/pool/summary" : {
+      "get" : {
+        "operationId" : "getPoolSummary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PoolSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "pool-controller" ]
+      }
+    },
+    "/api/v1/pool/{id}" : {
+      "get" : {
+        "operationId" : "getPoolEnquiry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PoolEnquiryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "pool-controller" ]
+      }
+    },
+    "/api/v1/pool/{id}/discard" : {
+      "post" : {
+        "operationId" : "discardPoolEnquiry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DiscardPoolEnquiryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "pool-controller" ]
+      }
+    },
     "/api/v1/privacy-requests" : {
       "get" : {
         "operationId" : "listPrivacyRequests",
@@ -2640,6 +2817,42 @@
           }
         },
         "tags" : [ "project-controller" ]
+      }
+    },
+    "/api/v1/public/enquiries/{key}" : {
+      "post" : {
+        "operationId" : "sendEnquiryForm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "body",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/PublicEnquiryRequest"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublicEnquiryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "pool-intake-controller" ]
       }
     },
     "/api/v1/quote-packages" : {
@@ -3881,6 +4094,10 @@
           "person" : {
             "$ref" : "#/components/schemas/LeadPersonRequest"
           },
+          "poolEnquiryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "siteAddress" : {
             "type" : "string"
           },
@@ -4425,6 +4642,16 @@
         },
         "required" : [ "accounts" ]
       },
+      "DiscardPoolEnquiryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "version" ]
+      },
       "EnquiryTypeResponse" : {
         "type" : "object",
         "properties" : {
@@ -4849,6 +5076,9 @@
           },
           "inUse" : {
             "type" : "boolean"
+          },
+          "intakeKey" : {
+            "type" : "string"
           },
           "kind" : {
             "type" : "string",
@@ -5579,6 +5809,30 @@
         },
         "required" : [ "items", "page", "pageSize", "total" ]
       },
+      "PageResponsePoolEnquiryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PoolEnquiryResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
       "PageResponsePrivacyRequestResponse" : {
         "type" : "object",
         "properties" : {
@@ -5747,6 +6001,79 @@
           }
         },
         "required" : [ "deleted", "id", "name" ]
+      },
+      "PoolEnquiryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "companyName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "enquiryType" : {
+            "$ref" : "#/components/schemas/PoolRefResponse"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "privacyNoticeStatus" : {
+            "type" : "string",
+            "enum" : [ "NOT_REQUIRED", "PENDING" ]
+          },
+          "receivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/PoolRefResponse"
+          },
+          "sourceDetail" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "TAKEN", "DISCARDED" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "name", "privacyNoticeStatus", "receivedAt", "source", "status", "version" ]
+      },
+      "PoolRefResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "PoolSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "openCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "openCount" ]
       },
       "PrivacyRequestResponse" : {
         "type" : "object",
@@ -5990,6 +6317,35 @@
           }
         },
         "required" : [ "color", "completed", "id", "name" ]
+      },
+      "PublicEnquiryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "company" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "website" : {
+            "type" : "string"
+          }
+        }
       },
       "PurgePersonRequest" : {
         "type" : "object",
@@ -6240,6 +6596,16 @@
           }
         },
         "required" : [ "createdAt", "gstAmount", "gstRate", "id", "issueDate", "lead", "lines", "number", "status", "subtotalExclGst", "title", "totalInclGst", "validUntil", "version" ]
+      },
+      "ReplaceIntakeKeyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "version" ]
       },
       "Role" : {
         "type" : "object",

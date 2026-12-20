@@ -36,10 +36,12 @@ class EnquiryTypeUsage {
                             select enquiry_type_id from leads where tenant_id = ? and deleted_at is null and enquiry_type_id = any(?)
                             union all
                             select enquiry_type_id from projects where tenant_id = ? and deleted_at is null and enquiry_type_id = any(?)
+                            union all
+                            select enquiry_type_id from pool_enquiries where tenant_id = ? and enquiry_type_id = any(?)
                         ) used
                         group by enquiry_type_id
                         """)
-                .params(tenantId, array, tenantId, array, tenantId, array)
+                .params(tenantId, array, tenantId, array, tenantId, array, tenantId, array)
                 .query((rs, row) -> counts.put(rs.getObject(1, UUID.class), rs.getLong(2)))
                 .list();
         return counts;

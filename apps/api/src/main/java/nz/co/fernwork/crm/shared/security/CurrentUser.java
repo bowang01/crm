@@ -49,6 +49,15 @@ public class CurrentUser {
         return member;
     }
 
+    /** The member, when their role may use the pool; FORBIDDEN otherwise. */
+    public CurrentMember requirePoolUser() {
+        CurrentMember member = requireMember();
+        if (!member.mayUsePool()) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        return member;
+    }
+
     /** The bound member, for the entity listener that Hibernate creates outside Spring. */
     public static Optional<CurrentMember> boundMember() {
         return Optional.ofNullable(CURRENT.get()).flatMap(Binding::member);

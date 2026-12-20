@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.pool.spi.PoolTakeService;
 import nz.co.fernwork.crm.sales.customer.CustomerService;
 import nz.co.fernwork.crm.sales.customer.LeadCustomer;
 import nz.co.fernwork.crm.sales.customer.LeadPerson;
@@ -66,6 +67,7 @@ public class LeadService {
     private final List<LeadWonListener> leadWonListeners;
     private final List<HandOverListener> handOverListeners;
     private final ProjectService projectService;
+    private final PoolTakeService poolTakeService;
     private final AuditLogService auditLogService;
     private final CurrentUser currentUser;
     private final Clock clock;
@@ -82,6 +84,7 @@ public class LeadService {
             List<LeadWonListener> leadWonListeners,
             List<HandOverListener> handOverListeners,
             ProjectService projectService,
+            PoolTakeService poolTakeService,
             AuditLogService auditLogService,
             CurrentUser currentUser,
             Clock clock) {
@@ -96,6 +99,7 @@ public class LeadService {
         this.leadWonListeners = leadWonListeners;
         this.handOverListeners = handOverListeners;
         this.projectService = projectService;
+        this.poolTakeService = poolTakeService;
         this.auditLogService = auditLogService;
         this.currentUser = currentUser;
         this.clock = clock;
@@ -175,6 +179,9 @@ public class LeadService {
         leadRepository.save(lead);
         leadStageHistoryRepository.save(lead.creationHistory(clock.instant()));
         leadRepository.flush();
+        // The pool row is locked after the lead is written (docs/architecture.md, "Records of one customer")
+        Objects.requireNonNullElse(request.poolEnquiryId(), Optional.<UUID>empty())
+                .ifPresent(enquiryId -> poolTakeService.take(enquiryId, request.sourceId(), lead.getId()));
         // The creator may give the lead to a colleague outside their own scope
         return response(leadQueries.findAfterOwnerChange(lead.getId()));
     }

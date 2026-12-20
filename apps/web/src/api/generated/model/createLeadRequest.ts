@@ -18,6 +18,7 @@ export interface CreateLeadRequest {
   name: string;
   ownerId: string;
   person?: LeadPersonRequest;
+  poolEnquiryId?: string;
   siteAddress?: string;
   sourceDetail?: string;
   sourceId: string;

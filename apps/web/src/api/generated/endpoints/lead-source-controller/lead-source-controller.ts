@@ -28,6 +28,7 @@ import type {
   LeadSourceResponse,
   ListLeadSourcesParams,
   PageResponseLeadSourceResponse,
+  ReplaceIntakeKeyRequest,
   UpdateLeadSourceRequest
 } from '../../model';
 
@@ -375,4 +376,72 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getUpdateLeadSourceMutationOptions(options), queryClient);
+    }
+    export const getReplaceIntakeKeyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/lead-sources/${id}/intake-key`
+}
+
+export const replaceIntakeKey = async (id: string,
+    replaceIntakeKeyRequest: ReplaceIntakeKeyRequest, options?: Parameters<typeof apiFetch>[1]): Promise<LeadSourceResponse> => {
+
+  return apiFetch<LeadSourceResponse>(getReplaceIntakeKeyUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(replaceIntakeKeyRequest)
+  }
+);}
+
+
+
+
+
+export const getReplaceIntakeKeyMutationKey = () => ['replaceIntakeKey'] as const;
+
+export const getReplaceIntakeKeyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceIntakeKey>>, TError,ReplaceIntakeKeyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof replaceIntakeKey>>, TError,ReplaceIntakeKeyMutationVariables, TContext> => {
+
+const mutationKey = getReplaceIntakeKeyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replaceIntakeKey>>, ReplaceIntakeKeyMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  replaceIntakeKey(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplaceIntakeKeyMutationResult = NonNullable<Awaited<ReturnType<typeof replaceIntakeKey>>>
+    export type ReplaceIntakeKeyMutationBody = ReplaceIntakeKeyRequest
+    export type ReplaceIntakeKeyMutationError = unknown
+    export type ReplaceIntakeKeyMutationVariables = {id: string;data: ReplaceIntakeKeyRequest}
+
+    export const useReplaceIntakeKey = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceIntakeKey>>, TError,ReplaceIntakeKeyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof replaceIntakeKey>>,
+        TError,
+        ReplaceIntakeKeyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReplaceIntakeKeyMutationOptions(options), queryClient);
     }

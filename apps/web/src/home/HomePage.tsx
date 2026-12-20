@@ -1,6 +1,7 @@
 import { Stack, Text, Title } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
+import { PoolWaitingCard } from "../pool/PoolWaitingCard";
 import { useFormatDay, useToday } from "../shared/format";
 import { LeadFigures } from "./LeadFigures";
 import { MeetingCalendar } from "./MeetingCalendar";
@@ -33,6 +34,7 @@ export function HomePage() {
             .join(". ")}
         </Text>
       </div>
+      <PoolWaitingCard />
       <LeadFigures />
       <TodayPanels />
       <MeetingCalendar />

@@ -6,22 +6,24 @@
 
 A multi-tenant SaaS CRM for businesses in New Zealand to manage customers, leads with quotes, projects, activities, tasks and meetings. Built for trades and service businesses that quote for a job, win it and then do the work.
 Each customer business is a tenant; tenants must never see each other's data.
-Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; 0003 package layout inside a model; 0004 quote PDF; new decisions start at 0005)
+Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; 0003 package layout inside a model; 0004 quote PDF; 0005 file storage; 0006 pool intake; new decisions start at 0007)
 
 ## Which doc to read
+
 Read only the docs that match the task; they are not loaded automatically.
 
-| Task | Read |
-| --- | --- |
-| Business rules, entities, lead stages, roles, access scope | docs/domain-model.md |
-| Backend code (layers, controllers, queries) | docs/architecture.md |
-| API endpoints, pagination, errors | docs/api-conventions.md |
-| Database tables and columns | docs/database-schema.md |
-| Database schema changes or migrations | docs/db-migration.md |
-| Frontend code | docs/frontend-conventions.md |
-| Architecture-level change or "why is it like this?" | docs/adr/ |
+| Task                                                       | Read                         |
+| ---------------------------------------------------------- | ---------------------------- |
+| Business rules, entities, lead stages, roles, access scope | docs/domain-model.md         |
+| Backend code (layers, controllers, queries)                | docs/architecture.md         |
+| API endpoints, pagination, errors                          | docs/api-conventions.md      |
+| Database tables and columns                                | docs/database-schema.md      |
+| Database schema changes or migrations                      | docs/db-migration.md         |
+| Frontend code                                              | docs/frontend-conventions.md |
+| Architecture-level change or "why is it like this?"        | docs/adr/                    |
 
 ## Tech stack
+
 - Frontend: React + TypeScript (apps/web)
   - Vite, React Router, Mantine (core, hooks, form, dates, notifications, modals, spotlight) with mantine-datatable and lucide-react, TanStack Query (server data), orval (client and types generated from OpenAPI), Zustand (client-only global state), Vitest + Testing Library
 - Backend: Java 21 / Spring Boot 4.2 (apps/api)
@@ -32,18 +34,22 @@ Read only the docs that match the task; they are not loaded automatically.
 - UI language: English. All user-facing text goes through react-i18next (keys like t("customer.create"), English resource files) so more languages can be added later
 
 ## Commands
+
 Backend (apps/api, Docker must be running for the tests):
+
 - All checks (format, compile, ArchUnit, tests on PostgreSQL via Testcontainers): ./mvnw verify
 - Fix formatting: ./mvnw spotless:apply
 - One test class: ./mvnw test -Dtest=ApplicationTests
 - ./mvnw verify also rewrites openapi/crm-api.json; commit it with the API change
 
 Frontend (apps/web, pnpm):
+
 - All checks: pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - Fix formatting: pnpm format
 - After an API change: run ./mvnw verify in apps/api (writes the spec), then pnpm gen:api, and commit both
 
 Local environment (repo root):
+
 - Start PostgreSQL (localhost:5433, database crm_dev): docker compose up -d db
 - Create or update the tables: docker compose run --rm migrate
 - Start the whole app (localhost:8082; the api runs the migrations on start): docker compose up -d --build
@@ -54,6 +60,7 @@ Local environment (repo root):
 All checks for the side you changed must pass before committing.
 
 ## Layout
+
 - apps/web: React frontend (sign-in, choose business, app shell, home, settings, customers)
   - src/<feature>, one folder per feature; src/shared, src/i18n, src/app for common code
   - src/api/generated: the API client generated from the backend OpenAPI spec. Never edit by hand; regenerate instead
@@ -64,6 +71,7 @@ All checks for the side you changed must pass before committing.
 - docker-compose.yml: local PostgreSQL, api, web, Flyway and the prototype
 
 ## Multi-tenancy
+
 - Every business table has a non-null tenant_id
 - A user can belong to several tenants; role and team are stored per tenant (TenantMembership)
 - The current tenant comes only from the server-side session behind the auth cookie. The switch-tenant endpoint is the only one that accepts a tenant_id from the client, and it must verify an active membership first
@@ -72,6 +80,7 @@ All checks for the side you changed must pass before committing.
 - Tests for any data access must include a cross-tenant case: tenant A must not read or change tenant B's data
 
 ## Code rules
+
 - Background jobs run through JobRunr and always carry the tenant_id they work for
 - Data for complex reports may use JdbcClient with hand-written SQL, which must still filter by tenant_id and scope
 - Within a tenant, every query also filters by access scope (owner_id / team_id; levels in docs/domain-model.md)
@@ -88,18 +97,21 @@ All checks for the side you changed must pass before committing.
 - Frontend and backend share contracts only through the OpenAPI spec; do not hand-write duplicate DTO types in the frontend
 
 ## Privacy (New Zealand Privacy Act 2020)
+
 - Never write personal information (names, emails, phones, notes) to logs
 - Record where each customer's and lead's data came from (source field); data collected from a third party may require notifying the person (IPP3A, in force from 1 May 2026)
 - Support exporting and correcting all data about one person, and permanently purging it on request
 - Security-relevant actions (login, export, delete, permission change) go to an audit log
 
 ## Working style
+
 - Always use the Context7 MCP to look up current library docs before writing code that uses a third-party library or API. Do not write library APIs from memory
 - State the plan before changing code; for changes touching more than 3 files, propose the approach first
 - Run the checks when done; only call it finished when they all pass
 - Never commit or push before the user has reviewed the changes and said to commit. When the checks pass, leave the changes uncommitted, summarise what changed and wait. This covers every change (code, tests, docs, config), including small fixes and fixes for a failed CI check; approval of a plan or of an earlier commit does not count
 
 ## Branches
+
 Code flows one way: feature/<name> or fix/<name> → develop → main.
 
 - main: released code, what production runs. Changes arrive only through a pull request from develop, when a release is ready
@@ -114,6 +126,7 @@ Code flows one way: feature/<name> or fix/<name> → develop → main.
 - Dependencies are updated by hand: patches and minors as needed (security fixes first), each on its own branch through develop. Major versions are chosen deliberately (stable majors, not the newest)
 
 ## Never
+
 - Read or modify .env files or application-local.yml / other local secrets
 - Hard-code user-facing text in components; use i18n keys
 - Modify a migration that has already been committed
