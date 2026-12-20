@@ -11,6 +11,8 @@ export * from './lifecycle-stage-controller/lifecycle-stage-controller';
 export * from './meeting-controller/meeting-controller';
 export * from './member-controller/member-controller';
 export * from './notification-controller/notification-controller';
+export * from './pool-controller/pool-controller';
+export * from './pool-intake-controller/pool-intake-controller';
 export * from './privacy-request-controller/privacy-request-controller';
 export * from './project-controller/project-controller';
 export * from './quote-controller/quote-controller';

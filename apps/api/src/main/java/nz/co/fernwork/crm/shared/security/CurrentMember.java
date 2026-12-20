@@ -55,6 +55,11 @@ public record CurrentMember(
         return admin || switches.canManageSettings();
     }
 
+    /** The pool of enquiries: admins always, other roles with the switch "use the pool". */
+    public boolean mayUsePool() {
+        return admin || switches.canUsePool();
+    }
+
     /** Correcting a lead stage: admins always, other roles with the switch "correct". */
     public boolean mayCorrectStage() {
         return admin || switches.canCorrectStage();

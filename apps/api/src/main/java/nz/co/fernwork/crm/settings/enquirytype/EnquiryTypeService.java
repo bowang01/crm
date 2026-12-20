@@ -126,6 +126,12 @@ public class EnquiryTypeService {
         return enquiryTypeRepository.findAndLockSharedById(id).map(EnquiryType::isActive);
     }
 
+    /** The shown type with this name (case ignored), locked for share; empty when there is none. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<UUID> lockShownByName(String name) {
+        return enquiryTypeRepository.findAndLockSharedShownByName(name).map(EnquiryType::getId);
+    }
+
     /** The types a new tenant starts with (docs/database-schema.md, enquiry_types). */
     @Transactional(propagation = Propagation.MANDATORY)
     public void createDefaultTypes() {

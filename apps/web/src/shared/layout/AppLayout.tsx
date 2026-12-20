@@ -17,6 +17,7 @@ import {
   Hammer,
   Handshake,
   House,
+  Inbox,
   type LucideIcon,
   PanelLeft,
   Settings,
@@ -27,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
 import { useGetSession } from "../../api/generated/endpoints/session-controller/session-controller";
 import { CustomerSpotlight } from "../../customers/CustomerSpotlight";
+import { useMayUsePool } from "../../pool/useMayUsePool";
 import { useSignOut } from "../../session/useSignOut";
 import { useMayManageSettings } from "../../settings/useMayManageSettings";
 import { NewMenu } from "./NewMenu";
@@ -36,7 +38,13 @@ import { TenantSwitcher } from "./TenantSwitcher";
 interface NavItem {
   to: string;
   labelKey:
-    "nav.home" | "nav.customers" | "nav.leads" | "nav.projects" | "nav.tasks" | "nav.settings";
+    | "nav.home"
+    | "nav.customers"
+    | "nav.leads"
+    | "nav.pool"
+    | "nav.projects"
+    | "nav.tasks"
+    | "nav.settings";
   icon: LucideIcon;
 }
 
@@ -48,11 +56,13 @@ interface NavGroup {
 /** Menu groups; later sprints add their pages here. Settings only for roles that may change them. */
 function useNavGroups(): NavGroup[] {
   const mayManageSettings = useMayManageSettings();
+  const mayUsePool = useMayUsePool();
   const groups: NavGroup[] = [
     {
       labelKey: "nav.groups.work",
       items: [
         { to: "/", labelKey: "nav.home", icon: House },
+        ...(mayUsePool ? [{ to: "/pool", labelKey: "nav.pool" as const, icon: Inbox }] : []),
         { to: "/leads", labelKey: "nav.leads", icon: Handshake },
         { to: "/projects", labelKey: "nav.projects", icon: Hammer },
         { to: "/tasks", labelKey: "nav.tasks", icon: SquareCheckBig },

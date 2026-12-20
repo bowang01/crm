@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
 import java.util.UUID;
 import nz.co.fernwork.crm.IntegrationTest;
 import nz.co.fernwork.crm.TestData;
@@ -90,13 +91,48 @@ class LeadSourceApiTests {
     }
 
     @Test
-    void websiteAndPlatformSourcesWaitForThePool() throws Exception {
+    void websiteAndPlatformSourcesGetAnIntakeKeyForSettingsManagersOnly() throws Exception {
         UUID tenant = testData.createTenant("Source Kinds Ltd");
         Session admin = testSessions.signInNewMember(tenant, "Admin");
+        Session rep = testSessions.signInNewMember(tenant, "Sales rep");
 
-        mockMvc.perform(admin.json(
+        String created = mockMvc.perform(admin.json(
                         post("/api/v1/lead-sources"),
-                        "{\"name\":\"Builderscrack\",\"kind\":\"PLATFORM\",\"thirdParty\":true}"))
+                        "{\"name\":\"Builderscrack\",\"kind\":\"PLATFORM\",\"thirdParty\":false}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("PLATFORM"))
+                .andExpect(jsonPath("$.thirdParty").value(true))
+                .andExpect(jsonPath("$.intakeKey").isString())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String id = JsonPath.read(created, "$.id");
+        String key = JsonPath.read(created, "$.intakeKey");
+
+        // A manual source has no key, and a rep never sees one
+        mockMvc.perform(admin.as(get("/api/v1/lead-sources?pageSize=100")))
+                .andExpect(jsonPath("$.items[?(@.kind=='MANUAL')].intakeKey").isEmpty());
+        mockMvc.perform(rep.as(get("/api/v1/lead-sources?pageSize=100")))
+                .andExpect(jsonPath("$.items[?(@.id=='" + id + "')].intakeKey").isEmpty());
+
+        // Replacing the key makes a new one; a manual source cannot have one
+        String replaced = mockMvc.perform(
+                        admin.json(post("/api/v1/lead-sources/" + id + "/intake-key"), "{\"version\":0}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        org.assertj.core.api.Assertions.assertThat((String) JsonPath.read(replaced, "$.intakeKey"))
+                .isNotEqualTo(key);
+        mockMvc.perform(rep.json(post("/api/v1/lead-sources/" + id + "/intake-key"), "{\"version\":1}"))
+                .andExpect(status().isForbidden());
+        List<String> manualIds = JsonPath.read(
+                mockMvc.perform(admin.as(get("/api/v1/lead-sources?pageSize=100")))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(),
+                "$.items[?(@.kind=='MANUAL')].id");
+        mockMvc.perform(admin.json(post("/api/v1/lead-sources/" + manualIds.get(0) + "/intake-key"), "{\"version\":0}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }

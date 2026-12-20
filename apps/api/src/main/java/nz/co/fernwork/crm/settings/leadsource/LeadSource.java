@@ -6,7 +6,10 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Optional;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
 
 /**
  * Where customers and leads come from. A third-party source needs a privacy notice (IPP3A). The kind
@@ -29,6 +32,10 @@ public class LeadSource extends BaseEntity {
     @Column(name = "is_active", nullable = false)
     private boolean active;
 
+    /** The key in the intake address of the pool (docs/adr/0006-pool-intake.md); null for MANUAL sources. */
+    @Column(name = "intake_key", length = 64)
+    private String intakeKey;
+
     protected LeadSource() {}
 
     LeadSource(String name, LeadSourceKind kind, boolean thirdParty) {
@@ -36,6 +43,23 @@ public class LeadSource extends BaseEntity {
         this.kind = kind;
         this.thirdParty = isThirdParty(kind, thirdParty);
         this.active = true;
+        this.intakeKey = kind == LeadSourceKind.MANUAL ? null : IntakeKeys.generate();
+    }
+
+    boolean feedsPool() {
+        return kind != LeadSourceKind.MANUAL;
+    }
+
+    Optional<String> getIntakeKey() {
+        return Optional.ofNullable(intakeKey);
+    }
+
+    /** The old address stops working at once. Only a source that feeds the pool has a key. */
+    void replaceIntakeKey() {
+        if (!feedsPool()) {
+            throw new CrmException(ErrorCode.VALIDATION_FAILED, "Only website and platform sources have an intake key");
+        }
+        intakeKey = IntakeKeys.generate();
     }
 
     void change(String newName, boolean newThirdParty, boolean newActive) {

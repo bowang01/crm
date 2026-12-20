@@ -58,6 +58,12 @@ public class SettingsLinkService {
         return enquiryTypeService.lockForLink(id);
     }
 
+    /** The shown enquiry type with this name (case ignored), locked; empty when the tenant has none. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<UUID> lockShownEnquiryTypeByName(String name) {
+        return enquiryTypeService.lockShownByName(name);
+    }
+
     /** Whether the id is a customer status of the tenant. */
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean lockCustomerStage(UUID id) {

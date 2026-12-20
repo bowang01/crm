@@ -1,6 +1,7 @@
 package nz.co.fernwork.crm.tenancy.auth;
 
 import java.time.Clock;
+import java.util.List;
 import nz.co.fernwork.crm.shared.web.SecurityErrorHandler;
 import nz.co.fernwork.crm.tenancy.user.UserAccountService;
 import org.springframework.context.annotation.Bean;
@@ -17,6 +18,9 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * Session cookie sign-in for the single-page app (docs/architecture.md, "Session and tenant"). CSRF
@@ -24,6 +28,25 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
+
+    /** The public intake address of the pool (docs/adr/0006-pool-intake.md); the key is the last segment. */
+    private static final String PUBLIC_INTAKE_PATH = "/api/v1/public/enquiries/*";
+
+    /**
+     * Any website may post to the intake address, without credentials; every other path has no CORS
+     * configuration, so browsers keep refusing other origins.
+     */
+    private static CorsConfigurationSource publicIntakeCors() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(List.of("*"));
+        configuration.setAllowedMethods(List.of("POST"));
+        configuration.setAllowedHeaders(List.of("Content-Type"));
+        configuration.setAllowCredentials(false);
+        configuration.setMaxAge(3600L);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration(PUBLIC_INTAKE_PATH, configuration);
+        return source;
+    }
 
     @Bean
     SecurityContextRepository securityContextRepository() {
@@ -54,9 +77,15 @@ class SecurityConfiguration {
             SessionService sessionService,
             Clock clock)
             throws Exception {
-        http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
+        http.csrf(csrf -> csrf.spa()
+                        .csrfTokenRepository(csrfTokenRepository)
+                        // The pool intake is called by other websites without a session (ADR 0006)
+                        .ignoringRequestMatchers(PUBLIC_INTAKE_PATH))
+                .cors(cors -> cors.configurationSource(publicIntakeCors()))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, PUBLIC_INTAKE_PATH)
                         .permitAll()
                         // Empty unless the local development seed password is set (DevAccountService)
                         .requestMatchers(HttpMethod.GET, "/api/v1/dev/accounts")

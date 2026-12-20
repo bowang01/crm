@@ -4,6 +4,7 @@ import { CustomersPage } from "../customers/CustomersPage";
 import { HomePage } from "../home/HomePage";
 import { LeadDetailPage } from "../leads/LeadDetailPage";
 import { LeadsPage } from "../leads/LeadsPage";
+import { PoolPage } from "../pool/PoolPage";
 import { NewLeadPage } from "../leads/NewLeadPage";
 import { WinLeadPage } from "../leads/WinLeadPage";
 import { ProjectDetailPage } from "../projects/ProjectDetailPage";
@@ -37,6 +38,7 @@ export const routes: RouteObject[] = [
               { path: "leads/new", element: <NewLeadPage /> },
               { path: "leads/:id", element: <LeadDetailPage /> },
               { path: "leads/:id/win", element: <WinLeadPage /> },
+              { path: "pool", element: <PoolPage /> },
               { path: "projects", element: <ProjectsPage /> },
               { path: "projects/:id", element: <ProjectDetailPage /> },
               { path: "tasks", element: <MyTasksPage /> },

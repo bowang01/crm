@@ -17,6 +17,7 @@ import { useDebouncedValue } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, TriangleAlert, UserCheck } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
@@ -26,9 +27,14 @@ import {
 import { useListEnquiryTypes } from "../api/generated/endpoints/enquiry-type-controller/enquiry-type-controller";
 import { useCreateLead } from "../api/generated/endpoints/lead-controller/lead-controller";
 import { useListLeadSources } from "../api/generated/endpoints/lead-source-controller/lead-source-controller";
+import {
+  getGetPoolSummaryQueryKey,
+  getListPoolEnquiriesQueryKey,
+  useGetPoolEnquiry,
+} from "../api/generated/endpoints/pool-controller/pool-controller";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import type { CreateLeadRequest } from "../api/generated/model";
-import { apiErrorKey } from "../api/http";
+import { ApiError, apiErrorKey } from "../api/http";
 import { MemberSelect } from "../customers/MemberSelect";
 import { useSelectState } from "../customers/selectState";
 import { DateField } from "../shared/DateField";
@@ -79,6 +85,10 @@ export function NewLeadPage() {
     query: { enabled: fromCustomer !== null },
   });
   const selectState = useSelectState();
+  // An enquiry of the pool (?pool=id) fills the form once; saving the lead takes it out of the pool
+  const poolId = params.get("pool");
+  const poolEnquiry = useGetPoolEnquiry(poolId ?? "", { query: { enabled: poolId !== null } });
+  const prefilled = useRef(false);
 
   const form = useForm<Values>({
     initialValues: {
@@ -115,7 +125,33 @@ export function NewLeadPage() {
     },
   });
   const { customerId, sourceId } = form.values;
+  const enquiry = poolEnquiry.data;
+  useEffect(() => {
+    if (enquiry === undefined || prefilled.current) {
+      return;
+    }
+    prefilled.current = true;
+    form.setValues({
+      enquiryTypeId: enquiry.enquiryType?.id ?? null,
+      description: enquiry.message ?? "",
+      personName: enquiry.name,
+      companyName: enquiry.companyName ?? "",
+      phone: enquiry.phone ?? "",
+      email: enquiry.email ?? "",
+      sourceId: enquiry.source.id,
+      sourceDetail: enquiry.sourceDetail ?? "",
+    });
+  }, [enquiry, form]);
+  const sourceOptions = (sources.data?.items ?? []).map((source) => ({
+    value: source.id,
+    label: source.name,
+  }));
+  // A source that was hidden after the enquiry arrived is still the enquiry's source
+  if (enquiry && !sourceOptions.some((option) => option.value === enquiry.source.id)) {
+    sourceOptions.push({ value: enquiry.source.id, label: enquiry.source.name });
+  }
   const chosenSource = sources.data?.items.find((source) => source.id === sourceId);
+  const poolClosed = enquiry !== undefined && enquiry.status !== "OPEN";
 
   // Who the new person turns out to be, while no customer is chosen
   const [matchInput] = useDebouncedValue(
@@ -138,6 +174,11 @@ export function NewLeadPage() {
     mutation: {
       onSuccess: (lead) => {
         void refreshLeads(queryClient);
+        if (poolId !== null) {
+          // The enquiry left the pool
+          void queryClient.invalidateQueries({ queryKey: getListPoolEnquiriesQueryKey() });
+          void queryClient.invalidateQueries({ queryKey: getGetPoolSummaryQueryKey() });
+        }
         if (maySee(lead)) {
           notifications.show({
             color: "green",
@@ -155,7 +196,11 @@ export function NewLeadPage() {
         }
       },
       onError: (error) => {
-        notifications.show({ color: "red", message: t(apiErrorKey(error)) });
+        const lost = poolId !== null && error instanceof ApiError && error.code === "CONFLICT";
+        notifications.show({
+          color: "red",
+          message: t(lost ? "pool.alreadyHandled" : apiErrorKey(error)),
+        });
       },
     },
   });
@@ -174,6 +219,7 @@ export function NewLeadPage() {
       sourceId: values.sourceId,
       sourceDetail: optional(values.sourceDetail),
       ownerId: values.ownerId,
+      ...(poolId !== null ? { poolEnquiryId: poolId } : {}),
       ...(values.customerId !== null
         ? { customerId: values.customerId }
         : {
@@ -191,7 +237,9 @@ export function NewLeadPage() {
 
   const back = fromCustomer
     ? { to: `/customers/${fromCustomer}`, label: t("customer.back") }
-    : { to: "/leads", label: t("lead.back") };
+    : poolId !== null
+      ? { to: "/pool", label: t("pool.back") }
+      : { to: "/leads", label: t("lead.back") };
 
   return (
     <Stack gap="lg">
@@ -202,6 +250,16 @@ export function NewLeadPage() {
         </Group>
       </Anchor>
       <Title order={2}>{t("lead.new")}</Title>
+      {poolId !== null &&
+        (poolEnquiry.isError ? (
+          <Alert color="red">{t("pool.notFound")}</Alert>
+        ) : poolClosed ? (
+          <Alert color="yellow">{t("pool.alreadyHandled")}</Alert>
+        ) : (
+          <Alert color="blue" title={t("pool.fromPool")}>
+            <Text size="sm">{t("pool.fromPoolHint")}</Text>
+          </Alert>
+        ))}
       <form noValidate onSubmit={submit}>
         <SimpleGrid cols={{ base: 1, md: 3 }} spacing="lg">
           <Stack gap="lg" style={{ gridColumn: "span 2" }}>
@@ -327,10 +385,10 @@ export function NewLeadPage() {
                 <Select
                   label={t("lead.source")}
                   required
-                  data={(sources.data?.items ?? []).map((source) => ({
-                    value: source.id,
-                    label: source.name,
-                  }))}
+                  // An enquiry from the pool keeps its source
+                  disabled={poolId !== null}
+                  description={poolId !== null ? t("pool.sourceFixed") : undefined}
+                  data={sourceOptions}
                   {...selectState(sources)}
                   {...form.getInputProps("sourceId")}
                 />
@@ -359,7 +417,12 @@ export function NewLeadPage() {
                     form.setFieldValue("ownerId", value);
                   }}
                 />
-                <Button type="submit" fullWidth loading={create.isPending}>
+                <Button
+                  type="submit"
+                  fullWidth
+                  loading={create.isPending}
+                  disabled={poolId !== null && (enquiry === undefined || poolClosed)}
+                >
                   {t("lead.create")}
                 </Button>
               </Stack>

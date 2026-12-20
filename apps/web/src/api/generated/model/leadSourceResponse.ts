@@ -10,6 +10,7 @@ export interface LeadSourceResponse {
   active: boolean;
   id: string;
   inUse?: boolean;
+  intakeKey?: string;
   kind: LeadSourceResponseKind;
   name: string;
   recordCount?: number;

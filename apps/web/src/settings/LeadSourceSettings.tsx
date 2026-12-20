@@ -5,6 +5,7 @@ import {
   Group,
   Loader,
   Modal,
+  SegmentedControl,
   Stack,
   Switch,
   Table,
@@ -25,8 +26,9 @@ import {
   useListLeadSources,
   useUpdateLeadSource,
 } from "../api/generated/endpoints/lead-source-controller/lead-source-controller";
-import type { LeadSourceResponse } from "../api/generated/model";
+import type { CreateLeadSourceRequestKind, LeadSourceResponse } from "../api/generated/model";
 import { ApiError, apiErrorKey } from "../api/http";
+import { IntakeAddressModal } from "./IntakeAddressModal";
 import {
   ActiveBadge,
   RowMenu,
@@ -36,12 +38,15 @@ import {
 } from "./SettingsRows";
 import { previousPageIfEmpty } from "./paging";
 
+const SOURCE_KINDS: CreateLeadSourceRequestKind[] = ["MANUAL", "WEBSITE", "PLATFORM"];
+
 /** Where customers and leads come from. Sources in use can be hidden, not deleted. */
 export function LeadSourceSettings() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<{ source?: LeadSourceResponse }>();
+  const [address, setAddress] = useState<LeadSourceResponse>();
   const sources = useListLeadSources({ page, pageSize: SETTINGS_PAGE_SIZE });
   const shownPage = previousPageIfEmpty(page, sources.data?.items);
   if (shownPage !== page) setPage(shownPage);
@@ -112,7 +117,22 @@ export function LeadSourceSettings() {
           <Table.Tbody>
             {sources.data.items.map((source) => (
               <Table.Tr key={source.id} opacity={source.active ? undefined : 0.6}>
-                <Table.Td fw={600}>{source.name}</Table.Td>
+                <Table.Td>
+                  <Text fw={600} size="sm">
+                    {source.name}
+                  </Text>
+                  {source.intakeKey !== undefined && (
+                    <Button
+                      size="compact-xs"
+                      variant="subtle"
+                      onClick={() => {
+                        setAddress(source);
+                      }}
+                    >
+                      {t("sources.addressButton")}
+                    </Button>
+                  )}
+                </Table.Td>
                 <Table.Td>{t(`sources.kinds.${source.kind}`)}</Table.Td>
                 <Table.Td>
                   {source.thirdParty ? (
@@ -166,6 +186,15 @@ export function LeadSourceSettings() {
           {t("settings.inUse")}
         </Text>
       )}
+      {address && (
+        <IntakeAddressModal
+          source={address}
+          onClose={() => {
+            setAddress(undefined);
+          }}
+          onChanged={() => void refresh()}
+        />
+      )}
       {dialog && (
         <SourceModal
           source={dialog.source}
@@ -190,6 +219,7 @@ function SourceModal(props: {
     initialValues: {
       name: source?.name ?? "",
       thirdParty: source?.thirdParty ?? false,
+      kind: source?.kind ?? "MANUAL",
     },
     validate: {
       name: (value) => (value.trim() === "" ? t("common.nameRequired") : null),
@@ -227,8 +257,13 @@ function SourceModal(props: {
               },
             });
           } else {
-            // Only sources entered by hand for now; website forms and platforms come with the pool
-            create.mutate({ data: { name, kind: "MANUAL", thirdParty: values.thirdParty } });
+            create.mutate({
+              data: {
+                name,
+                kind: values.kind,
+                thirdParty: values.kind === "PLATFORM" || values.thirdParty,
+              },
+            });
           }
         })}
       >
@@ -240,10 +275,31 @@ function SourceModal(props: {
             data-autofocus
             {...form.getInputProps("name")}
           />
-          <Text size="xs" c="dimmed">
-            {t("sources.kindHint")}
-          </Text>
+          <div>
+            <Text size="sm" fw={500} mb={4}>
+              {t("sources.kind")}
+            </Text>
+            <SegmentedControl
+              fullWidth
+              // A source keeps its kind: its records arrived that way
+              disabled={source !== undefined}
+              value={form.values.kind}
+              onChange={(value) => {
+                form.setFieldValue("kind", value);
+                if (value === "PLATFORM") form.setFieldValue("thirdParty", true);
+              }}
+              data={SOURCE_KINDS.map((value) => ({
+                value,
+                label: t(`sources.kinds.${value}`),
+              }))}
+            />
+            <Text size="xs" c="dimmed" mt={4}>
+              {source ? t("sources.kindFixed") : t(`sources.kindHints.${form.values.kind}`)}
+            </Text>
+          </div>
           <Switch
+            // A platform collects the details itself, so its enquiries always need the notice
+            disabled={form.values.kind === "PLATFORM"}
             label={t("sources.thirdParty")}
             description={t("sources.thirdPartyHint")}
             {...form.getInputProps("thirdParty", { type: "checkbox" })}

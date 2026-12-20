@@ -27,6 +27,8 @@ import nz.co.fernwork.crm.compliance.privacyrequest.dto.CreatePrivacyRequestRequ
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.DeclinePrivacyRequestRequest;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.PersonMatchResponse;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.PrivacyRequestResponse;
+import nz.co.fernwork.crm.pool.spi.PoolPersonDataService;
+import nz.co.fernwork.crm.pool.spi.PoolPersonDataService.PoolCorrection;
 import nz.co.fernwork.crm.sales.spi.CustomerPersonDataService;
 import nz.co.fernwork.crm.sales.spi.CustomerPersonDataService.PersonCorrection;
 import nz.co.fernwork.crm.sales.spi.CustomerPersonDataService.PersonInfo;
@@ -64,6 +66,7 @@ public class PrivacyRequestService {
     private final PrivacyRequestQueries privacyRequestQueries;
     private final CustomerPersonDataService customerPersonDataService;
     private final ActivityPersonDataService activityPersonDataService;
+    private final PoolPersonDataService poolPersonDataService;
     private final TenantProfileService tenantProfileService;
     private final AuditLogService auditLogService;
     private final JsonMapper jsonMapper;
@@ -75,6 +78,7 @@ public class PrivacyRequestService {
             PrivacyRequestQueries privacyRequestQueries,
             CustomerPersonDataService customerPersonDataService,
             ActivityPersonDataService activityPersonDataService,
+            PoolPersonDataService poolPersonDataService,
             TenantProfileService tenantProfileService,
             AuditLogService auditLogService,
             JsonMapper jsonMapper,
@@ -84,6 +88,7 @@ public class PrivacyRequestService {
         this.privacyRequestQueries = privacyRequestQueries;
         this.customerPersonDataService = customerPersonDataService;
         this.activityPersonDataService = activityPersonDataService;
+        this.poolPersonDataService = poolPersonDataService;
         this.tenantProfileService = tenantProfileService;
         this.auditLogService = auditLogService;
         this.jsonMapper = jsonMapper;
@@ -135,6 +140,7 @@ public class PrivacyRequestService {
         Map<String, List<ObjectNode>> sections = new LinkedHashMap<>();
         sections.putAll(customerPersonDataService.export(customerId));
         sections.putAll(activityPersonDataService.export(customerId, person.emails()));
+        sections.putAll(poolPersonDataService.export(customerId, person.emails(), person.phones()));
         ObjectNode root = jsonMapper.createObjectNode();
         root.put("exportedAt", now.toString());
         sections.forEach((name, rows) -> root.set(name, jsonMapper.valueToTree(rows)));
@@ -182,6 +188,12 @@ public class PrivacyRequestService {
                         correction.city(),
                         correction.postcode(),
                         correction.remark()));
+        poolPersonDataService.correct(
+                customerId,
+                person.emails(),
+                person.phones(),
+                new PoolCorrection(
+                        correction.name(), correction.companyName(), correction.phone(), correction.email()));
         Optional<String> newEmail = correction.email().map(String::strip).filter(text -> !text.isEmpty());
         Set<String> oldEmails = new LinkedHashSet<>(person.emails());
         newEmail.map(String::toLowerCase).ifPresent(oldEmails::remove);
@@ -205,6 +217,8 @@ public class PrivacyRequestService {
         PersonInfo person =
                 customerPersonDataService.find(customerId).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         activityPersonDataService.purge(customerId, person.emails());
+        // Before the sales purge: a taken enquiry points at its lead
+        poolPersonDataService.purge(customerId, person.emails(), person.phones());
         request.complete(member.userId(), clock.instant(), "Data deleted");
         // Flushes this request, then clears the customer of the others (foreign key)
         privacyRequestRepository.clearCustomer(member.tenantId(), customerId);

@@ -5,6 +5,7 @@ Tables and columns: docs/database-schema.md. This file holds only the business r
 Names are written as a user reads them. Fixed values are upper case in code, API and database, e.g. Disqualified is DISQUALIFIED. Stages, statuses, roles, sources and enquiry types that a tenant sets up are rows of their own tables, referenced by id.
 
 ## Relations
+
 - Tenant 1—N everything below (each customer business is a tenant)
 - User N—N Tenant through TenantMembership, which holds the role and team
 - Customer 1—N Lead, 1—N Project
@@ -13,6 +14,7 @@ Names are written as a user reads them. Fixed values are upper case in code, API
 - User N—1 Team within each tenant. When a user changes team, team_id on the records they own changes with them
 
 ## Customers
+
 - A customer is always one person. Company name is an optional detail
 - Everybody the business knows is a customer, from any source, also somebody who only asked something
 - A customer without an owner is shown as Enquiry only. Every member of the tenant can open it and follow up
@@ -28,6 +30,7 @@ Names are written as a user reads them. Fixed values are upper case in code, API
 - The source of a customer cannot change after creation
 
 ## Leads
+
 - A lead is an enquiry for one job, from the first contact to Won, Lost or Disqualified. It always belongs to a customer
 - A lead keeps the person's name, company, phone and email as they were given. Changing the customer does not change its leads
 - A lead names the job (project name), the enquiry type, a description, the site address and the wanted date. These move on to the project when it is won
@@ -35,6 +38,7 @@ Names are written as a user reads them. Fixed values are upper case in code, API
 - The source of a lead cannot change after creation
 
 ### Stages
+
 - The tenant sets up the open stages in order. A new lead starts at the first one
 - Won, Lost and Disqualified always exist and close the lead
 - A stage can need a quote: a lead can only reach it when it has a quote
@@ -49,13 +53,29 @@ Names are written as a user reads them. Fixed values are upper case in code, API
 - Every stage change is stored in the stage history with the amount at that moment, the reason and whether it was a correction. A correction also goes to the audit log
 
 ### Winning
+
 Winning a lead does all of this in one transaction:
+
 - Sets the agreed amount (excluding GST) and the stage Won. Any open lead can be won; it needs no quote, and the agreed amount may differ from the latest quote
 - Creates the project with the lead's name, enquiry type, description, site address and amount. The project belongs to the owner of the lead, also when a colleague owns the customer
 - Moves the customer to the "won customer" status
 - Links the lead's activities, tasks, meetings, quotes and files to the project as well
 
+## Pool (phase 2, Sprint 11)
+
+- The pool holds enquiries that arrived by themselves and that nobody has taken yet: a website form or a third-party platform sends them to the CRM through the intake address of a lead source of kind Website or Platform (docs/adr/0006-pool-intake.md)
+- An enquiry holds only what was sent: the person's name, company, phone, email, a message, the enquiry type when it names one of the tenant's types, the source and a detail (e.g. the page). It is not matched to a customer and creates no customer. A source with "collected by somebody else" starts the enquiry as Notice needed (PENDING), otherwise NOT_REQUIRED
+- An enquiry needs a name, and an email or a phone. Others are refused with a validation error. A hidden source or a wrong key is refused as unknown
+- Status: Open, Taken or Discarded. Only Open enquiries are in the pool. Taking and discarding are final
+- Members whose role has the switch "use the pool" (and admins) see every open enquiry of the tenant, whatever their access scope, because nobody owns it yet
+- Creating a lead from an enquiry (the new-lead page opened with it) prefills the form. Saving the lead matches or adds the customer by the rules of leads, marks the enquiry Taken with the lead, and carries the source, its detail and the privacy notice over. Another member who took or discarded it first makes the save fail with CONFLICT. The member may change the prefilled values, but not the source
+- Discarding (spam, wrong number, duplicate) hides the enquiry for good; it goes to the audit log without personal values
+- A hidden field in the form that people never see (honeypot) is filled only by robots: such a submission is answered as accepted and thrown away. Intake is also rate limited per source key and per IP address
+- Every open enquiry counts on the home page for members who may use the pool
+- An enquiry is personal information of someone who may not be a customer: access, correction and purge of a person (see Privacy requests) include the enquiries with the customer's email (case ignored) or phone (digits only), and the enquiries taken into the customer's leads
+
 ## Quotes
+
 - A quote belongs to a lead or a project, and to its customer. It is made line by line or from a standard quote of the price list
 - Amounts are stored excluding GST. GST is the tenant's rate (15%, or 0 when the tenant is not registered); the rate is stored on the quote so old quotes keep it
 - Each line's quantity times its unit price is rounded to cents using half-up rounding. The subtotal is the sum of those rounded line totals; GST is calculated on the subtotal and rounded to cents using half-up rounding
@@ -66,6 +86,7 @@ Winning a lead does all of this in one transaction:
 - Status: Sent, Accepted, Declined. The answer is recorded by hand and can be put back; it does not win or lose the lead
 
 ## Projects
+
 - A project is work for a customer, created by winning a lead or on its own. On its own it belongs to the owner of the customer, whoever creates it
 - The tenant sets up the project statuses in order; new projects start at the first. Completed always exists
 - A project can move to any status. Moving to Completed sets completed_at; moving away clears it
@@ -74,6 +95,7 @@ Winning a lead does all of this in one transaction:
 - The board shows Completed only for projects completed in the last 30 days; the list shows all
 
 ## Activities, tasks and meetings
+
 - Each one belongs to a customer, and optionally to one of its leads or projects. There is no record without a customer
 - Activity types: Call, Visit, Email, SMS, Note
 - A task's assignee is its owner. Tasks are Open or Done
@@ -89,6 +111,7 @@ Winning a lead does all of this in one transaction:
 - A task can have a reminder time. When it has passed, the assignee gets a TASK_DUE notification, once; changing the reminder time makes it due again. A reminder cannot be after the due time
 
 ## Files and photos
+
 - A file belongs to a customer, and optionally to one of its leads or projects, and follows them for access like an activity: whoever may open the record sees its files. Winning a lead links its files to the project too
 - Anyone who may open the record can upload; only whoever uploaded a file, or an admin, can delete it. A file cannot be changed or renamed; upload a new one instead
 - Up to 20 MB a file. Allowed: photos (JPG, PNG, GIF, WebP, HEIC), PDF, Word, Excel, PowerPoint, TXT and CSV. JPG, PNG and GIF get a thumbnail (640 pixels at most). Where and how files are kept: docs/adr/0005-file-storage.md
@@ -96,11 +119,13 @@ Winning a lead does all of this in one transaction:
 - Photos can show a person: the purge and the export of one person must include the files of their records
 
 ## Home page and notifications
+
 - The home page figures cover the leads the member may open (their access scope): open quotes (open leads that have a quote, amount excluding GST), won this month (in the tenant's time zone), win rate (won against lost; disqualified leads never count), the open stages with their lead counts and quoted amounts, and a follow-up list: open leads whose expected close date has passed (the oldest date first), then leads still at the first stage (the longest wait first)
 - Today's tasks, meetings and the calendar are always the member's own: tasks assigned to them, meetings they hold. Planned meetings that have ended without a saved result are listed as waiting for a result
 - Notifications are for one member only. Opening one marks it read; all can be marked read at once. A notification about a record the member can no longer open shows no name and no link
 
 ## Handing over
+
 - A lead, project or customer can be handed over to another member, with a note, within the role's "hand over to" reach
 - The open tasks and planned meetings of the old owner on that record move along. Done work stays with whoever did it
 - For a customer, the user can choose to move its open leads and unfinished projects of the old owner too
@@ -108,6 +133,7 @@ Winning a lead does all of this in one transaction:
 - The new owner gets a notification, and the handover is saved as a note
 
 ## Members, teams and roles
+
 - A member is invited by email. Somebody who already works for another business keeps the same user
 - Changing a member's team moves the team of all records they own
 - Deactivating a member asks who gets their work: records, open tasks and planned meetings move to that member. Done work stays. A deactivated member can be brought back
@@ -117,12 +143,15 @@ Winning a lead does all of this in one transaction:
 - Admin is fixed and can do everything. Only an admin changes roles or gives somebody the Admin role
 
 ## Data access scope (inside one tenant)
+
 The member's role sets the scope for leads, projects and customers:
+
 - Own: records they own (owner_id)
 - Team: records of their team (team_id), and their own; a member without a team sees only their own
 - All: everything in the tenant
 
 Also:
+
 - Customers without an owner (Enquiry only) are visible to every member
 - Rows that belong to a record follow the rule under "Activities, tasks and meetings"
 - Names of related records may be shown even when the record itself cannot be opened
@@ -131,30 +160,36 @@ Also:
 Role switches, on top of the scope: use the pool, use campaigns, correct stages, delete leads and customers, change business settings, manage members.
 
 ## Tenant settings (admin, or role switch "settings")
+
 - Lead stages, project statuses and customer statuses: added, renamed, reordered, coloured and deleted. The fixed outcomes cannot be deleted. A stage or status can be deleted only when nothing uses it
-- Lead sources: manual, website form or third-party platform (phase 2 for the last two). A source collected by somebody else needs a privacy notice. A source in use can be hidden, not deleted
+- Lead sources: manual, website form or third-party platform. A website or platform source has a key for its intake address, shown to members who change the settings and replaced on request (the old address stops working at once). A source collected by somebody else needs a privacy notice. A source in use, also by a pool enquiry, can be hidden, not deleted
 - Enquiry types: in use ones can be hidden, not deleted
 - Company profile, GST registration, quote and invoice numbering and terms
 - Price list (services without GST) and standard quotes made from it
 
 ## Privacy requests (Privacy Act 2020)
+
 - A person is one customer. Admins only record and answer a request about them, in settings under Data: see their data (access), correct it, or delete it for good (purge). A request has a deadline of 20 working days (Monday to Friday, public holidays not skipped) and ends as completed or declined (with a reason without personal information). Requests are kept as proof of the answer
 - Access: a ZIP with data.json (the customer, its leads with stage history, projects, quotes with lines, activities, tasks, meetings, files list, and the title and time of meetings of other customers that invite one of their emails) and the files themselves. Deleted records are included. The first download completes the request; it can be downloaded again
 - Correction: replaces the details of the customer and the person copy on every lead (closed and deleted ones too), and the old emails in the invited people of meetings. Another live customer with the new email: DUPLICATE_EMAIL
 - Purge: physically deletes the customer, leads, stage history, projects, quotes, activities, tasks, meetings, files (rows, and content with thumbnails after the commit) and notifications about those records, and removes the person's emails from the invited people of other meetings. Works also for a deleted customer. The request stays without the customer. It cannot be undone
+- Access, correction and purge also cover the pool enquiries of the person (Sprint 11): export lists them in data.json, correction replaces name, company, phone and email on all of them (an enquiry keeps an email or a phone, so a correction that clears both leaves those two as they are), purge deletes them for good. They are the enquiries with an email or phone held about the person (customer and leads), and those taken into the person's leads
 - Each action goes to the audit log (EXPORT, CORRECTION with the names of the changed fields, PURGE) without personal values
 
 ## Importing customers
+
 - Admins and roles that change the business settings import customers from a CSV file (UTF-8, comma separated, at most 2000 rows and 2 MB). The first line names the columns: name (required), company_name, job_title, phone, email, address_line1, address_line2, suburb, city, postcode, remark; other columns are ignored
 - The whole file has one lead source (and optional detail), and optionally one owner within the role's "create for" reach; without an owner the customers are Enquiry only. A source collected by somebody else makes each customer need the privacy notice
 - Every row follows the rules of adding a customer by hand. A row that fails (missing name, invalid value, an email another customer has, also earlier in the same file) is skipped and reported with its line, column and code, never its values. The import and its counts are saved and go to the audit log (IMPORT). Leads are not imported yet
 
 ## Privacy notice (IPP3A)
+
 - Data from a source collected by somebody else starts as Notice needed (PENDING) on the lead and the customer
 - New data from such a source makes a known customer PENDING again, even when the person was told before
 - Marking the person as notified marks the customer and all its pending leads
 
 ## Deleting
+
 - Deleting is always a soft delete. Only the privacy purge physically removes rows
 - Role switch "delete" is needed to delete leads and customers
 - A won lead cannot be deleted. Deleting another lead also soft-deletes its activities, tasks, meetings, quotes and files with the same deleted_at

@@ -26,7 +26,7 @@ public class LeadSourceService {
 
     private static final String SELECT_ROW = """
             select new nz.co.fernwork.crm.settings.leadsource.LeadSourceRow(
-                source.id, source.name, source.kind, source.thirdParty, source.active, source.version)
+                source.id, source.name, source.kind, source.thirdParty, source.active, source.intakeKey, source.version)
             from LeadSource source""";
 
     private final LeadSourceRepository leadSourceRepository;
@@ -78,10 +78,6 @@ public class LeadSourceService {
     @Transactional
     public LeadSourceResponse create(CreateLeadSourceRequest request) {
         CurrentMember member = currentUser.requireSettingsManager();
-        // Website forms and platforms deliver to the pool, which comes in phase 2
-        if (request.kind() != LeadSourceKind.MANUAL) {
-            throw new CrmException(ErrorCode.VALIDATION_FAILED, "Only MANUAL sources for now");
-        }
         String name = request.name().strip();
         if (leadSourceRepository.existsByName(name)) {
             throw new CrmException(ErrorCode.NAME_TAKEN);
@@ -102,6 +98,21 @@ public class LeadSourceService {
             throw new CrmException(ErrorCode.NAME_TAKEN);
         }
         existing.change(name, request.thirdParty(), request.active());
+        leadSourceRepository.flush();
+        long used = leadSourceUsage.countRecords(member.tenantId(), List.of(id)).getOrDefault(id, 0L);
+        return toResponse(findRow(id), used, member);
+    }
+
+    /**
+     * A new key for the intake address of a website or platform source. The old address stops working at
+     * once. Needs a version, so two members do not replace it blindly on top of each other.
+     */
+    @Transactional
+    public LeadSourceResponse replaceIntakeKey(UUID id, int version) {
+        CurrentMember member = currentUser.requireSettingsManager();
+        LeadSource existing = find(id);
+        existing.checkVersion(version);
+        existing.replaceIntakeKey();
         leadSourceRepository.flush();
         long used = leadSourceUsage.countRecords(member.tenantId(), List.of(id)).getOrDefault(id, 0L);
         return toResponse(findRow(id), used, member);
@@ -164,6 +175,7 @@ public class LeadSourceService {
                 row.active(),
                 manager ? Optional.of(count > 0) : Optional.empty(),
                 manager ? Optional.of(count) : Optional.empty(),
+                manager ? Optional.ofNullable(row.intakeKey()) : Optional.empty(),
                 row.version());
     }
 }

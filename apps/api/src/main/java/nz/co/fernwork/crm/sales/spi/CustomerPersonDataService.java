@@ -57,8 +57,11 @@ public class CustomerPersonDataService {
             Optional<String> phone,
             boolean deleted) {}
 
-    /** The person behind a customer: their name and every email address held about them. */
-    public record PersonInfo(UUID customerId, String name, boolean deleted, Set<String> emails) {}
+    /**
+     * The person behind a customer: their name, every email address held about them (lower case) and every
+     * phone number (digits only, at least 6, the rule of matching customers).
+     */
+    public record PersonInfo(UUID customerId, String name, boolean deleted, Set<String> emails, Set<String> phones) {}
 
     /** The corrected details; a blank value clears the field, except the name. */
     public record PersonCorrection(
@@ -126,7 +129,11 @@ public class CustomerPersonDataService {
                 .sql("select name, deleted_at is not null as deleted from customers where tenant_id = ? and id = ?")
                 .params(tenantId, customerId)
                 .query((rs, row) -> new PersonInfo(
-                        customerId, rs.getString("name"), rs.getBoolean("deleted"), emails(tenantId, customerId)))
+                        customerId,
+                        rs.getString("name"),
+                        rs.getBoolean("deleted"),
+                        emails(tenantId, customerId),
+                        phones(tenantId, customerId)))
                 .optional();
     }
 
@@ -303,6 +310,22 @@ public class CustomerPersonDataService {
                         select lower(email) from customers where tenant_id = ? and id = ? and email is not null
                         union
                         select lower(email) from leads where tenant_id = ? and customer_id = ? and email is not null
+                        """)
+                .params(tenantId, customerId, tenantId, customerId)
+                .query(String.class)
+                .list());
+    }
+
+    private Set<String> phones(UUID tenantId, UUID customerId) {
+        return new LinkedHashSet<>(jdbcClient
+                .sql("""
+                        select digits from (
+                            select regexp_replace(phone, '[^0-9]', '', 'g') as digits from customers
+                            where tenant_id = ? and id = ? and phone is not null
+                            union
+                            select regexp_replace(phone, '[^0-9]', '', 'g') from leads
+                            where tenant_id = ? and customer_id = ? and phone is not null
+                        ) numbers where length(digits) >= 6
                         """)
                 .params(tenantId, customerId, tenantId, customerId)
                 .query(String.class)

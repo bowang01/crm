@@ -159,9 +159,10 @@ class ArchitectureTests {
             "shared", List.of(),
             "tenancy", List.of("shared"),
             "settings", List.of("shared", "tenancy"),
-            "sales", List.of("shared", "tenancy", "settings"),
+            "pool", List.of("shared", "tenancy", "settings"),
+            "sales", List.of("shared", "tenancy", "settings", "pool"),
             "activities", List.of("shared", "tenancy", "sales"),
-            "compliance", List.of("shared", "tenancy", "sales", "activities"),
+            "compliance", List.of("shared", "tenancy", "sales", "activities", "pool"),
             "imports", List.of("shared", "tenancy", "settings", "sales"));
 
     @ArchTest
@@ -220,6 +221,16 @@ class ArchitectureTests {
             .because(
                     "the current tenant comes only from the session; a background job (a class with a JobRunr @Job method) carries"
                             + " the tenant id it works for (docs/architecture.md)");
+
+    @ArchTest
+    static final ArchRule onlyThePoolIntakeRunsWorkForAKeyTenant = noClasses()
+            .that()
+            .resideOutsideOfPackages(ROOT + ".pool..", ROOT + ".tenancy..")
+            .should()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName(ROOT + ".tenancy.spi.TenantWorkService")
+            .because("TenantWorkService binds a tenant that came from an intake key, not from the session;"
+                    + " only the public pool intake may do that (docs/adr/0006-pool-intake.md)");
 
     /**
      * Fails when a class implements one of our interfaces ending in Listener but its name does not end
