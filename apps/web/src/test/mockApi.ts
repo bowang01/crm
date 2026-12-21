@@ -92,6 +92,7 @@ export function sessionIn(
               handOverScope: "TEAM",
               canUsePool: true,
               canUseCampaigns: true,
+              canUseInbox: true,
               canCorrectStage: false,
               canDelete: true,
               canManageSettings: false,

@@ -28,6 +28,11 @@ import { useListEnquiryTypes } from "../api/generated/endpoints/enquiry-type-con
 import { useCreateLead } from "../api/generated/endpoints/lead-controller/lead-controller";
 import { useListLeadSources } from "../api/generated/endpoints/lead-source-controller/lead-source-controller";
 import {
+  useGetInboxMessage,
+  useSaveInboxMessage,
+} from "../api/generated/endpoints/inbox-controller/inbox-controller";
+import { refreshInbox } from "../inbox/inboxCache";
+import {
   getGetPoolSummaryQueryKey,
   getListPoolEnquiriesQueryKey,
   useGetPoolEnquiry,
@@ -88,6 +93,11 @@ export function NewLeadPage() {
   // An enquiry of the pool (?pool=id) fills the form once; saving the lead takes it out of the pool
   const poolId = params.get("pool");
   const poolEnquiry = useGetPoolEnquiry(poolId ?? "", { query: { enabled: poolId !== null } });
+  // A received email (?mail=id) fills the person once; after the lead is saved the email is saved to it
+  const mailId = params.get("mail");
+  const mail = useGetInboxMessage(mailId ?? "", { query: { enabled: mailId !== null } });
+  const saveMail = useSaveInboxMessage();
+  const mailPrefilled = useRef(false);
   const prefilled = useRef(false);
 
   const form = useForm<Values>({
@@ -142,6 +152,19 @@ export function NewLeadPage() {
       sourceDetail: enquiry.sourceDetail ?? "",
     });
   }, [enquiry, form]);
+  const received = mail.data;
+  useEffect(() => {
+    if (received === undefined || mailPrefilled.current) {
+      return;
+    }
+    mailPrefilled.current = true;
+    form.setValues({
+      name: received.subject ?? "",
+      personName: received.fromName ?? "",
+      email: received.fromEmail,
+      description: (received.body ?? "").slice(0, 4000),
+    });
+  }, [received, form]);
   const sourceOptions = (sources.data?.items ?? []).map((source) => ({
     value: source.id,
     label: source.name,
@@ -174,6 +197,20 @@ export function NewLeadPage() {
     mutation: {
       onSuccess: (lead) => {
         void refreshLeads(queryClient);
+        if (mailId !== null) {
+          // Saving the email to the new lead is a second request; when it fails the email stays unsaved in the inbox
+          saveMail.mutate(
+            { id: mailId, data: { leadId: lead.id } },
+            {
+              onSettled: () => {
+                void refreshInbox(queryClient);
+              },
+              onError: () => {
+                notifications.show({ color: "yellow", message: t("inbox.saveFailed") });
+              },
+            },
+          );
+        }
         if (poolId !== null) {
           // The enquiry left the pool
           void queryClient.invalidateQueries({ queryKey: getListPoolEnquiriesQueryKey() });

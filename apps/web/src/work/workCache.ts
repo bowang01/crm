@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { getListActivitiesQueryKey } from "../api/generated/endpoints/activity-controller/activity-controller";
+import { getListSentMessagesQueryKey } from "../api/generated/endpoints/sent-message-controller/sent-message-controller";
 import { getListMeetingsQueryKey } from "../api/generated/endpoints/meeting-controller/meeting-controller";
 import { getListTasksQueryKey } from "../api/generated/endpoints/task-controller/task-controller";
 
@@ -9,6 +10,7 @@ export function refreshWork(queryClient: QueryClient): Promise<void> {
     getListActivitiesQueryKey()[0],
     getListTasksQueryKey()[0],
     getListMeetingsQueryKey()[0],
+    getListSentMessagesQueryKey()[0],
   ];
   return queryClient.invalidateQueries({
     predicate: (query) => {

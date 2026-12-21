@@ -6,6 +6,7 @@ import jakarta.persistence.Table;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
+import nz.co.fernwork.crm.shared.mail.MailKeys;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
@@ -78,10 +79,14 @@ public class TenantSettings extends BaseEntity {
     @Column(name = "show_resurrected_label", nullable = false)
     private boolean showResurrectedLabel;
 
+    @Column(name = "inbox_key", nullable = false, length = 40)
+    private String inboxKey;
+
     protected TenantSettings() {}
 
     static TenantSettings defaults(UUID newCustomerStageId, UUID wonCustomerStageId) {
         TenantSettings settings = new TenantSettings();
+        settings.inboxKey = MailKeys.generate();
         settings.gstRegistered = true;
         settings.quotePrefix = "Q-";
         settings.nextQuoteNumber = 1;
@@ -94,6 +99,15 @@ public class TenantSettings extends BaseEntity {
         settings.showReturnedLabel = true;
         settings.showResurrectedLabel = true;
         return settings;
+    }
+
+    String getInboxKey() {
+        return inboxKey;
+    }
+
+    /** The old inbox address stops working at once. */
+    void replaceInboxKey() {
+        inboxKey = MailKeys.generate();
     }
 
     /**

@@ -36,8 +36,11 @@ Status: the phase 1 tables are created by apps/api/src/main/resources/db/migrati
 | 28  | privacy_requests    | Access, correction and purge requests                  | Shared   | 1     |
 | 29  | import_jobs         | CSV imports and their results                          | Shared   | 1     |
 | 30  | pool_enquiries      | Website and platform enquiries nobody has taken yet    | Shared   | 2     |
+| 31  | message_templates   | Email and SMS templates                                | Shared   | 2     |
+| 32  | sent_messages       | Emails and SMS sent from a record, with delivery state | Owned    | 2     |
+| 33  | inbox_messages      | Mail received at the business's inbox address          | Shared   | 2     |
 
-- Phase 2, not designed in detail yet: inbox messages, message templates, marketing consent per channel, segments, campaigns, invoices (Xero), project checklists, reviews, calendar connections (Outlook and Teams), billing (Stripe), custom fields, two-factor sign-in.
+- Phase 2, not designed in detail yet: marketing consent per channel, segments, campaigns, invoices (Xero), project checklists, reviews, calendar connections (Outlook and Teams), billing (Stripe), custom fields, two-factor sign-in.
 - Spring Session and JobRunr bring their own tables. They go in separate `session` and `jobs` schemas and are not described here.
 
 ## Common columns
@@ -545,6 +548,77 @@ An enquiry that arrived by itself (website form or platform) and has no customer
 - The privacy purge deletes the rows of the person (same email or phone as the customer, or taken into one of its leads).
 
 lead_sources.intake_key (varchar(64), null): random key of the intake address, set for kinds WEBSITE and PLATFORM and null for MANUAL. Unique across tenants (it is looked up before the tenant is known). It can only add enquiries to the pool of its source, so it is stored as it is and shown to members who change settings. Details: docs/adr/0006-pool-intake.md.
+
+## Messaging tables (phase 2)
+
+Design: docs/adr/0007-email-sms-and-inbox.md. Also in this sprint:
+
+- roles.can_use_inbox (boolean, not null, default false): may see and handle the inbox. The migration sets it to the value of can_use_pool for existing roles; new default roles get true
+- tenant_settings.inbox_key (varchar(40), not null): the random part of the business's inbox address, lowercase letters and digits. Unique across tenants (it is looked up before the tenant is known). Existing tenants get a random key in the migration
+- lead_sources.intake_mail_key (varchar(40), null): the same for the mail address of a source of kind PLATFORM; null for other kinds. Unique across tenants
+- Neither key can read anything, so both are stored as they are and shown in the settings
+- notifications.type gets REPLY_RECEIVED (comment only); its entity is the lead, project or customer the reply was filed on, so the UI links to that record
+
+### message_templates
+
+| Column  | Type         | Null | Notes                   |
+| ------- | ------------ | ---- | ----------------------- |
+| channel | varchar(30)  | no   | EMAIL, SMS              |
+| name    | varchar(100) | no   |                         |
+| subject | varchar(300) | yes  | Email only              |
+| body    | text         | no   | At most 5000 characters |
+
+- Unique: (tenant_id, channel, lower(name)) where deleted_at is null.
+
+### sent_messages
+
+An email or SMS a member sent from a record. Owned: the owner is the member who sent it, and it follows its customer, lead or project for access, like activities.
+
+Link columns: customer_id (not null), lead_id, project_id as for activities (see above).
+
+| Column              | Type         | Null | Notes                                                                               |
+| ------------------- | ------------ | ---- | ----------------------------------------------------------------------------------- |
+| channel             | varchar(30)  | no   | EMAIL, SMS                                                                          |
+| to_address          | varchar(256) | no   | Email address, or the phone number in international form                            |
+| subject             | varchar(300) | yes  | Email only                                                                          |
+| body                | text         | no   | As sent                                                                             |
+| quote_id            | uuid         | yes  | FK to quotes: the quote whose PDF was attached                                      |
+| activity_id         | uuid         | no   | FK to activities: the EMAIL or SMS activity made when it was sent                   |
+| status              | varchar(30)  | no   | QUEUED, SENT, DELIVERED, FAILED, BOUNCED. Default QUEUED                            |
+| error_code          | varchar(60)  | yes  | Short code from the provider or the sender, never text of the message               |
+| provider_message_id | varchar(100) | yes  | The provider's id; delivery news is matched by it                                   |
+| reply_token         | varchar(40)  | yes  | Emails only: random, lowercase; part of the Reply-To address. Unique across tenants |
+| sent_at             | timestamptz  | yes  | When the provider accepted it                                                       |
+| delivered_at        | timestamptz  | yes  |                                                                                     |
+
+- Indexes: (tenant_id, customer_id, created_at desc), lead_id and project_id the same; (tenant_id, status) where status is QUEUED; (provider_message_id); unique (reply_token) where not null; (tenant_id, created_at) for the daily SMS count.
+- The privacy export, correction and purge go through the customer.
+
+### inbox_messages
+
+Mail that reached the business's inbox address. Shared group: no owner; the role switch can_use_inbox decides who sees it.
+
+| Column              | Type         | Null | Notes                                                             |
+| ------------------- | ------------ | ---- | ----------------------------------------------------------------- |
+| from_email          | varchar(256) | no   | Lowercase is only used to compare; stored as received             |
+| from_name           | varchar(200) | yes  |                                                                   |
+| subject             | varchar(500) | yes  |                                                                   |
+| body                | text         | no   | Plain text, at most 50,000 characters                             |
+| attachment_names    | jsonb        | no   | Names of attachments that were not kept; default []               |
+| internet_message_id | varchar(300) | no   | The Message-ID header (or the provider's id); a repeat is dropped |
+| received_at         | timestamptz  | no   | When it arrived                                                   |
+| read_at             | timestamptz  | yes  | Shared by all who use the inbox                                   |
+| reply_to_sent_id    | uuid         | yes  | FK to sent_messages: the message this one answers                 |
+| customer_id         | uuid         | yes  | Set when the message is saved to a record (or filed as a reply)   |
+| lead_id             | uuid         | yes  | As for activities                                                 |
+| project_id          | uuid         | yes  | As for activities                                                 |
+| activity_id         | uuid         | yes  | FK to activities: the EMAIL activity made from it                 |
+| saved_at            | timestamptz  | yes  | Set exactly when activity_id is                                   |
+| saved_by_id         | uuid         | yes  | The member who saved it; null when filed as a reply               |
+
+- Unique: (tenant_id, internet_message_id) where deleted_at is null.
+- Indexes: (tenant_id, received_at desc), (tenant_id, lower(from_email)), (tenant_id, read_at) where read_at is null, (tenant_id, reply_to_sent_id).
+- The privacy purge deletes the messages whose sender email is the customer's email, and the messages filed on the customer's records.
 
 ## Other tables
 

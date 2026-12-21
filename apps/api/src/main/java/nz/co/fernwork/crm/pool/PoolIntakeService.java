@@ -11,6 +11,8 @@ import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.spi.TenantWorkService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Puts an enquiry sent to a public intake address into the pool of the tenant the key belongs to
@@ -70,6 +72,29 @@ public class PoolIntakeService {
             store(source.sourceId(), name, email, phone, request);
             return null;
         });
+    }
+
+    /**
+     * An enquiry that arrived as an email to the mail address of a platform source (docs/adr/0007-email-sms-and-inbox.md),
+     * written in the tenant's transaction that the caller runs. False, and nothing stored, when the source is hidden or gone.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean storeFromMail(UUID sourceId, String name, String email, String detail, String message) {
+        // No exception for a source that is gone: it would mark the caller's transaction rollback-only
+        if (settingsLinkService
+                .lockSource(sourceId)
+                .filter(LinkedSource::active)
+                .isEmpty()) {
+            return false;
+        }
+        PublicEnquiryRequest request = new PublicEnquiryRequest(
+                name, email, null, null, trimTo(message, 5000), null, trimTo(detail, 300), null);
+        store(sourceId, name, Optional.of(email), Optional.empty(), request);
+        return true;
+    }
+
+    private static String trimTo(String text, int max) {
+        return text == null ? null : text.length() <= max ? text : text.substring(0, max);
     }
 
     /** The lengths of the fields, checked after the honeypot so a robot with long fields is still accepted. */

@@ -59,16 +59,18 @@ nz.co.fernwork.crm
 
 The code is split into business modules, one top-level package each under nz.co.fernwork.crm:
 
-| Module     | Contents                                                                                       | May use                                  |
-| ---------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| shared     | Base classes, errors, paging, transactions                                                     | nothing                                  |
-| tenancy    | Sign-in, tenants, members, teams, roles, invitations                                           | shared                                   |
-| settings   | Tenant settings, lifecycle stages, lead sources, enquiry types, price list and standard quotes | shared, tenancy                          |
-| sales      | Customers, leads, quotes, projects                                                             | shared, tenancy, settings, pool          |
-| pool       | Pool enquiries from website forms and platforms (phase 2, ADR 0006)                            | shared, tenancy, settings                |
-| activities | Activities, tasks, meetings, files, notifications                                              | shared, tenancy, sales                   |
-| compliance | Privacy requests, audit log                                                                    | shared, tenancy, sales, activities, pool |
-| imports    | CSV imports                                                                                    | shared, tenancy, settings, sales         |
+| Module     | Contents                                                                                       | May use                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| shared     | Base classes, errors, paging, transactions                                                     | nothing                                                       |
+| tenancy    | Sign-in, tenants, members, teams, roles, invitations                                           | shared                                                        |
+| settings   | Tenant settings, lifecycle stages, lead sources, enquiry types, price list and standard quotes | shared, tenancy                                               |
+| sales      | Customers, leads, quotes, projects                                                             | shared, tenancy, settings, pool                               |
+| pool       | Pool enquiries from website forms and platforms (phase 2, ADR 0006)                            | shared, tenancy, settings                                     |
+| activities | Activities, tasks, meetings, files, notifications                                              | shared, tenancy, sales                                        |
+| messaging  | Templates, sending email and SMS, delivery news (phase 2, ADR 0007)                            | shared, tenancy, settings, sales, activities                  |
+| inbox      | Received mail: webhook, matching, saving to records, platform mail to the pool (ADR 0007)      | shared, tenancy, settings, sales, activities, pool, messaging |
+| compliance | Privacy requests, audit log                                                                    | shared, tenancy, sales, activities, pool, messaging, inbox    |
+| imports    | CSV imports                                                                                    | shared, tenancy, settings, sales                              |
 
 - Customers, leads, quotes and projects are one module, because winning a lead writes the lead, the project and the customer in one transaction
 - Phase 2 adds its own modules (pool, inbox, messaging, campaigns, invoicing, calendar); their rows go in this table when they are designed
@@ -163,6 +165,15 @@ A lifecycle stage, lead source, enquiry type or service in use cannot be deleted
 - Reviewed exception: the recurring job that finds the tenants reads one column (tenant_id) across all tenants with plain SQL (activities.task.TaskReminderJob.tenantsWithDueReminders)
 - Task reminders: every minute, for each tenant with an open task whose `remind_at` has passed and `reminded_at` is empty, the assignee gets a TASK_DUE notification and the task is marked as reminded; changing the reminder time makes it due again. At most 200 per tenant and minute
 
+## Email and SMS (Sprint 12, ADR 0007)
+
+- Providers are chosen by configuration (environment variables, never the database): `crm.messaging.postmark.server-token`, `crm.messaging.from-address` (the verified sending address), `crm.messaging.postmark.webhook-secret`, `crm.messaging.twilio.account-sid`, `crm.messaging.twilio.auth-token`, `crm.public-base-url` (the public https address of the API, for Twilio's status callback and its signature), `crm.messaging.inbound-domain` (the domain whose MX points at Postmark inbound; without it a reply goes to the sender's own email and no mail is taken), `crm.messaging.postmark.inbound-secret`, `crm.messaging.sms-daily-limit` (default 100 per 24 hours), `crm.messaging.email-daily-limit` (default 500). Without the token the senders deliver nothing and log only that. Known limit: a delivery callback that arrives before the job has stored the provider's id is lost (the message stays SENT), and a crash between the provider call and writing SENT leaves the message QUEUED; a sweeper job for old QUEUED messages is a later improvement
+- `shared.mail.EmailSender` and `messaging.provider.SmsSender` are the only code that talks to a provider; no SDK, plain HTTP through RestClient
+- Sending locks like adding an activity (WorkRecordService.lock: customer, then lead or project), saves the activity and the QUEUED message, and queues `SendMessageJob` after the commit. The job runs in the tenant, calls the provider outside any transaction and writes SENT or FAILED; provider trouble is tried three times (after one and two minutes)
+- Reviewed exception: delivery news (`messaging.message.MessageDeliveryNewsService`) has no session; one plain-SQL update across tenants finds the message by the provider's id and moves its status forward, after the request proved itself (Postmark: password of the Basic authentication in the webhook address; Twilio: request signature). Without the configured secret every such request is refused
+- Inbound mail (`inbox` module, ADR 0007): the webhook `POST /api/v1/public/inbound/email` has no session and proves itself with the password of the Basic authentication in its address (`crm.messaging.postmark.inbound-secret`; refused when unset). The recipient address decides the tenant and what happens: reviewed exception, `inbox.message.InboundAddressLookup` runs one plain-SQL lookup across tenants per key (reply token of a sent message, inbox key of tenant_settings, mail key of a platform source) and returns ids only; the work then runs in that tenant (tenancy.spi.TenantWorkService, which the pool and inbox modules may use: ArchitectureTests checks it). A reply is filed with the customer row locked (plain SQL `for update`, there is no member) on the record of the message it answers, as an activity of whoever sent that message, who gets a REPLY_RECEIVED notification. The inbox has no access-scope filter: every member with the switch "use the inbox" sees all messages
+- Reviewed exception: `messaging.spi.MessagingPersonDataService` exports and purges the messages of one customer with plain SQL that ignores soft delete and scope (admins only), like the other person data services; the purge runs before the activities purge
+
 ## Logging
 
 Request logs leave out the query string because search terms can be personal information. The production proxies (Caddy, nginx) must do the same. Do not log SQL parameters.
@@ -171,4 +182,5 @@ Request logs leave out the query string because search terms can be personal inf
 
 - Configure forwarded headers for the proxies, so the audit log stores the real IP address
 - Add a rate limit per IP address to the login endpoint (it needs the real address)
+- The delivery webhooks of the email and SMS providers (ADR 0007) are reachable from the internet over HTTPS at `/api/v1/public/messages/`; the proxies must not write the path of `/api/v1/public/` requests to their access logs
 - The pool intake (ADR 0006) needs the same real address for its limit per source and address. The proxies must overwrite the forwarded address with the one they see (`$remote_addr`, not `$proxy_add_x_forwarded_for`, which keeps what a client sent), and must not write the path of `/api/v1/public/` requests to their access logs, because the intake key is in it

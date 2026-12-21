@@ -84,6 +84,21 @@ public class TenantSettingsService {
         return toProfileResponse(tenantProfileService.current(), settings);
     }
 
+    /**
+     * The company profile without a signed-in member, for the quote document that a background job attaches to
+     * an email (settings.spi.QuoteLetterheadService). The tenant condition still applies.
+     */
+    @Transactional(readOnly = true)
+    public CompanyProfileResponse getProfileForDocument() {
+        return toProfileResponse(tenantProfileService.current(), findCurrent());
+    }
+
+    /** The quote terms without a signed-in member; see {@link #getProfileForDocument()}. */
+    @Transactional(readOnly = true)
+    public BillingSettingsResponse getBillingForDocument() {
+        return toBillingResponse(findCurrent());
+    }
+
     @Transactional(readOnly = true)
     public BillingSettingsResponse getBilling() {
         currentUser.requireMember();

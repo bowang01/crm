@@ -50,6 +50,9 @@ public class Role extends BaseEntity {
     @Column(name = "can_manage_members", nullable = false)
     private boolean canManageMembers;
 
+    @Column(name = "can_use_inbox", nullable = false)
+    private boolean canUseInbox;
+
     protected Role() {}
 
     private Role(String name, boolean admin, AccessScope scope, AccessScope createScope, HandOverScope handOverScope) {
@@ -63,6 +66,7 @@ public class Role extends BaseEntity {
     static Role salesRep() {
         Role role = new Role("Sales rep", false, AccessScope.OWN, AccessScope.OWN, HandOverScope.TEAM);
         role.canUsePool = true;
+        role.canUseInbox = true;
         role.canUseCampaigns = true;
         role.canDelete = true;
         return role;
@@ -71,6 +75,7 @@ public class Role extends BaseEntity {
     static Role manager() {
         Role role = new Role("Manager", false, AccessScope.TEAM, AccessScope.TEAM, HandOverScope.TEAM);
         role.canUsePool = true;
+        role.canUseInbox = true;
         role.canUseCampaigns = true;
         role.canCorrectStage = true;
         role.canDelete = true;
@@ -80,6 +85,7 @@ public class Role extends BaseEntity {
     static Role administrator() {
         Role role = new Role("Admin", true, AccessScope.ALL, AccessScope.ALL, HandOverScope.ALL);
         role.canUsePool = true;
+        role.canUseInbox = true;
         role.canUseCampaigns = true;
         role.canCorrectStage = true;
         role.canDelete = true;

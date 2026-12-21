@@ -9,3 +9,14 @@ crm:
     secure-cookie: false
   files:
     root: target/test-files
+  public-base-url: https://crm.test
+  messaging:
+    # A small limit, so the daily SMS limit can be reached in a test
+    sms-daily-limit: 5
+    postmark:
+      webhook-secret: test-postmark-secret
+      inbound-secret: test-inbound-secret
+    twilio:
+      # No account SID: the SMS sender stays the local one that delivers nothing
+      auth-token: test-twilio-token
+    inbound-domain: inbound.test.crm

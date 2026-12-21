@@ -74,6 +74,35 @@ Winning a lead does all of this in one transaction:
 - Every open enquiry counts on the home page for members who may use the pool
 - An enquiry is personal information of someone who may not be a customer: access, correction and purge of a person (see Privacy requests) include the enquiries with the customer's email (case ignored) or phone (digits only), and the enquiries taken into the customer's leads
 
+## Email, SMS and the inbox (phase 2, Sprint 12)
+
+Design: docs/adr/0007-email-sms-and-inbox.md.
+
+### Sending
+
+- A member sends an email or an SMS to one recipient from the page of a customer, lead or project, or emails a quote (with its PDF) from the quote. The message belongs to that customer, and to the lead or project when sent from one. Whoever may open the record may send from it; the message is visible to whoever may open the record
+- The recipient is filled from the record (the customer's, or the lead's, email or phone) and may be changed. Email needs a valid address; SMS a phone number that can be turned into an international number (NZ numbers: 02x, 03, 04, 06, 07, 09, +64)
+- Sending saves an EMAIL or SMS activity on the record right away, with the text as sent, and a message with a status: Queued, Sent, Delivered, Failed or Bounced. The activity shows the status. A Failed or Bounced message can be sent again as a new message; it is never retried by itself once it is Failed
+- Templates: email (name, subject, text) and SMS (name, text). Words in braces are filled for the record: {name} (first name of the person), {project} (lead or project name, or empty), {amount} (the quote or lead amount excluding GST, or empty), {me} (the sender's name), {business} (the business name). The member sees and may change the filled text before sending. Names are unique per kind, case ignored. Members whose role changes the business settings manage templates; everybody who may send can use them
+- An email's text may be at most 5000 characters, an SMS at most 1000. A business may write 100 SMS in any 24 hours; more are refused with TOO_MANY_REQUESTS
+- A business may write 500 emails in any 24 hours (SMS 100); more are refused with TOO_MANY_REQUESTS. The address is free text, not tied to the record's contact, because people write to partners and to a customer's other address
+- Sent messages are a record of what was sent: a correction of the person's email does not rewrite where they went (access and purge include them). Received mail takes the corrected sender email
+- Only one-to-one messages to a customer a member chose. The CRM does not send in bulk, and has no unsubscribe or consent rules yet (Sprint 13)
+- The text of a message is personal information: access, correction and purge of a person include the messages of the customer; they are not logged
+
+### Inbox
+
+- Each business has an inbox address (shown in the settings, replaceable). Mail sent to it appears in the inbox: an enquiry that somebody forwarded, a customer who wrote to the address, a reply that lost its token
+- A reply to a message the CRM sent (it arrives at the address of that message) is saved as an EMAIL activity on the record of the original message at once, and the member who sent the original gets a notification. It shows in the inbox as already saved. Only the person the message was sent to can answer into the record: the token is in the Reply-To address and travels with a forwarded mail, so a reply from any other address, or one for a record that is gone, waits in the inbox unfiled
+- A source of kind Platform also has a mail address. Mail sent to it creates a pool enquiry of that source (same rules as the website form: needs a name and an email or phone; privacy notice status from the source). It is not shown in the inbox. If the name or the address cannot be found, the message goes to the inbox
+- Members whose role has the switch "use the inbox", and admins, see all inbox messages whatever their access scope, because nobody owns them. Each message shows who the sender is when the sender's email is one of a customer or an open or closed lead the member may open; for a record the member cannot open it says only that the address is known to the business
+- A member can: save the message to a customer, lead or project they may open (it becomes an EMAIL activity there and the message is marked saved, by whom and when); create a lead from it (the new-lead page with the sender prefilled, the message saved to the lead afterwards); reply (the send form of the record it was saved to); delete it. A message is saved once
+- A message saved to a record follows that record: its text is shown only to whoever may open the record (others see that it is saved, not what it says)
+- Text only: the text is shown as plain text; the HTML part is never shown. Attachments are not kept (the message shows how many there were)
+- Read or unread is shared by everybody with the switch; opening a message marks it read. The menu shows the number unread
+- Messages marked as spam by the provider, automatic mail (out-of-office, bounces), mail without a sender and repeated deliveries of the same mail are dropped. Mail to an address that matches nobody is dropped
+- The messages of a person are found by sender email (case ignored); access, correction and purge of that person include them (correction replaces the old email on them; purge deletes them)
+
 ## Quotes
 
 - A quote belongs to a lead or a project, and to its customer. It is made line by line or from a standard quote of the price list

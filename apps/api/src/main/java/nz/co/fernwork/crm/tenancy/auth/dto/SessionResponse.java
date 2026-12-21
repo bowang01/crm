@@ -46,7 +46,8 @@ public record SessionResponse(
             @Schema(requiredMode = REQUIRED) boolean canCorrectStage,
             @Schema(requiredMode = REQUIRED) boolean canDelete,
             @Schema(requiredMode = REQUIRED) boolean canManageSettings,
-            @Schema(requiredMode = REQUIRED) boolean canManageMembers) {}
+            @Schema(requiredMode = REQUIRED) boolean canManageMembers,
+            @Schema(requiredMode = REQUIRED) boolean canUseInbox) {}
 
     public record Team(
             @Schema(requiredMode = REQUIRED) UUID id,

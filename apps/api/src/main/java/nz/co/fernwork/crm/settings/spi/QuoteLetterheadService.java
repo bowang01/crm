@@ -22,8 +22,8 @@ public class QuoteLetterheadService {
 
     @Transactional(readOnly = true)
     public Letterhead current() {
-        CompanyProfileResponse profile = tenantSettingsService.getProfile();
-        BillingSettingsResponse billing = tenantSettingsService.getBilling();
+        CompanyProfileResponse profile = tenantSettingsService.getProfileForDocument();
+        BillingSettingsResponse billing = tenantSettingsService.getBillingForDocument();
         return new Letterhead(
                 profile.name(),
                 profile.legalName(),

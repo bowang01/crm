@@ -225,12 +225,13 @@ class ArchitectureTests {
     @ArchTest
     static final ArchRule onlyThePoolIntakeRunsWorkForAKeyTenant = noClasses()
             .that()
-            .resideOutsideOfPackages(ROOT + ".pool..", ROOT + ".tenancy..")
+            .resideOutsideOfPackages(ROOT + ".pool..", ROOT + ".inbox..", ROOT + ".tenancy..")
             .should()
             .dependOnClassesThat()
             .haveFullyQualifiedName(ROOT + ".tenancy.spi.TenantWorkService")
-            .because("TenantWorkService binds a tenant that came from an intake key, not from the session;"
-                    + " only the public pool intake may do that (docs/adr/0006-pool-intake.md)");
+            .because(
+                    "TenantWorkService binds a tenant that came from an intake key, not from the session;"
+                            + " only the public pool intake and the inbound mail webhook may do that (docs/adr/0006-pool-intake.md, 0007)");
 
     /**
      * Fails when a class implements one of our interfaces ending in Listener but its name does not end

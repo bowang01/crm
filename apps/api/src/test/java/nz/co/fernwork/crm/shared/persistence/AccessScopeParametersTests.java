@@ -33,7 +33,7 @@ class AccessScopeParametersTests {
                 scope,
                 scope,
                 HandOverScope.NONE,
-                new CurrentMember.RoleSwitches(false, false, false, false, false, false),
+                new CurrentMember.RoleSwitches(false, false, false, false, false, false, false),
                 team);
         CurrentUser.bind(USER, Optional.of(member));
     }

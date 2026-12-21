@@ -1062,6 +1062,182 @@
         "tags" : [ "import-job-controller" ]
       }
     },
+    "/api/v1/inbox" : {
+      "get" : {
+        "operationId" : "listInboxMessages",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "filter",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ALL",
+            "enum" : [ "ALL", "UNREAD", "UNKNOWN" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseInboxMessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
+      }
+    },
+    "/api/v1/inbox/summary" : {
+      "get" : {
+        "operationId" : "getInboxSummary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
+      }
+    },
+    "/api/v1/inbox/{id}" : {
+      "delete" : {
+        "operationId" : "deleteInboxMessage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
+      },
+      "get" : {
+        "operationId" : "getInboxMessage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxMessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
+      }
+    },
+    "/api/v1/inbox/{id}/read" : {
+      "post" : {
+        "operationId" : "markInboxMessageRead",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxMessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
+      }
+    },
+    "/api/v1/inbox/{id}/save" : {
+      "post" : {
+        "operationId" : "saveInboxMessage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveInboxMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxMessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
+      }
+    },
     "/api/v1/lead-sources" : {
       "get" : {
         "operationId" : "listLeadSources",
@@ -2081,6 +2257,349 @@
         "tags" : [ "member-controller" ]
       }
     },
+    "/api/v1/message-templates" : {
+      "get" : {
+        "operationId" : "listMessageTemplates",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "channel",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "EMAIL", "SMS" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseMessageTemplateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "message-template-controller" ]
+      },
+      "post" : {
+        "operationId" : "createMessageTemplate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateMessageTemplateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageTemplateResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "message-template-controller" ]
+      }
+    },
+    "/api/v1/message-templates/{id}" : {
+      "delete" : {
+        "operationId" : "deleteMessageTemplate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "message-template-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateMessageTemplate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateMessageTemplateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageTemplateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "message-template-controller" ]
+      }
+    },
+    "/api/v1/message-templates/{id}/filled" : {
+      "get" : {
+        "operationId" : "fillMessageTemplate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "leadId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FilledTemplateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "message-template-controller" ]
+      }
+    },
+    "/api/v1/messages" : {
+      "get" : {
+        "operationId" : "listSentMessages",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "leadId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseSentMessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sent-message-controller" ]
+      }
+    },
+    "/api/v1/messages/context" : {
+      "get" : {
+        "operationId" : "getMessageContext",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "leadId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageContextResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sent-message-controller" ]
+      }
+    },
+    "/api/v1/messages/email" : {
+      "post" : {
+        "operationId" : "sendEmail",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SendEmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SentMessageResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "sent-message-controller" ]
+      }
+    },
+    "/api/v1/messages/sms" : {
+      "post" : {
+        "operationId" : "sendSms",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SendSmsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SentMessageResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "sent-message-controller" ]
+      }
+    },
     "/api/v1/notifications" : {
       "get" : {
         "operationId" : "listNotifications",
@@ -2855,6 +3374,101 @@
         "tags" : [ "pool-intake-controller" ]
       }
     },
+    "/api/v1/public/inbound/email" : {
+      "post" : {
+        "operationId" : "receiveEmail",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Authorization",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-inbound-controller" ]
+      }
+    },
+    "/api/v1/public/messages/email-events" : {
+      "post" : {
+        "operationId" : "receiveEmailEvent",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Authorization",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-message-controller" ]
+      }
+    },
+    "/api/v1/public/messages/sms-status" : {
+      "post" : {
+        "operationId" : "receiveSmsStatus",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Twilio-Signature",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/x-www-form-urlencoded" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "fields" : {
+                    "type" : "object",
+                    "additionalProperties" : {
+                      "type" : "string"
+                    }
+                  }
+                },
+                "required" : [ "fields" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-message-controller" ]
+      }
+    },
     "/api/v1/quote-packages" : {
       "get" : {
         "operationId" : "listQuotePackages",
@@ -3323,6 +3937,42 @@
           }
         },
         "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/v1/settings/inbox-address" : {
+      "get" : {
+        "operationId" : "getInboxAddress",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxAddressResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-address-controller" ]
+      }
+    },
+    "/api/v1/settings/inbox-address/replace" : {
+      "post" : {
+        "operationId" : "replaceInboxAddress",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxAddressResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-address-controller" ]
       }
     },
     "/api/v1/tasks" : {
@@ -4182,6 +4832,29 @@
         },
         "required" : [ "durationMinutes", "startsAt", "title", "type" ]
       },
+      "CreateMessageTemplateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "EMAIL", "SMS" ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "subject" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "channel", "name" ]
+      },
       "CreatePrivacyRequestRequest" : {
         "type" : "object",
         "properties" : {
@@ -4679,6 +5352,18 @@
         },
         "required" : [ "active", "id", "name", "version" ]
       },
+      "FilledTemplateResponse" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "body" ]
+      },
       "HandOverCustomerRequest" : {
         "type" : "object",
         "properties" : {
@@ -4775,6 +5460,73 @@
         },
         "required" : [ "entityType", "errors", "failedRows", "fileName", "id", "importedRows", "status", "totalRows" ]
       },
+      "InboxAddressResponse" : {
+        "type" : "object",
+        "properties" : {
+          "inboundDomain" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key" ]
+      },
+      "InboxMessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "attachmentNames" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "fromEmail" : {
+            "type" : "string"
+          },
+          "fromName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "read" : {
+            "type" : "boolean"
+          },
+          "receivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "savedTo" : {
+            "$ref" : "#/components/schemas/SavedTo"
+          },
+          "sender" : {
+            "$ref" : "#/components/schemas/Sender"
+          },
+          "snippet" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attachmentNames", "fromEmail", "id", "read", "receivedAt", "snippet" ]
+      },
+      "InboxSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "unread" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "unread" ]
+      },
+      "JsonNode" : { },
       "LeadBoardColumnResponse" : {
         "type" : "object",
         "properties" : {
@@ -5078,6 +5830,9 @@
             "type" : "boolean"
           },
           "intakeKey" : {
+            "type" : "string"
+          },
+          "intakeMailKey" : {
             "type" : "string"
           },
           "kind" : {
@@ -5437,6 +6192,44 @@
         },
         "required" : [ "id", "name" ]
       },
+      "MessageContextResponse" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MessageTemplateResponse" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "EMAIL", "SMS" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "body", "channel", "id", "name", "version" ]
+      },
       "NotificationResponse" : {
         "type" : "object",
         "properties" : {
@@ -5464,7 +6257,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "TASK_DUE", "RECORD_ASSIGNED", "MENTION", "QUOTE_ACCEPTED", "INVOICE_OVERDUE" ]
+            "enum" : [ "TASK_DUE", "RECORD_ASSIGNED", "MENTION", "QUOTE_ACCEPTED", "INVOICE_OVERDUE", "REPLY_RECEIVED" ]
           }
         },
         "required" : [ "createdAt", "id", "read", "type" ]
@@ -5617,6 +6410,30 @@
         },
         "required" : [ "items", "page", "pageSize", "total" ]
       },
+      "PageResponseInboxMessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InboxMessageResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
       "PageResponseLeadListItemResponse" : {
         "type" : "object",
         "properties" : {
@@ -5744,6 +6561,30 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/MentionableResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PageResponseMessageTemplateResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MessageTemplateResponse"
             }
           },
           "page" : {
@@ -5912,6 +6753,30 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/QuotePackageResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PageResponseSentMessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SentMessageResponse"
             }
           },
           "page" : {
@@ -6597,6 +7462,22 @@
         },
         "required" : [ "createdAt", "gstAmount", "gstRate", "id", "issueDate", "lead", "lines", "number", "status", "subtotalExclGst", "title", "totalInclGst", "validUntil", "version" ]
       },
+      "Ref" : {
+        "type" : "object",
+        "properties" : {
+          "closed" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "closed", "id", "name" ]
+      },
       "ReplaceIntakeKeyRequest" : {
         "type" : "object",
         "properties" : {
@@ -6628,6 +7509,9 @@
           "canUseCampaigns" : {
             "type" : "boolean"
           },
+          "canUseInbox" : {
+            "type" : "boolean"
+          },
           "canUsePool" : {
             "type" : "boolean"
           },
@@ -6651,7 +7535,7 @@
             "enum" : [ "OWN", "TEAM", "ALL" ]
           }
         },
-        "required" : [ "admin", "canCorrectStage", "canDelete", "canManageMembers", "canManageSettings", "canUseCampaigns", "canUsePool", "createScope", "handOverScope", "id", "name", "scope" ]
+        "required" : [ "admin", "canCorrectStage", "canDelete", "canManageMembers", "canManageSettings", "canUseCampaigns", "canUseInbox", "canUsePool", "createScope", "handOverScope", "id", "name", "scope" ]
       },
       "SaveBillingSettingsRequest" : {
         "type" : "object",
@@ -6767,6 +7651,23 @@
         },
         "required" : [ "newCustomerStageId", "showResurrectedLabel", "showReturnedLabel", "version", "wonCustomerStageId" ]
       },
+      "SaveInboxMessageRequest" : {
+        "type" : "object",
+        "properties" : {
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "leadId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "SaveLifecycleStagesRequest" : {
         "type" : "object",
         "properties" : {
@@ -6803,6 +7704,177 @@
           }
         },
         "required" : [ "content", "version" ]
+      },
+      "SavedTo" : {
+        "type" : "object",
+        "properties" : {
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "leadId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "savedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "customerId", "savedAt" ]
+      },
+      "SendEmailRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "leadId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quoteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subject" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0,
+            "pattern" : "^[^\\r\\n]*$"
+          },
+          "to" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "pattern" : "^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+$"
+          }
+        },
+        "required" : [ "body", "subject", "to" ]
+      },
+      "SendSmsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "leadId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "to" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "body", "to" ]
+      },
+      "Sender" : {
+        "type" : "object",
+        "properties" : {
+          "customer" : {
+            "$ref" : "#/components/schemas/Ref"
+          },
+          "known" : {
+            "type" : "boolean"
+          },
+          "leads" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Ref"
+            }
+          },
+          "projects" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Ref"
+            }
+          }
+        },
+        "required" : [ "known", "leads", "projects" ]
+      },
+      "SenderResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "SentMessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "EMAIL", "SMS" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quoteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sender" : {
+            "$ref" : "#/components/schemas/SenderResponse"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "SENT", "DELIVERED", "FAILED", "BOUNCED" ]
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "to" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "channel", "createdAt", "id", "status", "to" ]
       },
       "ServiceItemResponse" : {
         "type" : "object",
@@ -7218,6 +8290,29 @@
           }
         },
         "required" : [ "durationMinutes", "startsAt", "title", "type", "version" ]
+      },
+      "UpdateMessageTemplateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "body", "name", "version" ]
       },
       "UpdateProjectRequest" : {
         "type" : "object",

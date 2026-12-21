@@ -26,7 +26,7 @@ public class LeadSourceService {
 
     private static final String SELECT_ROW = """
             select new nz.co.fernwork.crm.settings.leadsource.LeadSourceRow(
-                source.id, source.name, source.kind, source.thirdParty, source.active, source.intakeKey, source.version)
+                source.id, source.name, source.kind, source.thirdParty, source.active, source.intakeKey, source.intakeMailKey, source.version)
             from LeadSource source""";
 
     private final LeadSourceRepository leadSourceRepository;
@@ -176,6 +176,7 @@ public class LeadSourceService {
                 manager ? Optional.of(count > 0) : Optional.empty(),
                 manager ? Optional.of(count) : Optional.empty(),
                 manager ? Optional.ofNullable(row.intakeKey()) : Optional.empty(),
+                manager ? Optional.ofNullable(row.intakeMailKey()) : Optional.empty(),
                 row.version());
     }
 }

@@ -7,8 +7,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Runs work for a tenant in a request that has no session, because the tenant is decided by something
- * else than the session. Only the public pool intake uses it: the tenant comes from the key of the intake
- * address, which settings.spi.LeadSourceIntakeService looked up (docs/adr/0006-pool-intake.md). The work
+ * else than the session. Only the public pool intake and the inbound mail webhook use it: the tenant comes from
+ * a key in an address (settings.spi.LeadSourceIntakeService for the pool, inbox.message.InboundAddressLookup for mail;
+ * docs/adr/0006-pool-intake.md, 0007). The work
  * runs in its own new transaction, with the tenant condition and the soft-delete filter on.
  */
 @Service

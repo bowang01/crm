@@ -14,4 +14,5 @@ export const NotificationResponseType = {
   MENTION: 'MENTION',
   QUOTE_ACCEPTED: 'QUOTE_ACCEPTED',
   INVOICE_OVERDUE: 'INVOICE_OVERDUE',
+  REPLY_RECEIVED: 'REPLY_RECEIVED',
 } as const;

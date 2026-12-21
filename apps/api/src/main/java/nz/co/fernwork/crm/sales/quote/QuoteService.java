@@ -101,6 +101,39 @@ public class QuoteService {
         return new QuotePdf(quote.number(), content);
     }
 
+    /**
+     * The quote as a PDF for a background job that sends it by email: there is no member, so no access check
+     * (messaging checked it when the email was written); the tenant condition still applies.
+     */
+    @Transactional(readOnly = true)
+    public Optional<QuotePdf> pdfForSending(UUID tenantId, UUID id) {
+        return quoteQueries.find(id).map(row -> {
+            QuoteResponse quote = new QuoteResponse(
+                    row.id(),
+                    row.number(),
+                    row.title(),
+                    row.status(),
+                    row.issueDate(),
+                    row.validUntil(),
+                    row.gstRate(),
+                    row.subtotal(),
+                    row.gst(),
+                    row.total(),
+                    Optional.ofNullable(row.note()),
+                    new QuoteLeadResponse(row.leadId(), row.title(), false),
+                    customerService
+                            .nameIn(tenantId, row.customerId())
+                            .map(name -> new QuoteCustomerResponse(row.customerId(), name, false)),
+                    QuoteQueries.owner(row),
+                    quoteQueries.lines(row.id()),
+                    row.createdAt(),
+                    row.version());
+            byte[] content = quotePdfWriter.write(
+                    quote, quote.customer().map(QuoteCustomerResponse::name), quoteLetterheadService.current());
+            return new QuotePdf(quote.number(), content);
+        });
+    }
+
     /** A quote PDF with the number its file is named after. */
     public record QuotePdf(String number, byte[] content) {}
 
