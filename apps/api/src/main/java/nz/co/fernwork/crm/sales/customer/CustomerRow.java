@@ -28,6 +28,8 @@ record CustomerRow(
         String sourceDetail,
         PrivacyNoticeStatus privacyNoticeStatus,
         Instant privacyNotifiedAt,
+        MarketingConsent emailConsent,
+        MarketingConsent smsConsent,
         String remark,
         UUID ownerId,
         String ownerName,

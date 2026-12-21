@@ -6,10 +6,14 @@ import java.security.MessageDigest;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import nz.co.fernwork.crm.messaging.spi.BroadcastDeliveryListener;
+import nz.co.fernwork.crm.messaging.spi.BroadcastDeliveryListener.Event;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import org.slf4j.Logger;
@@ -40,18 +44,24 @@ public class MessageDeliveryNewsService {
     private final String postmarkWebhookSecret;
     private final String twilioAuthToken;
     private final String publicBaseUrl;
+    private final String broadcastStream;
+    private final List<BroadcastDeliveryListener> broadcastDeliveryListeners;
 
     MessageDeliveryNewsService(
             JdbcClient jdbcClient,
             Clock clock,
             @Value("${crm.messaging.postmark.webhook-secret:}") String postmarkWebhookSecret,
             @Value("${crm.messaging.twilio.auth-token:}") String twilioAuthToken,
-            @Value("${crm.public-base-url:}") String publicBaseUrl) {
+            @Value("${crm.public-base-url:}") String publicBaseUrl,
+            @Value("${crm.messaging.postmark.broadcast-stream:}") String broadcastStream,
+            List<BroadcastDeliveryListener> broadcastDeliveryListeners) {
         this.jdbcClient = jdbcClient;
         this.clock = clock;
         this.postmarkWebhookSecret = postmarkWebhookSecret;
         this.twilioAuthToken = twilioAuthToken;
         this.publicBaseUrl = publicBaseUrl;
+        this.broadcastStream = broadcastStream;
+        this.broadcastDeliveryListeners = broadcastDeliveryListeners;
     }
 
     /** An email event from Postmark. FORBIDDEN unless the Authorization header carries the secret. */
@@ -64,6 +74,11 @@ public class MessageDeliveryNewsService {
         if (messageId.isBlank()) {
             return;
         }
+        if (!broadcastStream.isBlank()
+                && broadcastStream.equals(event.path("MessageStream").asString(""))) {
+            broadcastEvent(messageId, event);
+            return;
+        }
         switch (event.path("RecordType").asString("")) {
             case "Delivery" -> update(messageId, SentMessageStatus.DELIVERED, null);
             case "Bounce" -> update(messageId, SentMessageStatus.BOUNCED, "BOUNCE");
@@ -71,6 +86,29 @@ public class MessageDeliveryNewsService {
             default -> {
                 // Other event types (opens, clicks, subscription changes) are not asked for and ignored
             }
+        }
+    }
+
+    private void broadcastEvent(String messageId, JsonNode event) {
+        String recipient = event.path("Metadata").path("campaignRecipient").asString("");
+        if (recipient.length() != 36 || messageId.length() > 100) {
+            return;
+        }
+        UUID recipientId;
+        try {
+            recipientId = UUID.fromString(recipient);
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        String type = event.path("RecordType").asString("");
+        if (type.equals("Delivery")) {
+            broadcastDeliveryListeners.forEach(listener -> listener.onEvent(recipientId, messageId, Event.DELIVERED));
+        } else if (type.equals("SpamComplaint")) {
+            broadcastDeliveryListeners.forEach(
+                    listener -> listener.onEvent(recipientId, messageId, Event.SPAM_COMPLAINT));
+        } else if (type.equals("Bounce")
+                && "HardBounce".equals(event.path("Type").asString(""))) {
+            broadcastDeliveryListeners.forEach(listener -> listener.onEvent(recipientId, messageId, Event.HARD_BOUNCE));
         }
     }
 

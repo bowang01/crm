@@ -4,43 +4,47 @@ Status: the phase 1 tables are created by apps/api/src/main/resources/db/migrati
 
 ## Table list
 
-| #   | Table               | Purpose                                                | Group    | Phase |
-| --- | ------------------- | ------------------------------------------------------ | -------- | ----- |
-| 1   | tenants             | Customer businesses                                    | Platform | 1     |
-| 2   | users               | Sign-in accounts, shared by all tenants                | Platform | 1     |
-| 3   | user_logins         | Microsoft and Google sign-in links                     | Platform | 1     |
-| 4   | user_tokens         | One-time links: confirm email, reset password          | Platform | 1     |
-| 5   | audit_logs          | Security-relevant actions                              | Platform | 1     |
-| 6   | tenant_settings     | Company profile, GST, numbering, lifecycle choices     | Shared   | 1     |
-| 7   | roles               | Roles of a tenant and what they may do                 | Shared   | 1     |
-| 8   | tenant_memberships  | Which user belongs to which tenant, with role and team | Shared   | 1     |
-| 9   | teams               | Teams                                                  | Shared   | 1     |
-| 10  | user_invitations    | Pending invitations to join a tenant                   | Shared   | 1     |
-| 11  | lifecycle_stages    | Lead stages, project statuses, customer statuses       | Shared   | 1     |
-| 12  | lead_sources        | Where customers and leads come from                    | Shared   | 1     |
-| 13  | enquiry_types       | What customers ask for                                 | Shared   | 1     |
-| 14  | services            | Price list                                             | Shared   | 1     |
-| 15  | quote_packages      | Standard quotes                                        | Shared   | 1     |
-| 16  | quote_package_lines | Services in a standard quote                           | Child    | 1     |
-| 17  | customers           | Everybody the business knows                           | Owned    | 1     |
-| 18  | leads               | Enquiries for a job, from first contact to won or lost | Owned    | 1     |
-| 19  | lead_stage_history  | Every stage change of a lead                           | Child    | 1     |
-| 20  | projects            | Work for a customer                                    | Owned    | 1     |
-| 21  | quotes              | Quote header                                           | Owned    | 1     |
-| 22  | quote_lines         | Quote lines                                            | Child    | 1     |
-| 23  | activities          | Calls, visits, emails, SMS, notes                      | Owned    | 1     |
-| 24  | tasks               | To-dos with due dates and reminders                    | Owned    | 1     |
-| 25  | meetings            | Site visits, Teams meetings, phone calls               | Owned    | 1     |
-| 26  | attachments         | Metadata of uploaded files and photos                  | Owned    | 1     |
-| 27  | notifications       | In-app messages for one user                           | Shared   | 1     |
-| 28  | privacy_requests    | Access, correction and purge requests                  | Shared   | 1     |
-| 29  | import_jobs         | CSV imports and their results                          | Shared   | 1     |
-| 30  | pool_enquiries      | Website and platform enquiries nobody has taken yet    | Shared   | 2     |
-| 31  | message_templates   | Email and SMS templates                                | Shared   | 2     |
-| 32  | sent_messages       | Emails and SMS sent from a record, with delivery state | Owned    | 2     |
-| 33  | inbox_messages      | Mail received at the business's inbox address          | Shared   | 2     |
+| #   | Table                     | Purpose                                                | Group    | Phase |
+| --- | ------------------------- | ------------------------------------------------------ | -------- | ----- |
+| 1   | tenants                   | Customer businesses                                    | Platform | 1     |
+| 2   | users                     | Sign-in accounts, shared by all tenants                | Platform | 1     |
+| 3   | user_logins               | Microsoft and Google sign-in links                     | Platform | 1     |
+| 4   | user_tokens               | One-time links: confirm email, reset password          | Platform | 1     |
+| 5   | audit_logs                | Security-relevant actions                              | Platform | 1     |
+| 6   | tenant_settings           | Company profile, GST, numbering, lifecycle choices     | Shared   | 1     |
+| 7   | roles                     | Roles of a tenant and what they may do                 | Shared   | 1     |
+| 8   | tenant_memberships        | Which user belongs to which tenant, with role and team | Shared   | 1     |
+| 9   | teams                     | Teams                                                  | Shared   | 1     |
+| 10  | user_invitations          | Pending invitations to join a tenant                   | Shared   | 1     |
+| 11  | lifecycle_stages          | Lead stages, project statuses, customer statuses       | Shared   | 1     |
+| 12  | lead_sources              | Where customers and leads come from                    | Shared   | 1     |
+| 13  | enquiry_types             | What customers ask for                                 | Shared   | 1     |
+| 14  | services                  | Price list                                             | Shared   | 1     |
+| 15  | quote_packages            | Standard quotes                                        | Shared   | 1     |
+| 16  | quote_package_lines       | Services in a standard quote                           | Child    | 1     |
+| 17  | customers                 | Everybody the business knows                           | Owned    | 1     |
+| 18  | leads                     | Enquiries for a job, from first contact to won or lost | Owned    | 1     |
+| 19  | lead_stage_history        | Every stage change of a lead                           | Child    | 1     |
+| 20  | projects                  | Work for a customer                                    | Owned    | 1     |
+| 21  | quotes                    | Quote header                                           | Owned    | 1     |
+| 22  | quote_lines               | Quote lines                                            | Child    | 1     |
+| 23  | activities                | Calls, visits, emails, SMS, notes                      | Owned    | 1     |
+| 24  | tasks                     | To-dos with due dates and reminders                    | Owned    | 1     |
+| 25  | meetings                  | Site visits, Teams meetings, phone calls               | Owned    | 1     |
+| 26  | attachments               | Metadata of uploaded files and photos                  | Owned    | 1     |
+| 27  | notifications             | In-app messages for one user                           | Shared   | 1     |
+| 28  | privacy_requests          | Access, correction and purge requests                  | Shared   | 1     |
+| 29  | import_jobs               | CSV imports and their results                          | Shared   | 1     |
+| 30  | pool_enquiries            | Website and platform enquiries nobody has taken yet    | Shared   | 2     |
+| 31  | message_templates         | Email and SMS templates                                | Shared   | 2     |
+| 32  | sent_messages             | Emails and SMS sent from a record, with delivery state | Owned    | 2     |
+| 33  | inbox_messages            | Mail received at the business's inbox address          | Shared   | 2     |
+| 34  | marketing_consent_changes | History of marketing consent of customers              | Child    | 2     |
+| 35  | segments                  | Saved rules that pick customers                        | Shared   | 2     |
+| 36  | campaigns                 | Marketing emails to a segment, once or repeating       | Owned    | 2     |
+| 37  | campaign_recipients       | One email of one campaign send and its delivery        | Child    | 2     |
 
-- Phase 2, not designed in detail yet: marketing consent per channel, segments, campaigns, invoices (Xero), project checklists, reviews, calendar connections (Outlook and Teams), billing (Stripe), custom fields, two-factor sign-in.
+- Phase 2, not designed in detail yet: invoices (Xero), project checklists, reviews, calendar connections (Outlook and Teams), billing (Stripe), custom fields, two-factor sign-in.
 - Spring Session and JobRunr bring their own tables. They go in separate `session` and `jobs` schemas and are not described here.
 
 ## Common columns
@@ -548,6 +552,81 @@ An enquiry that arrived by itself (website form or platform) and has no customer
 - The privacy purge deletes the rows of the person (same email or phone as the customer, or taken into one of its leads).
 
 lead_sources.intake_key (varchar(64), null): random key of the intake address, set for kinds WEBSITE and PLATFORM and null for MANUAL. Unique across tenants (it is looked up before the tenant is known). It can only add enquiries to the pool of its source, so it is stored as it is and shown to members who change settings. Details: docs/adr/0006-pool-intake.md.
+
+## Marketing tables (phase 2)
+
+Design: docs/adr/0008-campaigns-and-marketing-consent.md. roles.can_use_campaigns already exists. Also in this sprint:
+
+- customers.email_consent and customers.sms_consent (varchar(30), null): SUBSCRIBED, UNSUBSCRIBED; null means not asked
+- pool_enquiries.consent_email and pool_enquiries.consent_sms (boolean, not null, default false): what the website form sent
+- tenant_settings keeps the company contact details used in the email footer.
+- tenants.campaign_attempt_times (timestamptz array, not null) holds only the last 24 hours of send reservations as of the latest reservation. Person data purges leave these anonymous counters intact.
+
+### marketing_consent_changes
+
+Child of customers. Rows are only added.
+
+| Column      | Type        | Null | Notes                                                  |
+| ----------- | ----------- | ---- | ------------------------------------------------------ |
+| customer_id | uuid        | no   | FK to customers                                        |
+| channel     | varchar(30) | no   | EMAIL, SMS                                             |
+| consent     | varchar(30) | no   | SUBSCRIBED, UNSUBSCRIBED                               |
+| origin      | varchar(30) | no   | MEMBER, WEBSITE_FORM, UNSUBSCRIBE_LINK, SPAM_COMPLAINT |
+
+Who and when are created_by_id (null without a member) and created_at.
+
+- Index: (tenant_id, customer_id, created_at desc).
+
+### segments
+
+Shared group.
+
+| Column | Type         | Null | Notes                      |
+| ------ | ------------ | ---- | -------------------------- |
+| name   | varchar(100) | no   |                            |
+| rule   | jsonb        | no   | The conditions of the rule |
+
+- Unique: (tenant_id, lower(name)) where deleted_at is null.
+
+### campaigns
+
+Owned.
+
+| Column        | Type         | Null | Notes                                            |
+| ------------- | ------------ | ---- | ------------------------------------------------ |
+| name          | varchar(200) | no   |                                                  |
+| segment_id    | uuid         | no   | FK to segments                                   |
+| subject       | varchar(300) | yes  | Required to schedule                             |
+| body          | text         | yes  | Required to schedule; at most 5000 characters    |
+| status        | varchar(30)  | no   | DRAFT, SCHEDULED, PAUSED, SENT                   |
+| repeat_every  | varchar(30)  | no   | ONCE, WEEKLY, MONTHLY                            |
+| first_send_at | timestamptz  | yes  | The time the member chose; repeats count from it |
+| next_send_at  | timestamptz  | yes  | Set while there is a send to come                |
+
+- Indexes: (tenant_id, created_at desc), (tenant_id, segment_id), (next_send_at) where status is SCHEDULED.
+
+### campaign_recipients
+
+Child of campaigns: one email of one send.
+
+| Column              | Type         | Null | Notes                                                              |
+| ------------------- | ------------ | ---- | ------------------------------------------------------------------ |
+| campaign_id         | uuid         | no   | FK to campaigns                                                    |
+| customer_id         | uuid         | no   | FK to customers                                                    |
+| send_at             | timestamptz  | no   | The scheduled time of this send                                    |
+| anchor_at           | timestamptz  | yes  | The exact project completion or first contact the time condition matched |
+| to_address          | varchar(256) | no   |                                                                    |
+| status              | varchar(30)  | no   | QUEUED, SENDING, SENT, DELIVERED, FAILED, BOUNCED                  |
+| error_code          | varchar(60)  | yes  |                                                                    |
+| provider_message_id | varchar(100) | yes  |                                                                    |
+| unsubscribe_token   | varchar(40)  | no   | Random, lowercase. Unique across tenants                           |
+| sent_at             | timestamptz  | yes  |                                                                    |
+| attempted_at        | timestamptz  | yes  | When the attempt reserved a place in the rolling sending limit     |
+| complained_at       | timestamptz  | yes  | When the first spam complaint was processed                        |
+
+- Unique: (tenant_id, campaign_id, customer_id, send_at); (tenant_id, campaign_id, customer_id, anchor_at) when there is an anchor; (unsubscribe_token).
+- Indexes: (tenant_id, customer_id), (provider_message_id) and a partial index for pending sends.
+- The body is not copied per recipient.
 
 ## Messaging tables (phase 2)
 

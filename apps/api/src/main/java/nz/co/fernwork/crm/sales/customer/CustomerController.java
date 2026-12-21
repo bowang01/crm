@@ -8,12 +8,14 @@ import jakarta.validation.constraints.Size;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.sales.customer.dto.ChangeCustomerStageRequest;
+import nz.co.fernwork.crm.sales.customer.dto.ConsentChangeResponse;
 import nz.co.fernwork.crm.sales.customer.dto.CreateCustomerRequest;
 import nz.co.fernwork.crm.sales.customer.dto.CustomerListItemResponse;
 import nz.co.fernwork.crm.sales.customer.dto.CustomerMatchResponse;
 import nz.co.fernwork.crm.sales.customer.dto.CustomerResponse;
 import nz.co.fernwork.crm.sales.customer.dto.HandOverCustomerRequest;
 import nz.co.fernwork.crm.sales.customer.dto.MarkPrivacyNotifiedRequest;
+import nz.co.fernwork.crm.sales.customer.dto.RecordConsentRequest;
 import nz.co.fernwork.crm.sales.customer.dto.UpdateCustomerRequest;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.SortDirection;
@@ -87,6 +89,21 @@ class CustomerController {
     @PutMapping("/{id}/stage")
     CustomerResponse changeCustomerStage(@PathVariable UUID id, @Valid @RequestBody ChangeCustomerStageRequest body) {
         return customerService.changeStage(id, body);
+    }
+
+    /** Marketing consent the person gave or withdrew, on one channel. */
+    @PutMapping("/{id}/consent")
+    CustomerResponse recordCustomerConsent(@PathVariable UUID id, @Valid @RequestBody RecordConsentRequest body) {
+        return customerService.recordConsent(id, body);
+    }
+
+    @GetMapping("/{id}/consent-changes")
+    PageResponse<ConsentChangeResponse> listCustomerConsentChanges(
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = PageParams.DEFAULT_PAGE) @Min(1) int page,
+            @RequestParam(defaultValue = PageParams.DEFAULT_PAGE_SIZE) @Min(1) @Max(PageParams.MAX_PAGE_SIZE)
+                    int pageSize) {
+        return customerService.consentChanges(id, new PageParams(page, pageSize));
     }
 
     @PostMapping("/{id}/privacy-notified")

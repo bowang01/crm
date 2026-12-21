@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.sales.customer.dto.ChangeCustomerStageRequest;
+import nz.co.fernwork.crm.sales.customer.dto.ConsentChangeResponse;
 import nz.co.fernwork.crm.sales.customer.dto.CreateCustomerRequest;
 import nz.co.fernwork.crm.sales.customer.dto.CustomerListItemResponse;
 import nz.co.fernwork.crm.sales.customer.dto.CustomerMatchResponse;
@@ -16,13 +17,16 @@ import nz.co.fernwork.crm.sales.customer.dto.CustomerMatchResponse.MatchedCustom
 import nz.co.fernwork.crm.sales.customer.dto.CustomerResponse;
 import nz.co.fernwork.crm.sales.customer.dto.HandOverCustomerRequest;
 import nz.co.fernwork.crm.sales.customer.dto.MarkPrivacyNotifiedRequest;
+import nz.co.fernwork.crm.sales.customer.dto.RecordConsentRequest;
 import nz.co.fernwork.crm.sales.customer.dto.UpdateCustomerRequest;
 import nz.co.fernwork.crm.sales.lead.CustomerLeadsService;
 import nz.co.fernwork.crm.sales.spi.CustomerDeletionListener;
+import nz.co.fernwork.crm.sales.spi.CustomerMarketingService.EmailContact;
 import nz.co.fernwork.crm.sales.spi.HandOverListener;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LinkedSource;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
+import nz.co.fernwork.crm.shared.persistence.TenantContext;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
 import nz.co.fernwork.crm.shared.security.HandOverScope;
@@ -48,6 +52,7 @@ public class CustomerService {
     private final CustomerRepository customerRepository;
     private final CustomerQueries customerQueries;
     private final CustomerEmails customerEmails;
+    private final MarketingConsentChangeRepository marketingConsentChangeRepository;
     private final CustomerMatches customerMatches;
     private final SettingsLinkService settingsLinkService;
     private final MemberLookupService memberLookupService;
@@ -63,6 +68,7 @@ public class CustomerService {
             CustomerRepository customerRepository,
             CustomerQueries customerQueries,
             CustomerEmails customerEmails,
+            MarketingConsentChangeRepository marketingConsentChangeRepository,
             CustomerMatches customerMatches,
             SettingsLinkService settingsLinkService,
             MemberLookupService memberLookupService,
@@ -76,6 +82,7 @@ public class CustomerService {
         this.customerRepository = customerRepository;
         this.customerQueries = customerQueries;
         this.customerEmails = customerEmails;
+        this.marketingConsentChangeRepository = marketingConsentChangeRepository;
         this.customerMatches = customerMatches;
         this.settingsLinkService = settingsLinkService;
         this.memberLookupService = memberLookupService;
@@ -476,6 +483,91 @@ public class CustomerService {
         customerLeadsService.markPrivacyNotified(currentUser.requireMember().tenantId(), id, now);
         customerRepository.flush();
         return get(id);
+    }
+
+    /** What the person told a member who may open the customer. Every change is kept. */
+    @Transactional
+    public CustomerResponse recordConsent(UUID id, RecordConsentRequest request) {
+        currentUser.requireMember();
+        Customer customer = findAndLock(id);
+        if (customer.recordConsent(request.channel(), request.consent())) {
+            keepChange(id, request.channel(), request.consent(), ConsentOrigin.MEMBER);
+            customerRepository.flush();
+        }
+        return get(id);
+    }
+
+    /**
+     * The consent sent with the website form, when a lead is made from the enquiry. The customer of that lead
+     * may belong to a colleague; the caller has locked it.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordFormConsent(UUID customerId, boolean email, boolean sms) {
+        if (!email && !sms) {
+            return;
+        }
+        CurrentMember member = currentUser.requireMember();
+        Customer customer = customerRepository
+                .findAndLockIgnoringScope(member.tenantId(), customerId)
+                .orElseThrow(() -> new CrmException(ErrorCode.CONCURRENCY_CONFLICT));
+        if (email && customer.consentFromForm(MarketingChannel.EMAIL)) {
+            keepChange(customerId, MarketingChannel.EMAIL, MarketingConsent.SUBSCRIBED, ConsentOrigin.WEBSITE_FORM);
+        }
+        if (sms && customer.consentFromForm(MarketingChannel.SMS)) {
+            keepChange(customerId, MarketingChannel.SMS, MarketingConsent.SUBSCRIBED, ConsentOrigin.WEBSITE_FORM);
+        }
+        customerRepository.flush();
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ConsentChangeResponse> consentChanges(UUID id, PageParams page) {
+        get(id);
+        PageResponse<ConsentChangeRow> rows = customerQueries.consentChanges(id, page);
+        return new PageResponse<>(
+                rows.items().stream()
+                        .map(row -> new ConsentChangeResponse(
+                                row.id(),
+                                row.channel(),
+                                row.consent(),
+                                row.origin(),
+                                Optional.ofNullable(row.byName()),
+                                row.changedAt()))
+                        .toList(),
+                rows.page(),
+                rows.pageSize(),
+                rows.total());
+    }
+
+    private void keepChange(UUID customerId, MarketingChannel channel, MarketingConsent consent, ConsentOrigin origin) {
+        marketingConsentChangeRepository.save(new MarketingConsentChange(customerId, channel, consent, origin));
+    }
+
+    public Optional<EmailContact> lockMarketingContact(UUID customerId) {
+        UUID tenantId = TenantContext.currentTenant().orElseThrow();
+        return customerRepository.findAndLockIgnoringScope(tenantId, customerId).map(customer -> {
+            var person = customer.person();
+            return new EmailContact(
+                    person.name(),
+                    person.email(),
+                    customer.consentFor(MarketingChannel.EMAIL)
+                            .filter(MarketingConsent.SUBSCRIBED::equals)
+                            .isPresent(),
+                    customer.getOwnerId(),
+                    customer.getTeamId());
+        });
+    }
+
+    public void unsubscribeMarketing(UUID customerId, boolean complaint) {
+        UUID tenantId = TenantContext.currentTenant().orElseThrow();
+        customerRepository.findAndLockIgnoringScope(tenantId, customerId).ifPresent(customer -> {
+            if (customer.recordConsent(MarketingChannel.EMAIL, MarketingConsent.UNSUBSCRIBED)) {
+                keepChange(
+                        customerId,
+                        MarketingChannel.EMAIL,
+                        MarketingConsent.UNSUBSCRIBED,
+                        complaint ? ConsentOrigin.SPAM_COMPLAINT : ConsentOrigin.UNSUBSCRIBE_LINK);
+            }
+        });
     }
 
     /** An active member within the role's "create for" reach. */

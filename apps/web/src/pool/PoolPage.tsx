@@ -212,6 +212,11 @@ export function PoolPage() {
                   <Text size="xs" c="dimmed">
                     {enquiry.email}
                   </Text>
+                  {(enquiry.consentEmail || enquiry.consentSms) && (
+                    <Badge variant="light" color="green">
+                      {t("consent.onForm")}
+                    </Badge>
+                  )}
                 </div>
               ),
             },

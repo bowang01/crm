@@ -7,6 +7,7 @@ import nz.co.fernwork.crm.pool.PoolEnquiryQueries.Filter;
 import nz.co.fernwork.crm.pool.dto.PoolEnquiryResponse;
 import nz.co.fernwork.crm.pool.dto.PoolEnquiryResponse.PoolRefResponse;
 import nz.co.fernwork.crm.pool.dto.PoolSummaryResponse;
+import nz.co.fernwork.crm.pool.spi.PoolTakeService.FormConsent;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
@@ -82,7 +83,7 @@ public class PoolService {
      * keep the source of the enquiry. A colleague who was first makes this fail with CONFLICT.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void takeForLead(UUID id, UUID sourceId, UUID leadId) {
+    public FormConsent takeForLead(UUID id, UUID sourceId, UUID leadId) {
         CurrentMember member = currentUser.requirePoolUser();
         PoolEnquiry enquiry = findAndLock(id);
         if (!enquiry.getSourceId().equals(sourceId)) {
@@ -90,6 +91,7 @@ public class PoolService {
         }
         enquiry.take(leadId, member.userId(), clock.instant());
         poolEnquiryRepository.flush();
+        return new FormConsent(enquiry.isConsentEmail(), enquiry.isConsentSms());
     }
 
     private PoolEnquiry findAndLock(UUID id) {
@@ -112,6 +114,8 @@ public class PoolService {
                 row.privacyNoticeStatus(),
                 row.status(),
                 row.createdAt(),
-                row.version());
+                row.version(),
+                row.consentEmail(),
+                row.consentSms());
     }
 }

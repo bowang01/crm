@@ -22,6 +22,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import nz.co.fernwork.crm.activities.spi.ActivityPersonDataService;
 import nz.co.fernwork.crm.activities.spi.ActivityPersonDataService.PersonFile;
+import nz.co.fernwork.crm.campaigns.spi.CampaignPersonDataService;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.CorrectPersonRequest;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.CreatePrivacyRequestRequest;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.DeclinePrivacyRequestRequest;
@@ -71,6 +72,7 @@ public class PrivacyRequestService {
     private final PoolPersonDataService poolPersonDataService;
     private final MessagingPersonDataService messagingPersonDataService;
     private final InboxPersonDataService inboxPersonDataService;
+    private final CampaignPersonDataService campaignPersonDataService;
     private final TenantProfileService tenantProfileService;
     private final AuditLogService auditLogService;
     private final JsonMapper jsonMapper;
@@ -85,6 +87,7 @@ public class PrivacyRequestService {
             PoolPersonDataService poolPersonDataService,
             MessagingPersonDataService messagingPersonDataService,
             InboxPersonDataService inboxPersonDataService,
+            CampaignPersonDataService campaignPersonDataService,
             TenantProfileService tenantProfileService,
             AuditLogService auditLogService,
             JsonMapper jsonMapper,
@@ -97,6 +100,7 @@ public class PrivacyRequestService {
         this.poolPersonDataService = poolPersonDataService;
         this.messagingPersonDataService = messagingPersonDataService;
         this.inboxPersonDataService = inboxPersonDataService;
+        this.campaignPersonDataService = campaignPersonDataService;
         this.tenantProfileService = tenantProfileService;
         this.auditLogService = auditLogService;
         this.jsonMapper = jsonMapper;
@@ -151,6 +155,7 @@ public class PrivacyRequestService {
         sections.putAll(poolPersonDataService.export(customerId, person.emails(), person.phones()));
         sections.put("sentMessages", messagingPersonDataService.export(customerId));
         sections.put("inboxMessages", inboxPersonDataService.export(customerId, person.emails()));
+        sections.put("campaignRecipients", campaignPersonDataService.export(customerId));
         ObjectNode root = jsonMapper.createObjectNode();
         root.put("exportedAt", now.toString());
         sections.forEach((name, rows) -> root.set(name, jsonMapper.valueToTree(rows)));
@@ -230,6 +235,7 @@ public class PrivacyRequestService {
         // Before the messaging and activities purges: received mail points at its activity and at the message it
         // answers
         inboxPersonDataService.purge(customerId, person.emails());
+        campaignPersonDataService.purge(customerId);
         // Before the activities purge: a sent message points at its activity
         messagingPersonDataService.purge(customerId);
         activityPersonDataService.purge(customerId, person.emails());

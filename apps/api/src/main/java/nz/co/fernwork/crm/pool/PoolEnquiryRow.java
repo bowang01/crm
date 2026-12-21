@@ -19,4 +19,6 @@ record PoolEnquiryRow(
         PoolPrivacyNotice privacyNoticeStatus,
         PoolEnquiryStatus status,
         Instant createdAt,
-        int version) {}
+        int version,
+        boolean consentEmail,
+        boolean consentSms) {}

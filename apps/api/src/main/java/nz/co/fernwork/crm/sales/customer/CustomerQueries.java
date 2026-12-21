@@ -36,7 +36,7 @@ class CustomerQueries {
                 customer.addressLine1, customer.addressLine2, customer.suburb, customer.city, customer.postcode,
                 customer.countryCode, stage.id, stage.name, stage.color, enquiryType.id, enquiryType.name,
                 source.id, source.name, source.thirdParty, customer.sourceDetail, customer.privacyNoticeStatus,
-                customer.privacyNotifiedAt, customer.remark, customer.ownerId, owner.displayName, customer.teamId, team.name,
+                customer.privacyNotifiedAt, customer.emailConsent, customer.smsConsent, customer.remark, customer.ownerId, owner.displayName, customer.teamId, team.name,
                 customer.createdAt, customer.updatedAt, customer.version)
             """;
 
@@ -135,6 +135,23 @@ class CustomerQueries {
                 rows.total());
     }
 
+    /** The consent changes of one customer, newest first. The caller checked that the member may open it. */
+    @Transactional(readOnly = true)
+    PageResponse<ConsentChangeRow> consentChanges(UUID customerId, PageParams page) {
+        String from = " from MarketingConsentChange change";
+        String where = " where change.customerId = :customerId";
+        TypedQuery<ConsentChangeRow> items = entityManager.createQuery(
+                "select new nz.co.fernwork.crm.sales.customer.ConsentChangeRow(change.id, change.channel,"
+                        + " change.consent, change.origin, member.displayName, change.createdAt)" + from
+                        + " left join UserAccount member on member.id = change.createdById" + where
+                        + " order by change.createdAt desc, change.id desc",
+                ConsentChangeRow.class);
+        TypedQuery<Long> count = entityManager.createQuery("select count(change)" + from + where, Long.class);
+        items.setParameter("customerId", customerId);
+        count.setParameter("customerId", customerId);
+        return PagedQuery.page(items, count, page);
+    }
+
     /** Empty values sort last in both directions; the id breaks ties, so pages never overlap. */
     private static String orderBy(CustomerSort sort, SortDirection direction) {
         String dir = direction == SortDirection.DESC ? " desc" : " asc";
@@ -168,6 +185,8 @@ class CustomerQueries {
                 Optional.ofNullable(row.sourceDetail()),
                 row.privacyNoticeStatus(),
                 Optional.ofNullable(row.privacyNotifiedAt()),
+                Optional.ofNullable(row.emailConsent()),
+                Optional.ofNullable(row.smsConsent()),
                 Optional.ofNullable(row.remark()),
                 ref(row.ownerId(), row.ownerName()),
                 ref(row.teamId(), row.teamName()),

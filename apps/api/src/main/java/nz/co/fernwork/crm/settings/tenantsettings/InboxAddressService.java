@@ -47,4 +47,12 @@ public class InboxAddressService {
         return new InboxAddressResponse(
                 settings.getInboxKey(), inboundDomain.isBlank() ? Optional.empty() : Optional.of(inboundDomain));
     }
+
+    @Transactional(readOnly = true)
+    public Optional<String> campaignReplyAddress() {
+        if (inboundDomain.isBlank()) {
+            return Optional.empty();
+        }
+        return tenantSettingsRepository.findCurrent().map(settings -> settings.getInboxKey() + "@" + inboundDomain);
+    }
 }

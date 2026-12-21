@@ -33,6 +33,14 @@ class SessionMemberFilter extends OncePerRequestFilter {
     private final SecurityErrorHandler securityErrorHandler;
     private final Clock clock;
 
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = path(request);
+        return path.equals("/api/v1/public/unsubscribe")
+                || path.startsWith("/api/v1/public/unsubscribe/")
+                || path.equals("/api/v1/public/messages/email-events");
+    }
+
     SessionMemberFilter(
             UserAccountService userAccountService,
             SessionService sessionService,

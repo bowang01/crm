@@ -59,18 +59,19 @@ nz.co.fernwork.crm
 
 The code is split into business modules, one top-level package each under nz.co.fernwork.crm:
 
-| Module     | Contents                                                                                       | May use                                                       |
-| ---------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| shared     | Base classes, errors, paging, transactions                                                     | nothing                                                       |
-| tenancy    | Sign-in, tenants, members, teams, roles, invitations                                           | shared                                                        |
-| settings   | Tenant settings, lifecycle stages, lead sources, enquiry types, price list and standard quotes | shared, tenancy                                               |
-| sales      | Customers, leads, quotes, projects                                                             | shared, tenancy, settings, pool                               |
-| pool       | Pool enquiries from website forms and platforms (phase 2, ADR 0006)                            | shared, tenancy, settings                                     |
-| activities | Activities, tasks, meetings, files, notifications                                              | shared, tenancy, sales                                        |
-| messaging  | Templates, sending email and SMS, delivery news (phase 2, ADR 0007)                            | shared, tenancy, settings, sales, activities                  |
-| inbox      | Received mail: webhook, matching, saving to records, platform mail to the pool (ADR 0007)      | shared, tenancy, settings, sales, activities, pool, messaging |
-| compliance | Privacy requests, audit log                                                                    | shared, tenancy, sales, activities, pool, messaging, inbox    |
-| imports    | CSV imports                                                                                    | shared, tenancy, settings, sales                              |
+| Module     | Contents                                                                                       | May use                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| shared     | Base classes, errors, paging, transactions                                                     | nothing                                                               |
+| tenancy    | Sign-in, tenants, members, teams, roles, invitations                                           | shared                                                                |
+| settings   | Tenant settings, lifecycle stages, lead sources, enquiry types, price list and standard quotes | shared, tenancy                                                       |
+| sales      | Customers, leads, quotes, projects                                                             | shared, tenancy, settings, pool                                       |
+| pool       | Pool enquiries from website forms and platforms (phase 2, ADR 0006)                            | shared, tenancy, settings                                             |
+| activities | Activities, tasks, meetings, files, notifications                                              | shared, tenancy, sales                                                |
+| messaging  | Templates, sending email and SMS, delivery news (phase 2, ADR 0007)                            | shared, tenancy, settings, sales, activities                          |
+| inbox      | Received mail: webhook, matching, saving to records, platform mail to the pool (ADR 0007)      | shared, tenancy, settings, sales, activities, pool, messaging         |
+| campaigns  | Segments, marketing campaigns, unsubscribe page (phase 2, ADR 0008)                            | shared, tenancy, settings, sales, messaging                           |
+| compliance | Privacy requests, audit log                                                                    | shared, tenancy, sales, activities, pool, messaging, inbox, campaigns |
+| imports    | CSV imports                                                                                    | shared, tenancy, settings, sales                                      |
 
 - Customers, leads, quotes and projects are one module, because winning a lead writes the lead, the project and the customer in one transaction
 - Phase 2 adds its own modules (pool, inbox, messaging, campaigns, invoicing, calendar); their rows go in this table when they are designed
@@ -116,6 +117,9 @@ Three conditions apply to every query on business data: tenant, soft delete and 
 - Quotes therefore have no access-scope filter of their own (Quote extends BaseEntity, with owner_id and team_id recording who made it): QuoteService reads the lead through the scope-filtered lead model (sales.lead.QuoteLeadService) before it shows or changes a quote
 - Filters must also apply when an entity is loaded by id (applyToLoadByKey)
 - Native SQL and JdbcClient are not filtered: they must contain the tenant, soft-delete and scope conditions themselves, and need a cross-tenant test
+- Segment audiences (campaigns, ADR 0008) are plain SQL, because a background job asks them for a campaign owner who is not signed in: SegmentAudienceQueries writes the tenant, soft-delete and scope conditions of the viewer itself
+- Campaign dispatch may discover tenant IDs across businesses with due campaigns or recipient work. The tenant job rechecks the owner's active membership and scope. Queued recipient jobs check current consent, address and access while holding the customer row lock through submission. The tenant row serializes daily-limit reservations. This counter holds timestamps and survives a person's purge.
+- The campaign unsubscribe page and authenticated broadcast webhook resolve the tenant from a random recipient token or the Postmark metadata ID. CampaignRecipientLookup returns only IDs. The two reviewed handlers then run with TenantWorkService and record consent changes through sales. CampaignPersonDataService uses the admin-only privacy exception to export or purge tenant-scoped recipient history and excludes the unsubscribe token from exports.
 - The tenant condition is never bypassed. The scope or soft-delete filter may be switched off only in the reviewed exceptions below, with the reason in a comment
 
 Reviewed exceptions:

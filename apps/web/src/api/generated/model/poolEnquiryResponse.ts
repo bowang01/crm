@@ -10,6 +10,8 @@ import type { PoolRefResponse } from './poolRefResponse';
 
 export interface PoolEnquiryResponse {
   companyName?: string;
+  consentEmail: boolean;
+  consentSms: boolean;
   email?: string;
   enquiryType?: PoolRefResponse;
   id: string;

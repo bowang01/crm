@@ -23,7 +23,9 @@ public record PoolEnquiryResponse(
         @Schema(requiredMode = REQUIRED) PoolPrivacyNotice privacyNoticeStatus,
         @Schema(requiredMode = REQUIRED) PoolEnquiryStatus status,
         @Schema(requiredMode = REQUIRED) Instant receivedAt,
-        @Schema(requiredMode = REQUIRED) int version) {
+        @Schema(requiredMode = REQUIRED) int version,
+        @Schema(requiredMode = REQUIRED) boolean consentEmail,
+        @Schema(requiredMode = REQUIRED) boolean consentSms) {
 
     /** A source or enquiry type by id and name. */
     public record PoolRefResponse(

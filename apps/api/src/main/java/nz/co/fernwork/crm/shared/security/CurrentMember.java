@@ -61,6 +61,11 @@ public record CurrentMember(
         return admin || switches.canUsePool();
     }
 
+    /** Segments and campaigns: admins always, other roles with the switch "use campaigns". */
+    public boolean mayUseCampaigns() {
+        return admin || switches.canUseCampaigns();
+    }
+
     /** The inbox of received mail: admins always, other roles with the switch "use the inbox". */
     public boolean mayUseInbox() {
         return admin || switches.canUseInbox();

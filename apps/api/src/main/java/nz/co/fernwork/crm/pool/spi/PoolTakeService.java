@@ -16,13 +16,16 @@ public class PoolTakeService {
         this.poolService = poolService;
     }
 
+    /** What the person ticked on the website form about marketing. */
+    public record FormConsent(boolean email, boolean sms) {}
+
     /**
      * Marks the open enquiry as taken by the lead just written, in the lead's transaction (the lead is
      * flushed first). The member needs the switch "use the pool"; the lead keeps the source of the
      * enquiry; an enquiry that was taken or discarded meanwhile gives CONFLICT, so the lead is not saved.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void take(UUID enquiryId, UUID sourceId, UUID leadId) {
-        poolService.takeForLead(enquiryId, sourceId, leadId);
+    public FormConsent take(UUID enquiryId, UUID sourceId, UUID leadId) {
+        return poolService.takeForLead(enquiryId, sourceId, leadId);
     }
 }

@@ -38,6 +38,8 @@ class SecurityConfiguration {
     /** Where the mail provider posts received mail (docs/adr/0007-email-sms-and-inbox.md); the request carries its own proof. */
     private static final String PUBLIC_INBOUND_PATH = "/api/v1/public/inbound/*";
 
+    private static final String PUBLIC_UNSUBSCRIBE_PATH = "/api/v1/public/unsubscribe";
+
     /**
      * Any website may post to the intake address, without credentials; every other path has no CORS
      * configuration, so browsers keep refusing other origins.
@@ -86,12 +88,21 @@ class SecurityConfiguration {
         http.csrf(csrf -> csrf.spa()
                         .csrfTokenRepository(csrfTokenRepository)
                         // The pool intake is called by other websites without a session (ADR 0006)
-                        .ignoringRequestMatchers(PUBLIC_INTAKE_PATH, PUBLIC_MESSAGES_PATH, PUBLIC_INBOUND_PATH))
+                        .ignoringRequestMatchers(
+                                PUBLIC_INTAKE_PATH,
+                                PUBLIC_MESSAGES_PATH,
+                                PUBLIC_INBOUND_PATH,
+                                PUBLIC_UNSUBSCRIBE_PATH,
+                                PUBLIC_UNSUBSCRIBE_PATH + "/*"))
                 .cors(cors -> cors.configurationSource(publicIntakeCors()))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, PUBLIC_INTAKE_PATH, PUBLIC_MESSAGES_PATH, PUBLIC_INBOUND_PATH)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_UNSUBSCRIBE_PATH, PUBLIC_UNSUBSCRIBE_PATH + "/*")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, PUBLIC_UNSUBSCRIBE_PATH, PUBLIC_UNSUBSCRIBE_PATH + "/*")
                         .permitAll()
                         // Empty unless the local development seed password is set (DevAccountService)
                         .requestMatchers(HttpMethod.GET, "/api/v1/dev/accounts")

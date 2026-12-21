@@ -15,6 +15,8 @@ const enquiry = (extra: Partial<PoolEnquiryResponse> = {}): PoolEnquiryResponse 
   id: "p-1",
   source: { id: "so-web", name: "Our website" },
   sourceDetail: "/contact",
+  consentEmail: false,
+  consentSms: false,
   enquiryType: { id: "et-repair", name: "Repair" },
   name: "Aroha Smith",
   companyName: "Kauri Ltd",

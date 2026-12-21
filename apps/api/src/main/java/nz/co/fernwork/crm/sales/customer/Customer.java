@@ -77,6 +77,14 @@ public class Customer extends OwnedEntity {
     @Column(name = "remark")
     private String remark;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "email_consent", length = 30)
+    private MarketingConsent emailConsent;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sms_consent", length = 30)
+    private MarketingConsent smsConsent;
+
     protected Customer() {}
 
     /** A customer added by hand. Data from a third-party source needs a privacy notice. */
@@ -201,6 +209,31 @@ public class Customer extends OwnedEntity {
             throw new CrmException(ErrorCode.CUSTOMER_HAS_OPEN_WORK);
         }
         markDeleted(now);
+    }
+
+    /** What the person says now about marketing on one channel. False when that was already recorded. */
+    boolean recordConsent(MarketingChannel channel, MarketingConsent consent) {
+        if (consentFor(channel).equals(Optional.of(consent))) {
+            return false;
+        }
+        if (channel == MarketingChannel.EMAIL) {
+            emailConsent = consent;
+        } else {
+            smsConsent = consent;
+        }
+        return true;
+    }
+
+    /**
+     * Consent ticked on the website form. It only counts for somebody never asked: anyone can send the form
+     * with another person's address, so it never undoes an unsubscribe.
+     */
+    boolean consentFromForm(MarketingChannel channel) {
+        return consentFor(channel).isEmpty() && recordConsent(channel, MarketingConsent.SUBSCRIBED);
+    }
+
+    Optional<MarketingConsent> consentFor(MarketingChannel channel) {
+        return Optional.ofNullable(channel == MarketingChannel.EMAIL ? emailConsent : smsConsent);
     }
 
     boolean isEnquiryOnly() {

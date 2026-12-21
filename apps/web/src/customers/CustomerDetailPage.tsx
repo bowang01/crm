@@ -38,6 +38,7 @@ import { forgetCustomer, refreshCustomers } from "./customerCache";
 import { CustomerModal } from "./CustomerModal";
 import { CustomerStatusBadge } from "./CustomerTags";
 import { HandOverModal } from "./HandOverModal";
+import { MarketingConsentCard } from "./MarketingConsentCard";
 
 /** One customer: details on top, the records that belong to it below. */
 export function CustomerDetailPage() {
@@ -118,6 +119,7 @@ export function CustomerDetailPage() {
       </Group>
       {data.privacyNoticeStatus === "PENDING" && <PrivacyAlert customer={data} />}
       <Details customer={data} />
+      <MarketingConsentCard customer={data} />
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         <CustomerLeads customerId={data.id} />
         <Panel title={t("customer.projects")} empty={t("customer.noProjects")} />

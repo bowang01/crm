@@ -58,6 +58,15 @@ public class CurrentUser {
         return member;
     }
 
+    /** A member who may use campaigns; FORBIDDEN otherwise. */
+    public CurrentMember requireCampaignUser() {
+        CurrentMember member = requireMember();
+        if (!member.mayUseCampaigns()) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        return member;
+    }
+
     /** A member who may use the pool; FORBIDDEN otherwise. */
     public CurrentMember requirePoolUser() {
         CurrentMember member = requireMember();

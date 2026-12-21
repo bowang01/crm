@@ -34,6 +34,20 @@ public class MemberLookupService {
 
     public record ActiveMember(UUID userId, Optional<UUID> teamId) {}
 
+    public record CampaignOwner(UUID userId, String email, Optional<UUID> teamId, AccessScope scope) {
+        public boolean mayOpen(Optional<UUID> ownerId, Optional<UUID> team) {
+            return scope == AccessScope.ALL
+                    || ownerId.isEmpty()
+                    || ownerId.get().equals(userId)
+                    || (scope == AccessScope.TEAM && teamId.isPresent() && teamId.equals(team));
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<CampaignOwner> findCampaignOwner(UUID userId) {
+        return memberQueries.campaignOwner(userId);
+    }
+
     /**
      * An active member with what decides which records they may open: their scope (admins have ALL) and
      * team. Read only, no lock.

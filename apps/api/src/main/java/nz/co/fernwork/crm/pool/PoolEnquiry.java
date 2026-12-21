@@ -61,6 +61,12 @@ public class PoolEnquiry extends BaseEntity {
     @Column(name = "handled_by_id")
     private UUID handledById;
 
+    @Column(name = "consent_email", nullable = false, updatable = false)
+    private boolean consentEmail;
+
+    @Column(name = "consent_sms", nullable = false, updatable = false)
+    private boolean consentSms;
+
     protected PoolEnquiry() {}
 
     /** The details of what was sent, already trimmed and cut to length; empty values are null. */
@@ -73,7 +79,9 @@ public class PoolEnquiry extends BaseEntity {
             String phone,
             String email,
             String message,
-            PoolPrivacyNotice privacyNotice) {}
+            PoolPrivacyNotice privacyNotice,
+            boolean consentEmail,
+            boolean consentSms) {}
 
     PoolEnquiry(Received received) {
         if (received.email() == null && received.phone() == null) {
@@ -89,10 +97,20 @@ public class PoolEnquiry extends BaseEntity {
         this.message = received.message();
         this.privacyNoticeStatus = received.privacyNotice();
         this.status = PoolEnquiryStatus.OPEN;
+        this.consentEmail = received.consentEmail() && received.email() != null;
+        this.consentSms = received.consentSms() && received.phone() != null;
     }
 
     UUID getSourceId() {
         return sourceId;
+    }
+
+    boolean isConsentEmail() {
+        return consentEmail;
+    }
+
+    boolean isConsentSms() {
+        return consentSms;
     }
 
     PoolEnquiryStatus getStatus() {
