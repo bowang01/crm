@@ -162,8 +162,9 @@ class ArchitectureTests {
             "pool", List.of("shared", "tenancy", "settings"),
             "sales", List.of("shared", "tenancy", "settings", "pool"),
             "activities", List.of("shared", "tenancy", "sales"),
-            "compliance", List.of("shared", "tenancy", "sales", "activities", "pool"),
-            "imports", List.of("shared", "tenancy", "settings", "sales"));
+            "compliance", List.of("shared", "tenancy", "sales", "activities", "pool", "campaigns"),
+            "imports", List.of("shared", "tenancy", "settings", "sales"),
+            "campaigns", List.of("shared", "tenancy", "settings", "sales", "messaging"));
 
     @ArchTest
     static void modulesUseOnlyTheModulesTheyMay(JavaClasses classes) {
@@ -223,15 +224,19 @@ class ArchitectureTests {
                             + " the tenant id it works for (docs/architecture.md)");
 
     @ArchTest
-    static final ArchRule onlyThePoolIntakeRunsWorkForAKeyTenant = noClasses()
+    static final ArchRule onlyReviewedPublicWorkRunsForAKeyTenant = noClasses()
             .that()
             .resideOutsideOfPackages(ROOT + ".pool..", ROOT + ".inbox..", ROOT + ".tenancy..")
+            .and()
+            .doNotHaveFullyQualifiedName(ROOT + ".campaigns.campaign.CampaignUnsubscribeService")
+            .and()
+            .doNotHaveFullyQualifiedName(ROOT + ".campaigns.campaign.CampaignBroadcastDeliveryListener")
             .should()
             .dependOnClassesThat()
             .haveFullyQualifiedName(ROOT + ".tenancy.spi.TenantWorkService")
             .because(
                     "TenantWorkService binds a tenant that came from an intake key, not from the session;"
-                            + " only the public pool intake and the inbound mail webhook may do that (docs/adr/0006-pool-intake.md, 0007)");
+                            + " only the reviewed pool, inbox and campaign entry points may do that (docs/adr/0006-pool-intake.md, 0007, 0008)");
 
     /**
      * Fails when a class implements one of our interfaces ending in Listener but its name does not end

@@ -21,6 +21,8 @@ function formCode(address: string): string {
     `  <input name="email" type="email" placeholder="Email">`,
     `  <input name="phone" placeholder="Phone">`,
     `  <textarea name="message" placeholder="How can we help?"></textarea>`,
+    `  <label><input name="consentEmail" type="checkbox"> Email me news and offers</label>`,
+    `  <label><input name="consentSms" type="checkbox"> Text me news and offers</label>`,
     `  <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true"`,
     `         style="position:absolute;left:-9999px">`,
     `  <button type="submit">Send</button>`,
@@ -34,7 +36,8 @@ function jsonCode(address: string): string {
     `Content-Type: application/json`,
     ``,
     `{ "name": "Aroha Smith", "email": "aroha@example.co.nz", "phone": "021 555 1234",`,
-    `  "company": "Kauri Ltd", "message": "Need a deck", "type": "Repair", "detail": "/contact" }`,
+    `  "company": "Kauri Ltd", "message": "Need a deck", "type": "Repair", "detail": "/contact",`,
+    `  "consentEmail": true, "consentSms": false }`,
   ].join("\n");
 }
 

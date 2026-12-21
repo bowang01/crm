@@ -87,7 +87,7 @@ Design: docs/adr/0007-email-sms-and-inbox.md.
 - An email's text may be at most 5000 characters, an SMS at most 1000. A business may write 100 SMS in any 24 hours; more are refused with TOO_MANY_REQUESTS
 - A business may write 500 emails in any 24 hours (SMS 100); more are refused with TOO_MANY_REQUESTS. The address is free text, not tied to the record's contact, because people write to partners and to a customer's other address
 - Sent messages are a record of what was sent: a correction of the person's email does not rewrite where they went (access and purge include them). Received mail takes the corrected sender email
-- Only one-to-one messages to a customer a member chose. The CRM does not send in bulk, and has no unsubscribe or consent rules yet (Sprint 13)
+- Only one-to-one messages to a customer a member chose. Bulk sending is done by campaigns only
 - The text of a message is personal information: access, correction and purge of a person include the messages of the customer; they are not logged
 
 ### Inbox
@@ -102,6 +102,37 @@ Design: docs/adr/0007-email-sms-and-inbox.md.
 - Read or unread is shared by everybody with the switch; opening a message marks it read. The menu shows the number unread
 - Messages marked as spam by the provider, automatic mail (out-of-office, bounces), mail without a sender and repeated deliveries of the same mail are dropped. Mail to an address that matches nobody is dropped
 - The messages of a person are found by sender email (case ignored); access, correction and purge of that person include them (correction replaces the old email on them; purge deletes them)
+
+## Marketing and campaigns (phase 2, Sprint 13)
+
+Design: docs/adr/0008-campaigns-and-marketing-consent.md.
+
+### Consent
+
+- Marketing consent is kept per customer and channel (email, SMS): Not asked, Subscribed or Unsubscribed. Every change is kept with when, how (by a member, the website form, the unsubscribe page, a spam complaint) and by whom
+- Whoever may open a customer can record consent or unsubscribe them
+- The website form may send consent for email and for SMS. It goes with the enquiry and is recorded on the customer when a lead is created from it. It changes only Not asked, never Unsubscribed
+- Consent covers marketing only. One-to-one messages about somebody's own job (Sprint 12) do not depend on it
+
+### Segments
+
+- A segment is a named rule shared by the business. Who: customers (have had a project), enquiries (never had a project) or everyone
+- Conditions, all optional and combined with "and": customer status; when the last project was completed (customers only); when the person first got in touch; lead source; enquiry type of any of their leads or projects; city
+- Periods are whole months before today in the tenant's time zone: less than 1, 1 to 3, 3 to 6, 6 to 11, 11 to 12, more than 12
+- Deleted customers never match. A segment used by a campaign cannot be deleted
+
+### Campaigns
+
+- Members whose role has the switch "use campaigns" (and admins) work with segments and campaigns. A campaign has an owner; who sees it follows the access scope, and it reaches only customers the owner may open, and Enquiry only customers
+- Email only. A recipient must be Subscribed for email and have an email address. Before sending, the screen shows how many match and how many are left out as not asked, unsubscribed or without an address
+- Subject and text may use {name} and {business}. The business name, contact details and unsubscribe link are added to every email; the company profile needs contact details before a campaign can be scheduled
+- Status: Draft, Scheduled, Paused, Sent. A draft needs a name and a segment. Scheduling needs a subject, a text and a send time in the future. A sent one-time campaign cannot be changed; a repeating campaign stays Scheduled and goes on until paused or moved back to Draft
+- Send time is in the tenant's time zone. Repeats are counted from the first send time, so the 31st does not drift. Resuming a repeating campaign goes on at its next time in the future; resuming a one-time campaign whose time has passed needs a new time
+- When the segment has a time condition, a person gets the campaign once per completed project or first contact, not at every send
+- Pausing a campaign cancels recipients still in the queue. Emails already accepted by the provider remain in recipient history.
+- At the daily limit of emails the rest of a send is marked Failed, not sent later
+- Unsubscribing through the link stops email marketing at once, for that business only
+- Recipients are part of a person's data: access lists what was sent to them, purge removes it
 
 ## Quotes
 

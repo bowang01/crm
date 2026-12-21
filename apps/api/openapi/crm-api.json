@@ -462,6 +462,254 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/campaigns" : {
+      "get" : {
+        "operationId" : "listCampaigns",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCampaignResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "campaign-controller" ]
+      },
+      "post" : {
+        "operationId" : "createCampaign",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveCampaignRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "campaign-controller" ]
+      }
+    },
+    "/api/v1/campaigns/audience" : {
+      "get" : {
+        "operationId" : "previewCampaignAudience",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "segmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "campaignId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignAudienceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "campaign-controller" ]
+      }
+    },
+    "/api/v1/campaigns/{id}" : {
+      "get" : {
+        "operationId" : "getCampaign",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "campaign-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateCampaign",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveCampaignRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "campaign-controller" ]
+      }
+    },
+    "/api/v1/campaigns/{id}/recipients" : {
+      "get" : {
+        "operationId" : "listCampaignRecipients",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCampaignRecipientResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "campaign-controller" ]
+      }
+    },
+    "/api/v1/campaigns/{id}/schedule" : {
+      "post" : {
+        "operationId" : "changeCampaignSchedule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeCampaignScheduleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "campaign-controller" ]
+      }
+    },
     "/api/v1/customers" : {
       "get" : {
         "operationId" : "listCustomers",
@@ -695,6 +943,91 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CustomerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/customers/{id}/consent" : {
+      "put" : {
+        "operationId" : "recordCustomerConsent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordConsentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/customers/{id}/consent-changes" : {
+      "get" : {
+        "operationId" : "listCustomerConsentChanges",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseConsentChangeResponse"
                 }
               }
             },
@@ -3469,6 +3802,117 @@
         "tags" : [ "public-message-controller" ]
       }
     },
+    "/api/v1/public/unsubscribe" : {
+      "get" : {
+        "operationId" : "getUnsubscribePage",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnsubscribePageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-unsubscribe-controller" ]
+      },
+      "post" : {
+        "operationId" : "unsubscribeFromCampaigns",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnsubscribeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "public-unsubscribe-controller" ]
+      }
+    },
+    "/api/v1/public/unsubscribe/one-click" : {
+      "get" : {
+        "operationId" : "openUnsubscribeLink",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-unsubscribe-controller" ]
+      },
+      "post" : {
+        "operationId" : "oneClickCampaignUnsubscribe",
+        "requestBody" : {
+          "content" : {
+            "application/x-www-form-urlencoded" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "List-Unsubscribe" : {
+                    "type" : "string",
+                    "pattern" : "One-Click"
+                  },
+                  "token" : {
+                    "type" : "string",
+                    "format" : "uuid"
+                  }
+                },
+                "required" : [ "List-Unsubscribe", "token" ]
+              }
+            },
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "List-Unsubscribe" : {
+                    "type" : "string",
+                    "pattern" : "One-Click"
+                  },
+                  "token" : {
+                    "type" : "string",
+                    "format" : "uuid"
+                  }
+                },
+                "required" : [ "List-Unsubscribe", "token" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-unsubscribe-controller" ]
+      }
+    },
     "/api/v1/quote-packages" : {
       "get" : {
         "operationId" : "listQuotePackages",
@@ -3754,6 +4198,189 @@
           }
         },
         "tags" : [ "quote-controller" ]
+      }
+    },
+    "/api/v1/segments" : {
+      "get" : {
+        "operationId" : "listSegments",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseSegmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "segment-controller" ]
+      },
+      "post" : {
+        "operationId" : "createSegment",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateSegmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SegmentResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "segment-controller" ]
+      }
+    },
+    "/api/v1/segments/preview" : {
+      "post" : {
+        "operationId" : "previewSegment",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SegmentRuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AudienceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "segment-controller" ]
+      }
+    },
+    "/api/v1/segments/{id}" : {
+      "delete" : {
+        "operationId" : "deleteSegment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "segment-controller" ]
+      },
+      "get" : {
+        "operationId" : "getSegment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SegmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "segment-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateSegment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateSegmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SegmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "segment-controller" ]
       }
     },
     "/api/v1/services" : {
@@ -4409,6 +5036,32 @@
         },
         "required" : [ "canDelete", "contentType", "createdAt", "customerId", "fileName", "hasThumbnail", "id", "sizeBytes", "version" ]
       },
+      "AudienceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "matched" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "noAddress" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notAsked" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receiving" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unsubscribed" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "matched", "noAddress", "notAsked", "receiving", "unsubscribed" ]
+      },
       "BillingSettingsResponse" : {
         "type" : "object",
         "properties" : {
@@ -4446,6 +5099,108 @@
           }
         },
         "required" : [ "invoicePrefix", "nextInvoiceNumber", "nextQuoteNumber", "paymentDays", "quotePrefix", "quoteValidDays", "version" ]
+      },
+      "CampaignAudienceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "audience" : {
+            "$ref" : "#/components/schemas/AudienceResponse"
+          },
+          "previouslyReached" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "audience", "previouslyReached" ]
+      },
+      "CampaignRecipientResponse" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sendAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "SENDING", "SENT", "DELIVERED", "FAILED", "BOUNCED" ]
+          }
+        },
+        "required" : [ "id", "sendAt", "status" ]
+      },
+      "CampaignResponse" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "firstSendAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nextSendAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "ownerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "repeatEvery" : {
+            "type" : "string",
+            "enum" : [ "ONCE", "WEEKLY", "MONTHLY" ]
+          },
+          "segmentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "SCHEDULED", "PAUSED", "SENT" ]
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "name", "ownerId", "repeatEvery", "segmentId", "status", "version" ]
+      },
+      "ChangeCampaignScheduleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "pause" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "pause", "version" ]
       },
       "ChangeCustomerStageRequest" : {
         "type" : "object",
@@ -4565,6 +5320,35 @@
           }
         },
         "required" : [ "currency", "gstRegistered", "name", "timeZone", "version" ]
+      },
+      "ConsentChangeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "byName" : {
+            "type" : "string"
+          },
+          "changedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "EMAIL", "SMS" ]
+          },
+          "consent" : {
+            "type" : "string",
+            "enum" : [ "SUBSCRIBED", "UNSUBSCRIBED" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "origin" : {
+            "type" : "string",
+            "enum" : [ "MEMBER", "WEBSITE_FORM", "UNSUBSCRIBE_LINK", "SPAM_COMPLAINT" ]
+          }
+        },
+        "required" : [ "changedAt", "channel", "consent", "id", "origin" ]
       },
       "CorrectPersonRequest" : {
         "type" : "object",
@@ -4958,6 +5742,20 @@
         },
         "required" : [ "leadId", "lines", "title", "validUntil" ]
       },
+      "CreateSegmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "rule" : {
+            "$ref" : "#/components/schemas/SegmentRuleRequest"
+          }
+        },
+        "required" : [ "name", "rule" ]
+      },
       "CreateServiceItemRequest" : {
         "type" : "object",
         "properties" : {
@@ -5157,6 +5955,10 @@
           "email" : {
             "type" : "string"
           },
+          "emailConsent" : {
+            "type" : "string",
+            "enum" : [ "SUBSCRIBED", "UNSUBSCRIBED" ]
+          },
           "enquiryOnly" : {
             "type" : "boolean"
           },
@@ -5192,6 +5994,10 @@
           },
           "remark" : {
             "type" : "string"
+          },
+          "smsConsent" : {
+            "type" : "string",
+            "enum" : [ "SUBSCRIBED", "UNSUBSCRIBED" ]
           },
           "source" : {
             "$ref" : "#/components/schemas/CustomerSourceResponse"
@@ -6338,6 +7144,78 @@
         },
         "required" : [ "items", "page", "pageSize", "total" ]
       },
+      "PageResponseCampaignRecipientResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CampaignRecipientResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PageResponseCampaignResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CampaignResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PageResponseConsentChangeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConsentChangeResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
       "PageResponseCustomerListItemResponse" : {
         "type" : "object",
         "properties" : {
@@ -6770,6 +7648,30 @@
         },
         "required" : [ "items", "page", "pageSize", "total" ]
       },
+      "PageResponseSegmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SegmentResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
       "PageResponseSentMessageResponse" : {
         "type" : "object",
         "properties" : {
@@ -6873,6 +7775,12 @@
           "companyName" : {
             "type" : "string"
           },
+          "consentEmail" : {
+            "type" : "boolean"
+          },
+          "consentSms" : {
+            "type" : "boolean"
+          },
           "email" : {
             "type" : "string"
           },
@@ -6915,7 +7823,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "id", "name", "privacyNoticeStatus", "receivedAt", "source", "status", "version" ]
+        "required" : [ "consentEmail", "consentSms", "id", "name", "privacyNoticeStatus", "receivedAt", "source", "status", "version" ]
       },
       "PoolRefResponse" : {
         "type" : "object",
@@ -7188,6 +8096,12 @@
         "properties" : {
           "company" : {
             "type" : "string"
+          },
+          "consentEmail" : {
+            "type" : "boolean"
+          },
+          "consentSms" : {
+            "type" : "boolean"
           },
           "detail" : {
             "type" : "string"
@@ -7462,6 +8376,20 @@
         },
         "required" : [ "createdAt", "gstAmount", "gstRate", "id", "issueDate", "lead", "lines", "number", "status", "subtotalExclGst", "title", "totalInclGst", "validUntil", "version" ]
       },
+      "RecordConsentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "EMAIL", "SMS" ]
+          },
+          "consent" : {
+            "type" : "string",
+            "enum" : [ "SUBSCRIBED", "UNSUBSCRIBED" ]
+          }
+        },
+        "required" : [ "channel", "consent" ]
+      },
       "Ref" : {
         "type" : "object",
         "properties" : {
@@ -7584,6 +8512,47 @@
           }
         },
         "required" : [ "invoicePrefix", "nextInvoiceNumber", "nextQuoteNumber", "paymentDays", "quotePrefix", "quoteValidDays", "version" ]
+      },
+      "SaveCampaignRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "firstSendAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "repeatEvery" : {
+            "type" : "string",
+            "enum" : [ "ONCE", "WEEKLY", "MONTHLY" ]
+          },
+          "schedule" : {
+            "type" : "boolean"
+          },
+          "segmentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subject" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "name", "repeatEvery", "segmentId" ]
       },
       "SaveCompanyProfileRequest" : {
         "type" : "object",
@@ -7726,6 +8695,95 @@
           }
         },
         "required" : [ "customerId", "savedAt" ]
+      },
+      "SegmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "audience" : {
+            "$ref" : "#/components/schemas/AudienceResponse"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "rule" : {
+            "$ref" : "#/components/schemas/SegmentRuleResponse"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "audience", "id", "name", "rule", "version" ]
+      },
+      "SegmentRuleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "city" : {
+            "type" : "string"
+          },
+          "completed" : {
+            "type" : "string",
+            "enum" : [ "M0_1", "M1_3", "M3_6", "M6_11", "M11_12", "M12" ]
+          },
+          "enquiryTypeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "since" : {
+            "type" : "string",
+            "enum" : [ "M0_1", "M1_3", "M3_6", "M6_11", "M11_12", "M12" ]
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stageId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "who" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMERS", "ENQUIRIES", "EVERYONE" ]
+          }
+        },
+        "required" : [ "who" ]
+      },
+      "SegmentRuleResponse" : {
+        "type" : "object",
+        "properties" : {
+          "city" : {
+            "type" : "string"
+          },
+          "completed" : {
+            "type" : "string",
+            "enum" : [ "M0_1", "M1_3", "M3_6", "M6_11", "M11_12", "M12" ]
+          },
+          "enquiryTypeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "since" : {
+            "type" : "string",
+            "enum" : [ "M0_1", "M1_3", "M3_6", "M6_11", "M11_12", "M12" ]
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stageId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "who" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMERS", "ENQUIRIES", "EVERYONE" ]
+          }
+        },
+        "required" : [ "who" ]
       },
       "SendEmailRequest" : {
         "type" : "object",
@@ -8106,6 +9164,25 @@
         },
         "required" : [ "count" ]
       },
+      "UnsubscribePageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "business" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "business" ]
+      },
+      "UnsubscribeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "token" ]
+      },
       "UpdateActivityRequest" : {
         "type" : "object",
         "properties" : {
@@ -8372,6 +9449,24 @@
           }
         },
         "required" : [ "lines", "name", "version" ]
+      },
+      "UpdateSegmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "rule" : {
+            "$ref" : "#/components/schemas/SegmentRuleRequest"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "rule", "version" ]
       },
       "UpdateServiceItemRequest" : {
         "type" : "object",

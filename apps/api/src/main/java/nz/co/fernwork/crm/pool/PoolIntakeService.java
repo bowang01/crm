@@ -88,7 +88,7 @@ public class PoolIntakeService {
             return false;
         }
         PublicEnquiryRequest request = new PublicEnquiryRequest(
-                name, email, null, null, trimTo(message, 5000), null, trimTo(detail, 300), null);
+                name, email, null, null, trimTo(message, 5000), null, trimTo(detail, 300), null, null, null);
         store(sourceId, name, Optional.of(email), Optional.empty(), request);
         return true;
     }
@@ -132,7 +132,9 @@ public class PoolIntakeService {
                 phone.orElse(null),
                 email.orElse(null),
                 clean(request.message()).orElse(null),
-                source.thirdParty() ? PoolPrivacyNotice.PENDING : PoolPrivacyNotice.NOT_REQUIRED)));
+                source.thirdParty() ? PoolPrivacyNotice.PENDING : PoolPrivacyNotice.NOT_REQUIRED,
+                Boolean.TRUE.equals(request.consentEmail()),
+                Boolean.TRUE.equals(request.consentSms()))));
         poolEnquiryRepository.flush();
     }
 

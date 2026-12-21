@@ -29,10 +29,13 @@ import type {
   CustomerMatchResponse,
   CustomerResponse,
   HandOverCustomerRequest,
+  ListCustomerConsentChangesParams,
   ListCustomersParams,
   MarkPrivacyNotifiedRequest,
   MatchCustomerParams,
+  PageResponseConsentChangeResponse,
   PageResponseCustomerListItemResponse,
+  RecordConsentRequest,
   UpdateCustomerRequest
 } from '../../model';
 
@@ -576,7 +579,184 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUpdateCustomerMutationOptions(options), queryClient);
     }
-    export const getHandOverCustomerUrl = (id: string,) => {
+    export const getRecordCustomerConsentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/customers/${id}/consent`
+}
+
+export const recordCustomerConsent = async (id: string,
+    recordConsentRequest: RecordConsentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CustomerResponse> => {
+
+  return apiFetch<CustomerResponse>(getRecordCustomerConsentUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(recordConsentRequest)
+  }
+);}
+
+
+
+
+
+export const getRecordCustomerConsentMutationKey = () => ['recordCustomerConsent'] as const;
+
+export const getRecordCustomerConsentMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCustomerConsent>>, TError,RecordCustomerConsentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCustomerConsent>>, TError,RecordCustomerConsentMutationVariables, TContext> => {
+
+const mutationKey = getRecordCustomerConsentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCustomerConsent>>, RecordCustomerConsentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  recordCustomerConsent(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCustomerConsentMutationResult = NonNullable<Awaited<ReturnType<typeof recordCustomerConsent>>>
+    export type RecordCustomerConsentMutationBody = RecordConsentRequest
+    export type RecordCustomerConsentMutationError = unknown
+    export type RecordCustomerConsentMutationVariables = {id: string;data: RecordConsentRequest}
+
+    export const useRecordCustomerConsent = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCustomerConsent>>, TError,RecordCustomerConsentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordCustomerConsent>>,
+        TError,
+        RecordCustomerConsentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordCustomerConsentMutationOptions(options), queryClient);
+    }
+    export const getListCustomerConsentChangesUrl = (id: string,
+    params?: ListCustomerConsentChangesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/customers/${id}/consent-changes?${stringifiedParams}` : `/api/v1/customers/${id}/consent-changes`
+}
+
+export const listCustomerConsentChanges = async (id: string,
+    params?: ListCustomerConsentChangesParams, options?: Parameters<typeof apiFetch>[1]): Promise<PageResponseConsentChangeResponse> => {
+
+  return apiFetch<PageResponseConsentChangeResponse>(getListCustomerConsentChangesUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCustomerConsentChangesQueryKey = (id: string,
+    params?: ListCustomerConsentChangesParams,) => {
+    const queryKey = [
+    `/api/v1/customers/${id}/consent-changes`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCustomerConsentChanges>>, unknown>;
+    }
+
+
+export const getListCustomerConsentChangesQueryOptions = <TData = Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError = unknown>(id: string,
+    params?: ListCustomerConsentChangesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCustomerConsentChangesQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCustomerConsentChanges>>> = ({ signal }) => listCustomerConsentChanges(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError> }
+}
+
+export type ListCustomerConsentChangesQueryResult = NonNullable<Awaited<ReturnType<typeof listCustomerConsentChanges>>>
+export type ListCustomerConsentChangesQueryError = unknown
+
+
+export function useListCustomerConsentChanges<TData = Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError = unknown>(
+ id: string,
+    params: undefined |  ListCustomerConsentChangesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCustomerConsentChanges>>,
+          TError,
+          Awaited<ReturnType<typeof listCustomerConsentChanges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError> }
+export function useListCustomerConsentChanges<TData = Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError = unknown>(
+ id: string,
+    params?: ListCustomerConsentChangesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCustomerConsentChanges>>,
+          TError,
+          Awaited<ReturnType<typeof listCustomerConsentChanges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError> }
+export function useListCustomerConsentChanges<TData = Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError = unknown>(
+ id: string,
+    params?: ListCustomerConsentChangesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError> }
+export function useListCustomerConsentChanges<TData = Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError = unknown>(
+ id: string,
+    params?: ListCustomerConsentChangesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError> } {
+
+  const queryOptions = getListCustomerConsentChangesQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCustomerConsentChanges>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getHandOverCustomerUrl = (id: string,) => {
 
 
 

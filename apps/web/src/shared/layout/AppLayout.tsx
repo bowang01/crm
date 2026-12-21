@@ -21,6 +21,7 @@ import {
   House,
   Inbox,
   type LucideIcon,
+  Megaphone,
   PanelLeft,
   Settings,
   SquareCheckBig,
@@ -28,6 +29,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
+import { useMayUseCampaigns } from "../../campaigns/useMayUseCampaigns";
 import { useGetSession } from "../../api/generated/endpoints/session-controller/session-controller";
 import { CustomerSpotlight } from "../../customers/CustomerSpotlight";
 import { useGetInboxSummary } from "../../api/generated/endpoints/inbox-controller/inbox-controller";
@@ -47,6 +49,7 @@ interface NavItem {
     | "nav.customers"
     | "nav.leads"
     | "nav.pool"
+    | "nav.campaigns"
     | "nav.projects"
     | "nav.tasks"
     | "nav.settings";
@@ -56,7 +59,7 @@ interface NavItem {
 }
 
 interface NavGroup {
-  labelKey: "nav.groups.work" | "nav.groups.sales" | "nav.groups.system";
+  labelKey: "nav.groups.work" | "nav.groups.sales" | "nav.groups.marketing" | "nav.groups.system";
   items: NavItem[];
 }
 
@@ -64,6 +67,7 @@ interface NavGroup {
 function useNavGroups(): NavGroup[] {
   const mayManageSettings = useMayManageSettings();
   const mayUsePool = useMayUsePool();
+  const mayUseCampaigns = useMayUseCampaigns();
   const mayUseInbox = useMayUseInbox();
   const unread = useGetInboxSummary({ query: { enabled: mayUseInbox, refetchInterval: 60_000 } })
     .data?.unread;
@@ -88,6 +92,12 @@ function useNavGroups(): NavGroup[] {
       ],
     },
   ];
+  if (mayUseCampaigns) {
+    groups.push({
+      labelKey: "nav.groups.marketing",
+      items: [{ to: "/campaigns", labelKey: "nav.campaigns", icon: Megaphone }],
+    });
+  }
   if (mayManageSettings) {
     groups.push({
       labelKey: "nav.groups.system",

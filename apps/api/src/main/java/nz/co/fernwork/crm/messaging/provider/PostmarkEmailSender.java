@@ -5,6 +5,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import nz.co.fernwork.crm.messaging.spi.BroadcastEmailSender;
 import nz.co.fernwork.crm.shared.mail.DeliveryException;
 import nz.co.fernwork.crm.shared.mail.EmailSender;
 import org.springframework.web.client.RestClient;
@@ -49,6 +50,29 @@ class PostmarkEmailSender implements EmailSender {
             }
             body.put("Attachments", attachments);
         }
+        return submit(body);
+    }
+
+    String sendBroadcast(BroadcastEmailSender.Email email, String stream) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("From", displayName(email.fromName()) + " <" + fromAddress + ">");
+        body.put("To", email.to());
+        body.put("ReplyTo", email.replyTo());
+        body.put("Subject", email.subject());
+        body.put("TextBody", email.body());
+        body.put("TrackOpens", false);
+        body.put("TrackLinks", "None");
+        body.put("MessageStream", stream);
+        body.put("Metadata", Map.of("campaignRecipient", email.recipientId().toString()));
+        body.put(
+                "Headers",
+                List.of(
+                        Map.of("Name", "List-Unsubscribe", "Value", "<" + email.unsubscribeUrl() + ">"),
+                        Map.of("Name", "List-Unsubscribe-Post", "Value", "List-Unsubscribe=One-Click")));
+        return submit(body);
+    }
+
+    private String submit(Map<String, Object> body) {
         try {
             JsonNode response = restClient
                     .post()

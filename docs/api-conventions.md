@@ -12,6 +12,13 @@
 - Concurrent edits: resources that can be edited return `version`; an update must send back the version it was based on
 - The OpenAPI spec is generated from the Spring Boot controllers by springdoc-openapi and is the single source of truth for the frontend client
 
+Campaign scheduling returns HTTP 409 for the following conditions.
+
+- `CAMPAIGN_CONTENT_REQUIRED` when the subject, message or future send time is missing.
+- `CAMPAIGN_CONTACT_REQUIRED` when the company profile has no contact details.
+- `CAMPAIGN_SENDER_UNAVAILABLE` when broadcast email or its public HTTPS address is unavailable.
+- `CAMPAIGN_SEND_IN_PROGRESS` when queued recipients still use the current campaign content.
+
 ## Error codes
 
 | Code                   | HTTP | Meaning                                                                                                                                                     |

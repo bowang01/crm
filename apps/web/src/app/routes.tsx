@@ -1,4 +1,7 @@
 import type { RouteObject } from "react-router";
+import { CampaignsPage } from "../campaigns/CampaignsPage";
+import { CampaignEditorPage } from "../campaigns/CampaignEditorPage";
+import { UnsubscribePage } from "../campaigns/UnsubscribePage";
 import { CustomerDetailPage } from "../customers/CustomerDetailPage";
 import { CustomersPage } from "../customers/CustomersPage";
 import { HomePage } from "../home/HomePage";
@@ -22,6 +25,7 @@ import { SettingsPage } from "../settings/SettingsPage";
 
 export const routes: RouteObject[] = [
   { path: "/sign-in", element: <SignInPage /> },
+  { path: "/unsubscribe", element: <UnsubscribePage /> },
   {
     element: <RequireSession />,
     children: [
@@ -40,6 +44,9 @@ export const routes: RouteObject[] = [
               { path: "leads/:id", element: <LeadDetailPage /> },
               { path: "leads/:id/win", element: <WinLeadPage /> },
               { path: "pool", element: <PoolPage /> },
+              { path: "campaigns", element: <CampaignsPage /> },
+              { path: "campaigns/new", element: <CampaignEditorPage /> },
+              { path: "campaigns/:id", element: <CampaignEditorPage /> },
               { path: "inbox", element: <InboxPage /> },
               { path: "inbox/:id", element: <InboxPage /> },
               { path: "projects", element: <ProjectsPage /> },

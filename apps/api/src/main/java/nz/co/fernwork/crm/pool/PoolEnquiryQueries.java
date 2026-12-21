@@ -25,7 +25,8 @@ class PoolEnquiryQueries {
             select new nz.co.fernwork.crm.pool.PoolEnquiryRow(
                 enquiry.id, source.id, source.name, enquiry.sourceDetail, enquiryType.id, enquiryType.name,
                 enquiry.name, enquiry.companyName, enquiry.phone, enquiry.email, enquiry.message,
-                enquiry.privacyNoticeStatus, enquiry.status, enquiry.createdAt, enquiry.version)
+                enquiry.privacyNoticeStatus, enquiry.status, enquiry.createdAt, enquiry.version,
+                enquiry.consentEmail, enquiry.consentSms)
             """;
 
     /** Inner join on the source: one in use cannot be deleted, so every enquiry has its source row. */

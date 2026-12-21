@@ -181,7 +181,10 @@ public class LeadService {
         leadRepository.flush();
         // The pool row is locked after the lead is written (docs/architecture.md, "Records of one customer")
         Objects.requireNonNullElse(request.poolEnquiryId(), Optional.<UUID>empty())
-                .ifPresent(enquiryId -> poolTakeService.take(enquiryId, request.sourceId(), lead.getId()));
+                .ifPresent(enquiryId -> {
+                    var consent = poolTakeService.take(enquiryId, request.sourceId(), lead.getId());
+                    customerService.recordFormConsent(customer.customerId(), consent.email(), consent.sms());
+                });
         // The creator may give the lead to a colleague outside their own scope
         return response(leadQueries.findAfterOwnerChange(lead.getId()));
     }

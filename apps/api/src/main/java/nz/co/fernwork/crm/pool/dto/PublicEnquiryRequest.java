@@ -6,7 +6,8 @@ package nz.co.fernwork.crm.pool.dto;
  * phone 30, company 200, message 5000, type 100, detail 300) are checked by PoolIntakeService after the
  * honeypot, so a robot always gets the same answer. website is the honeypot: a hidden input people never fill. type is
  * the name of one of the business's enquiry types; an unknown name is ignored. detail says where it came
- * from, e.g. the page.
+ * from, e.g. the page. consentEmail and consentSms are
+ * the person's tick for marketing on that channel.
  */
 public record PublicEnquiryRequest(
         String name,
@@ -16,4 +17,6 @@ public record PublicEnquiryRequest(
         String message,
         String type,
         String detail,
-        String website) {}
+        String website,
+        Boolean consentEmail,
+        Boolean consentSms) {}

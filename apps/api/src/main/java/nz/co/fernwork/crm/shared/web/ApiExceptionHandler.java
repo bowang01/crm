@@ -36,7 +36,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             "ux_lead_sources_name",
             "ux_enquiry_types_name",
             "ux_services_name",
-            "ux_quote_packages_name");
+            "ux_quote_packages_name",
+            "ux_segments_name");
 
     /** Unique email per tenant (V1); a clash written at the same time as the check is DUPLICATE_EMAIL. */
     private static final String CUSTOMER_EMAIL_INDEX = "ux_customers_email";

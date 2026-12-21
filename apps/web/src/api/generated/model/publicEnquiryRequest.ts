@@ -7,6 +7,8 @@
 
 export interface PublicEnquiryRequest {
   company?: string;
+  consentEmail?: boolean;
+  consentSms?: boolean;
   detail?: string;
   email?: string;
   message?: string;

@@ -6,7 +6,7 @@
 
 A multi-tenant SaaS CRM for businesses in New Zealand to manage customers, leads with quotes, projects, activities, tasks and meetings. Built for trades and service businesses that quote for a job, win it and then do the work.
 Each customer business is a tenant; tenants must never see each other's data.
-Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; 0003 package layout inside a model; 0004 quote PDF; 0005 file storage; 0006 pool intake; 0007 email, SMS and the inbox; new decisions start at 0008)
+Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; 0003 package layout inside a model; 0004 quote PDF; 0005 file storage; 0006 pool intake; 0007 email, SMS and the inbox; 0008 campaigns and marketing consent; new decisions start at 0009)
 
 ## Which doc to read
 

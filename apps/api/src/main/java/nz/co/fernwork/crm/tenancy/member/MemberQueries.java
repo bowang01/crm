@@ -12,6 +12,7 @@ import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
 import nz.co.fernwork.crm.tenancy.member.dto.MemberResponse;
 import nz.co.fernwork.crm.tenancy.spi.MemberLookupService.ActiveMember;
+import nz.co.fernwork.crm.tenancy.spi.MemberLookupService.CampaignOwner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -145,6 +146,27 @@ public class MemberQueries {
     private static MemberAccessRow toAccessRow(Object[] row) {
         AccessScope scope = (boolean) row[4] ? AccessScope.ALL : (AccessScope) row[3];
         return new MemberAccessRow((UUID) row[0], (String) row[1], Optional.ofNullable((UUID) row[2]), scope);
+    }
+
+    public Optional<CampaignOwner> campaignOwner(UUID userId) {
+        return entityManager
+                .createQuery("""
+                select account.email, membership.teamId, role.scope, role.admin
+                from TenantMembership membership
+                join UserAccount account on account.id = membership.userId
+                join Role role on role.id = membership.roleId
+                where membership.status = :active and account.active = true
+                  and membership.userId = :userId and (role.admin = true or role.canUseCampaigns = true)
+                """, Object[].class)
+                .setParameter("active", MembershipStatus.ACTIVE)
+                .setParameter("userId", userId)
+                .getResultStream()
+                .findFirst()
+                .map(row -> new CampaignOwner(
+                        userId,
+                        (String) row[0],
+                        Optional.ofNullable((UUID) row[1]),
+                        (boolean) row[3] ? AccessScope.ALL : (AccessScope) row[2]));
     }
 
     /** Which members a reach leaves; the same rules as CurrentMember.mayCreateFor and mayHandOverTo. */

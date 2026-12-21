@@ -89,4 +89,20 @@ class CustomerTests {
         assertThatThrownBy(() -> thirdParty.markPrivacyNotified(Instant.now())).isInstanceOf(CrmException.class);
         assertThatThrownBy(() -> direct.markPrivacyNotified(Instant.now())).isInstanceOf(CrmException.class);
     }
+
+    @Test
+    void theFormCannotUndoAnUnsubscribeButAMemberCan() {
+        Customer customer = Customer.create(DETAILS, UUID.randomUUID(), Optional.empty(), false);
+        assertThat(customer.consentFromForm(MarketingChannel.EMAIL)).isTrue();
+        assertThat(customer.recordConsent(MarketingChannel.EMAIL, MarketingConsent.UNSUBSCRIBED))
+                .isTrue();
+
+        assertThat(customer.consentFromForm(MarketingChannel.EMAIL)).isFalse();
+        assertThat(customer.consentFor(MarketingChannel.EMAIL)).contains(MarketingConsent.UNSUBSCRIBED);
+        assertThat(customer.recordConsent(MarketingChannel.EMAIL, MarketingConsent.UNSUBSCRIBED))
+                .isFalse();
+        assertThat(customer.recordConsent(MarketingChannel.EMAIL, MarketingConsent.SUBSCRIBED))
+                .isTrue();
+        assertThat(customer.consentFor(MarketingChannel.SMS)).isEmpty();
+    }
 }

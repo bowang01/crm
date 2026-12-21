@@ -5,7 +5,9 @@
  * OpenAPI spec version: v1
  */
 import type { CustomerRefResponse } from './customerRefResponse';
+import type { CustomerResponseEmailConsent } from './customerResponseEmailConsent';
 import type { CustomerResponsePrivacyNoticeStatus } from './customerResponsePrivacyNoticeStatus';
+import type { CustomerResponseSmsConsent } from './customerResponseSmsConsent';
 import type { CustomerSourceResponse } from './customerSourceResponse';
 import type { CustomerStageResponse } from './customerStageResponse';
 
@@ -17,6 +19,7 @@ export interface CustomerResponse {
   countryCode: string;
   createdAt: string;
   email?: string;
+  emailConsent?: CustomerResponseEmailConsent;
   enquiryOnly: boolean;
   enquiryType?: CustomerRefResponse;
   id: string;
@@ -28,6 +31,7 @@ export interface CustomerResponse {
   privacyNoticeStatus: CustomerResponsePrivacyNoticeStatus;
   privacyNotifiedAt?: string;
   remark?: string;
+  smsConsent?: CustomerResponseSmsConsent;
   source: CustomerSourceResponse;
   sourceDetail?: string;
   stage?: CustomerStageResponse;

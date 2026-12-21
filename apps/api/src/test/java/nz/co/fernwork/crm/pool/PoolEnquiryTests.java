@@ -60,8 +60,37 @@ class PoolEnquiryTests {
         assertThat(discarded.getLeadId()).isEmpty();
     }
 
+    @Test
+    void aTickedConsentCountsOnlyForAContactThatWasSent() {
+        PoolEnquiry enquiry = new PoolEnquiry(new Received(
+                UUID.randomUUID(),
+                null,
+                null,
+                "Aroha",
+                null,
+                "021 555 0100",
+                null,
+                null,
+                PoolPrivacyNotice.NOT_REQUIRED,
+                true,
+                true));
+
+        assertThat(enquiry.isConsentEmail()).isFalse();
+        assertThat(enquiry.isConsentSms()).isTrue();
+    }
+
     private static PoolEnquiry enquiry(String email, String phone) {
         return new PoolEnquiry(new Received(
-                UUID.randomUUID(), null, null, "Aroha", null, phone, email, null, PoolPrivacyNotice.NOT_REQUIRED));
+                UUID.randomUUID(),
+                null,
+                null,
+                "Aroha",
+                null,
+                phone,
+                email,
+                null,
+                PoolPrivacyNotice.NOT_REQUIRED,
+                false,
+                false));
     }
 }

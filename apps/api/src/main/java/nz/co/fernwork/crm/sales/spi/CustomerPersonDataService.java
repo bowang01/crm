@@ -176,6 +176,12 @@ public class CustomerPersonDataService {
                 where tenant_id = ? and quote_id in (select id from quotes where tenant_id = t.tenant_id and customer_id = ?)
                 order by id
                 """, tenantId, customerId));
+        sections.put(
+                "marketingConsentChanges",
+                rows(
+                        "select to_jsonb(t)::text from marketing_consent_changes t where tenant_id = ? and customer_id = ? order by id",
+                        tenantId,
+                        customerId));
         return sections;
     }
 
@@ -293,6 +299,11 @@ public class CustomerPersonDataService {
                 customerId,
                 true);
         delete("delete from leads where tenant_id = ? and customer_id = ?", tenantId, customerId, false);
+        delete(
+                "delete from marketing_consent_changes where tenant_id = ? and customer_id = ?",
+                tenantId,
+                customerId,
+                false);
         delete("delete from customers where tenant_id = ? and id = ?", tenantId, customerId, false);
     }
 

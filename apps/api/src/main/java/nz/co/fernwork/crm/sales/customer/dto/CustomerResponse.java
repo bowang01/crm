@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.sales.customer.MarketingConsent;
 import nz.co.fernwork.crm.sales.customer.PrivacyNoticeStatus;
 
 /** One customer with everything the detail page shows. Without an owner it is Enquiry only and has no stage. */
@@ -29,6 +30,8 @@ public record CustomerResponse(
         Optional<String> sourceDetail,
         @Schema(requiredMode = REQUIRED) PrivacyNoticeStatus privacyNoticeStatus,
         Optional<Instant> privacyNotifiedAt,
+        Optional<MarketingConsent> emailConsent,
+        Optional<MarketingConsent> smsConsent,
         Optional<String> remark,
         Optional<CustomerRefResponse> owner,
         Optional<CustomerRefResponse> team,
