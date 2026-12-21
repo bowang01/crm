@@ -6,7 +6,7 @@ Status: foundation, the pool (Sprint 11: the pool module, ADR 0006), privacy req
 
 - One Maven project in apps/api, root package nz.co.fernwork.crm
 - Flyway migrations: src/main/resources/db/migration
-- Tests sit in src/test/java. Integration tests run on PostgreSQL via Testcontainers
+- Tests sit in src/test/java. They are unit tests of business logic, plus three integration tests (@IntegrationTest, tagged "integration", on PostgreSQL via Testcontainers): the application starts, the OpenAPI spec is written, every table and column has a comment. ./mvnw test leaves the integration tests and the ArchUnit rules (ArchitectureTests) out, ./mvnw verify (CI) runs them (surefire executions in pom.xml)
 
 ## Packages
 
@@ -53,7 +53,7 @@ nz.co.fernwork.crm
 - A class that implements a Listener is named after what it does followed by the interface name, so the name shows when it runs: DefaultSettingsTenantCreatedListener implements TenantCreatedListener (ArchitectureTests checks it)
 - A model with only a few simple reads may keep them in its service; split them into a Queries class as soon as lists get filters
 - Cross-module code goes through the spi package of the other module. Two kinds: services the module offers, plain `@Service` classes without an interface (e.g. sales.spi.LeadLookupService, called by activities), and interfaces the module calls and others implement (e.g. sales.spi.CustomerDeletionListener, implemented by activities)
-- Tests mirror the packages: entity rules as plain unit tests, endpoints as integration tests on Testcontainers with a cross-tenant case
+- Tests mirror the packages: business rules (entities, small classes, pure functions) as plain unit tests. Endpoints are not covered by integration test suites (AGENTS.md, Code rules); the ArchUnit rules and the schema-comment test stay
 
 ## Business modules
 

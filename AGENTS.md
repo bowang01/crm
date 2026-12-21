@@ -35,18 +35,19 @@ Read only the docs that match the task; they are not loaded automatically.
 
 ## Commands
 
-Backend (apps/api, Docker must be running for the tests):
+Backend (apps/api):
 
-- All checks (format, compile, ArchUnit, tests on PostgreSQL via Testcontainers): ./mvnw verify
+- Development: ./mvnw test runs the unit tests (about 10 seconds, no Docker needed). The ArchUnit rules and ./mvnw verify are not part of development: CI runs them on every pull request. To check the rules yourself: ./mvnw test -Dtest=ArchitectureTests
 - Fix formatting: ./mvnw spotless:apply
-- One test class: ./mvnw test -Dtest=ApplicationTests
-- ./mvnw verify also rewrites openapi/crm-api.json; commit it with the API change
+- One unit test class: ./mvnw test -Dtest=ProjectTests
+- Write openapi/crm-api.json (needs Docker; commit it with the API change): ./mvnw test -Dtests.excluded.groups= -Dtest=OpenApiSpecTest
+- ./mvnw verify (what CI runs, about 30 seconds): format, compile, ArchUnit, the unit tests and the few integration tests tagged "integration" (application starts, OpenAPI spec, schema comments) on PostgreSQL via Testcontainers
 
 Frontend (apps/web, pnpm):
 
 - All checks: pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - Fix formatting: pnpm format
-- After an API change: run ./mvnw verify in apps/api (writes the spec), then pnpm gen:api, and commit both
+- After an API change: write the spec in apps/api (the OpenApiSpecTest command above), then pnpm gen:api, and commit both
 
 Local environment (repo root):
 
@@ -57,7 +58,7 @@ Local environment (repo root):
 - Start the prototype (localhost:8090): docker compose up -d --build prototype. Stop it: docker compose stop prototype
 - Stop without losing data: docker compose stop
 
-All checks for the side you changed must pass before committing.
+During development run ./mvnw test for the backend and all checks for the frontend; do not run ./mvnw verify.
 
 ## Layout
 
@@ -77,7 +78,7 @@ All checks for the side you changed must pass before committing.
 - The current tenant comes only from the server-side session behind the auth cookie. The switch-tenant endpoint is the only one that accepts a tenant_id from the client, and it must verify an active membership first
 - Hibernate `@TenantId` applies tenant_id to every JPA query and cannot be switched off. Hibernate filters apply access scope and soft delete; switching them off is forbidden outside the reviewed exceptions listed in docs/architecture.md. Native SQL and JdbcClient are not filtered and must contain the conditions themselves
 - Unique indexes include tenant_id (e.g. unique email per tenant, not globally)
-- Tests for any data access must include a cross-tenant case: tenant A must not read or change tenant B's data
+- Tests: write only unit tests of business logic, on the backend (entity rules, small classes, pure functions) and on the frontend (pure functions, hooks, components with real rules). No integration or endpoint test suites and no exhaustive edge-case sets unless the user asks. The ArchUnit rules and the schema-comment check stay as they are
 
 ## Code rules
 
@@ -88,7 +89,7 @@ All checks for the side you changed must pass before committing.
 - Times: Instant in Java, stored as UTC (timestamptz); each tenant has a time zone (default Pacific/Auckland) used for display and reminders
 - Locale defaults: en-NZ, dates shown as dd/MM/yyyy, NZ phone and address formats
 - Every business table is soft-deleted (deleted_at); use a query filter to hide deleted rows. Only the privacy purge physically deletes rows
-- Every new endpoint needs request validation and at least one test
+- Every new endpoint needs request validation
 - List endpoints must be paginated
 - Java: records for requests and responses, constructor injection only, no null returned from methods (use Optional)
 - No Lombok. Entities have no public setters: state changes go through methods that hold the rules (e.g. lead.win())
@@ -107,7 +108,7 @@ All checks for the side you changed must pass before committing.
 
 - Always use the Context7 MCP to look up current library docs before writing code that uses a third-party library or API. Do not write library APIs from memory
 - State the plan before changing code; for changes touching more than 3 files, propose the approach first
-- Run the checks when done; only call it finished when they all pass
+- Run the checks of Commands when done (./mvnw test for the backend, all frontend checks); only call it finished when they all pass
 - Never commit or push before the user has reviewed the changes and said to commit. When the checks pass, leave the changes uncommitted, summarise what changed and wait. This covers every change (code, tests, docs, config), including small fixes and fixes for a failed CI check; approval of a plan or of an earlier commit does not count
 
 ## Branches
