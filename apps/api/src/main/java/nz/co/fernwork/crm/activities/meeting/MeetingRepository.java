@@ -25,7 +25,9 @@ interface MeetingRepository extends Repository<Meeting, UUID> {
     /** Soft-deletes the meetings of a deleted lead with the lead's deletedAt, whoever holds them. Native. */
     @Modifying
     @Query(value = """
-            update meetings set deleted_at = :deletedAt, updated_at = :deletedAt, version = version + 1
+            update meetings set deleted_at = :deletedAt, updated_at = :deletedAt, version = version + 1,
+                   calendar_sync_state = case when calendar_sync_state = 'NONE' then 'NONE' else 'PENDING' end,
+                   calendar_attempts = case when calendar_sync_state = 'NONE' then calendar_attempts else 0 end
             where tenant_id = :tenantId and lead_id = :leadId and deleted_at is null
             """, nativeQuery = true)
     int deleteForLead(UUID tenantId, UUID leadId, Instant deletedAt);
@@ -33,7 +35,9 @@ interface MeetingRepository extends Repository<Meeting, UUID> {
     /** Soft-deletes the meetings of a deleted customer that belong to no lead, whoever holds them. Native. */
     @Modifying
     @Query(value = """
-            update meetings set deleted_at = :deletedAt, updated_at = :deletedAt, version = version + 1
+            update meetings set deleted_at = :deletedAt, updated_at = :deletedAt, version = version + 1,
+                   calendar_sync_state = case when calendar_sync_state = 'NONE' then 'NONE' else 'PENDING' end,
+                   calendar_attempts = case when calendar_sync_state = 'NONE' then calendar_attempts else 0 end
             where tenant_id = :tenantId and customer_id = :customerId and lead_id is null and deleted_at is null
             """, nativeQuery = true)
     int deleteForCustomer(UUID tenantId, UUID customerId, Instant deletedAt);
@@ -50,7 +54,7 @@ interface MeetingRepository extends Repository<Meeting, UUID> {
     @Modifying
     @Query(value = """
             update meetings set owner_id = :newOwnerId, team_id = :newTeamId, updated_at = :now,
-                   version = version + 1
+                   version = version + 1, calendar_sync_state = 'PENDING', calendar_attempts = 0
             where tenant_id = :tenantId and lead_id = :leadId and owner_id = :oldOwnerId
               and done_at is null and deleted_at is null
             """, nativeQuery = true)
@@ -60,7 +64,7 @@ interface MeetingRepository extends Repository<Meeting, UUID> {
     @Modifying
     @Query(value = """
             update meetings set owner_id = :newOwnerId, team_id = :newTeamId, updated_at = :now,
-                   version = version + 1
+                   version = version + 1, calendar_sync_state = 'PENDING', calendar_attempts = 0
             where tenant_id = :tenantId and customer_id = :customerId and lead_id is null and project_id is null
               and owner_id = :oldOwnerId and done_at is null and deleted_at is null
             """, nativeQuery = true)

@@ -37,6 +37,8 @@ import { useMayUseInbox } from "../../inbox/useMayUseInbox";
 import { useMayUsePool } from "../../pool/useMayUsePool";
 import { useSignOut } from "../../session/useSignOut";
 import { useMayManageSettings } from "../../settings/useMayManageSettings";
+import { CalendarConnectionModal } from "../../calendar/CalendarConnectionModal";
+import { useCalendarReturn } from "../../calendar/useCalendarReturn";
 import { NewMenu } from "./NewMenu";
 import { NotificationBell } from "./NotificationBell";
 import { TenantSwitcher } from "./TenantSwitcher";
@@ -223,26 +225,32 @@ function UserMenu() {
   const { t } = useTranslation();
   const session = useGetSession();
   const { signOut } = useSignOut();
+  const [calendarOpened, { open: openCalendar, close: closeCalendar }] = useDisclosure();
+  useCalendarReturn();
   const user = session.data?.user;
   if (user === undefined) {
     return null;
   }
   return (
-    <Menu position="bottom-end" width={220}>
-      <Menu.Target>
-        <UnstyledButton aria-label={t("nav.account")}>
-          <Group gap="xs" wrap="nowrap">
-            <Avatar name={user.displayName} color="initials" size="sm" />
-            <Text size="sm" visibleFrom="sm">
-              {user.displayName}
-            </Text>
-          </Group>
-        </UnstyledButton>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Label>{user.email}</Menu.Label>
-        <Menu.Item onClick={signOut}>{t("nav.signOut")}</Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
+    <>
+      <Menu position="bottom-end" width={220}>
+        <Menu.Target>
+          <UnstyledButton aria-label={t("nav.account")}>
+            <Group gap="xs" wrap="nowrap">
+              <Avatar name={user.displayName} color="initials" size="sm" />
+              <Text size="sm" visibleFrom="sm">
+                {user.displayName}
+              </Text>
+            </Group>
+          </UnstyledButton>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Label>{user.email}</Menu.Label>
+          <Menu.Item onClick={openCalendar}>{t("nav.outlook")}</Menu.Item>
+          <Menu.Item onClick={signOut}>{t("nav.signOut")}</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+      <CalendarConnectionModal opened={calendarOpened} onClose={closeCalendar} />
+    </>
   );
 }

@@ -24,7 +24,7 @@ class MeetingQueries {
                 meeting.id, meeting.type, meeting.title, meeting.startsAt, meeting.durationMinutes, meeting.place,
                 meeting.attendees, meeting.note, meeting.doneAt, meeting.customerId, meeting.leadId, lead.name,
                 meeting.projectId, project.name, meeting.ownerId, owner.displayName, meeting.createdById,
-                meeting.createdAt, meeting.version)
+                meeting.createdAt, meeting.joinUrl, meeting.calendarSyncState, meeting.calendarError, meeting.version)
             from Meeting meeting
             left join Lead lead on lead.id = meeting.leadId
             left join Project project on project.id = meeting.projectId

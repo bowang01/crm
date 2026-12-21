@@ -24,4 +24,7 @@ record MeetingRow(
         String ownerName,
         UUID createdById,
         Instant createdAt,
+        String joinUrl,
+        CalendarSyncState calendarSyncState,
+        String calendarError,
         int version) {}

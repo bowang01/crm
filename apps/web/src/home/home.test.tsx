@@ -84,6 +84,7 @@ const meeting = (extra: Partial<MeetingResponse> = {}): MeetingResponse => ({
   durationMinutes: 60,
   attendees: [],
   state: "PLANNED",
+  calendarSyncState: "NONE",
   customerId: "c-1",
   customerName: "Aroha Smith",
   canEdit: true,

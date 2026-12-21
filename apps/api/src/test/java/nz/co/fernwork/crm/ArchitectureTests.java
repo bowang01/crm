@@ -155,16 +155,20 @@ class ArchitectureTests {
     private static final String ROOT = "nz.co.fernwork.crm";
 
     /** The "May use" column of the module table in docs/architecture.md. */
-    private static final Map<String, List<String>> MAY_USE = Map.of(
-            "shared", List.of(),
-            "tenancy", List.of("shared"),
-            "settings", List.of("shared", "tenancy"),
-            "pool", List.of("shared", "tenancy", "settings"),
-            "sales", List.of("shared", "tenancy", "settings", "pool"),
-            "activities", List.of("shared", "tenancy", "sales"),
-            "compliance", List.of("shared", "tenancy", "sales", "activities", "pool", "campaigns"),
-            "imports", List.of("shared", "tenancy", "settings", "sales"),
-            "campaigns", List.of("shared", "tenancy", "settings", "sales", "messaging"));
+    private static final Map<String, List<String>> MAY_USE = Map.ofEntries(
+            Map.entry("shared", List.of()),
+            Map.entry("tenancy", List.of("shared")),
+            Map.entry("settings", List.of("shared", "tenancy")),
+            Map.entry("pool", List.of("shared", "tenancy", "settings")),
+            Map.entry("sales", List.of("shared", "tenancy", "settings", "pool")),
+            Map.entry("activities", List.of("shared", "tenancy", "sales")),
+            Map.entry(
+                    "compliance",
+                    List.of("shared", "tenancy", "sales", "activities", "pool", "campaigns", "calendar", "invoicing")),
+            Map.entry("imports", List.of("shared", "tenancy", "settings", "sales")),
+            Map.entry("campaigns", List.of("shared", "tenancy", "settings", "sales", "messaging")),
+            Map.entry("calendar", List.of("shared", "tenancy", "settings", "sales", "activities")),
+            Map.entry("invoicing", List.of("shared", "tenancy", "settings", "sales", "activities")));
 
     @ArchTest
     static void modulesUseOnlyTheModulesTheyMay(JavaClasses classes) {

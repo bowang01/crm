@@ -93,6 +93,7 @@ export function sessionIn(
               canUsePool: true,
               canUseCampaigns: true,
               canUseInbox: true,
+              canCreateInvoices: false,
               canCorrectStage: false,
               canDelete: true,
               canManageSettings: false,

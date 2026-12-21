@@ -43,8 +43,12 @@ Status: the phase 1 tables are created by apps/api/src/main/resources/db/migrati
 | 35  | segments                  | Saved rules that pick customers                        | Shared   | 2     |
 | 36  | campaigns                 | Marketing emails to a segment, once or repeating       | Owned    | 2     |
 | 37  | campaign_recipients       | One email of one campaign send and its delivery        | Child    | 2     |
+| 38  | calendar_connections      | A member's Microsoft 365 connection for Outlook        | Shared   | 2     |
+| 39  | xero_connections          | A business's Xero organisation connection              | Shared   | 2     |
+| 40  | xero_contacts             | Which Xero contact stands for which customer           | Child    | 2     |
+| 41  | invoices                  | Invoices made in Xero from a project                   | Owned    | 2     |
 
-- Phase 2, not designed in detail yet: invoices (Xero), project checklists, reviews, calendar connections (Outlook and Teams), billing (Stripe), custom fields, two-factor sign-in.
+- Phase 2, not designed in detail yet: project checklists, reviews, billing (Stripe), custom fields, two-factor sign-in.
 - Spring Session and JobRunr bring their own tables. They go in separate `session` and `jobs` schemas and are not described here.
 
 ## Common columns
@@ -222,6 +226,7 @@ Unique: (tenant_id).
 | can_delete          | boolean      | no   | Delete leads and customers                                                                   |
 | can_manage_settings | boolean      | no   | Business settings, lifecycles, sources, price list, templates                                |
 | can_manage_members  | boolean      | no   | Invite members, change their role and team, deactivate. Giving the Admin role needs is_admin |
+| can_create_invoices | boolean      | no   | Make invoices in Xero from a project (ADR 0009). Default false                               |
 
 - Unique: (tenant_id) where is_admin.
 - A role used by a membership or invitation cannot be deleted.
@@ -498,20 +503,24 @@ Index: (tenant_id, customer_id, occurred_at desc), and the same for lead_id and 
 
 ### meetings
 
-| Column            | Type         | Null | Notes                                         |
-| ----------------- | ------------ | ---- | --------------------------------------------- |
-| type              | varchar(30)  | no   | SITE, TEAMS, PHONE                            |
-| title             | varchar(300) | no   |                                               |
-| starts_at         | timestamptz  | no   |                                               |
-| duration_minutes  | integer      | no   |                                               |
-| place             | varchar(500) | yes  |                                               |
-| attendees         | jsonb        | no   | Email addresses of invited people; default [] |
-| note              | text         | yes  |                                               |
-| done_at           | timestamptz  | yes  | Set when the result is saved as an activity   |
-| calendar_event_id | varchar(300) | yes  | Outlook event (phase 2)                       |
-| join_url          | varchar(500) | yes  | Teams link (phase 2)                          |
+| Column              | Type         | Null | Notes                                                                                         |
+| ------------------- | ------------ | ---- | --------------------------------------------------------------------------------------------- |
+| type                | varchar(30)  | no   | SITE, TEAMS, PHONE                                                                            |
+| title               | varchar(300) | no   |                                                                                               |
+| starts_at           | timestamptz  | no   |                                                                                               |
+| duration_minutes    | integer      | no   |                                                                                               |
+| place               | varchar(500) | yes  |                                                                                               |
+| attendees           | jsonb        | no   | Email addresses of invited people; default []                                                 |
+| note                | text         | yes  |                                                                                               |
+| done_at             | timestamptz  | yes  | Set when the result is saved as an activity                                                   |
+| calendar_event_id   | varchar(300) | yes  | Outlook event (ADR 0009)                                                                      |
+| join_url            | varchar(500) | yes  | Teams link (ADR 0009)                                                                         |
+| calendar_user_id    | uuid         | yes  | Member whose calendar holds the event; FK (tenant_id, calendar_user_id) to tenant_memberships |
+| calendar_sync_state | varchar(30)  | no   | NONE, PENDING, SYNCING, SYNCED, FAILED; default NONE |
+| calendar_attempts | integer | no | Failed tries of the current change; default 0 |
+| calendar_error      | varchar(50)  | yes  | Error code of the last failed sync; never a message from Microsoft                            |
 
-Indexes: (tenant_id, owner_id, starts_at), (tenant_id, team_id).
+Indexes: (tenant_id, owner_id, starts_at), (tenant_id, team_id), (tenant_id, calendar_user_id) and a partial index on calendar_sync_state = PENDING.
 
 ### attachments
 
@@ -609,20 +618,20 @@ Owned.
 
 Child of campaigns: one email of one send.
 
-| Column              | Type         | Null | Notes                                                              |
-| ------------------- | ------------ | ---- | ------------------------------------------------------------------ |
-| campaign_id         | uuid         | no   | FK to campaigns                                                    |
-| customer_id         | uuid         | no   | FK to customers                                                    |
-| send_at             | timestamptz  | no   | The scheduled time of this send                                    |
+| Column              | Type         | Null | Notes                                                                    |
+| ------------------- | ------------ | ---- | ------------------------------------------------------------------------ |
+| campaign_id         | uuid         | no   | FK to campaigns                                                          |
+| customer_id         | uuid         | no   | FK to customers                                                          |
+| send_at             | timestamptz  | no   | The scheduled time of this send                                          |
 | anchor_at           | timestamptz  | yes  | The exact project completion or first contact the time condition matched |
-| to_address          | varchar(256) | no   |                                                                    |
-| status              | varchar(30)  | no   | QUEUED, SENDING, SENT, DELIVERED, FAILED, BOUNCED                  |
-| error_code          | varchar(60)  | yes  |                                                                    |
-| provider_message_id | varchar(100) | yes  |                                                                    |
-| unsubscribe_token   | varchar(40)  | no   | Random, lowercase. Unique across tenants                           |
-| sent_at             | timestamptz  | yes  |                                                                    |
-| attempted_at        | timestamptz  | yes  | When the attempt reserved a place in the rolling sending limit     |
-| complained_at       | timestamptz  | yes  | When the first spam complaint was processed                        |
+| to_address          | varchar(256) | no   |                                                                          |
+| status              | varchar(30)  | no   | QUEUED, SENDING, SENT, DELIVERED, FAILED, BOUNCED                        |
+| error_code          | varchar(60)  | yes  |                                                                          |
+| provider_message_id | varchar(100) | yes  |                                                                          |
+| unsubscribe_token   | varchar(40)  | no   | Random, lowercase. Unique across tenants                                 |
+| sent_at             | timestamptz  | yes  |                                                                          |
+| attempted_at        | timestamptz  | yes  | When the attempt reserved a place in the rolling sending limit           |
+| complained_at       | timestamptz  | yes  | When the first spam complaint was processed                              |
 
 - Unique: (tenant_id, campaign_id, customer_id, send_at); (tenant_id, campaign_id, customer_id, anchor_at) when there is an anchor; (unsubscribe_token).
 - Indexes: (tenant_id, customer_id), (provider_message_id) and a partial index for pending sends.
@@ -698,6 +707,88 @@ Mail that reached the business's inbox address. Shared group: no owner; the role
 - Unique: (tenant_id, internet_message_id) where deleted_at is null.
 - Indexes: (tenant_id, received_at desc), (tenant_id, lower(from_email)), (tenant_id, read_at) where read_at is null, (tenant_id, reply_to_sent_id).
 - The privacy purge deletes the messages whose sender email is the customer's email, and the messages filed on the customer's records.
+
+## Integration tables (phase 2)
+
+Design: docs/adr/0009-outlook-calendar-and-xero-invoices.md. Also in this sprint: roles.can_create_invoices (boolean, not null, default false; the migration sets it true for roles with can_manage_settings, new default Manager and Admin get true).
+
+Tokens are stored encrypted (AES-256-GCM, a random nonce in front, base64 text). Nothing here is ever returned by the API.
+
+### calendar_connections
+
+Shared: one live row per member, visible only to that member (access is checked in the service, not by scope).
+
+| Column                  | Type         | Null | Notes                                                              |
+| ----------------------- | ------------ | ---- | ------------------------------------------------------------------ |
+| user_id                 | uuid         | no   | The member; FK (tenant_id, user_id) to tenant_memberships          |
+| provider                | varchar(30)  | no   | MICROSOFT                                                          |
+| account_email           | varchar(256) | no   | The Microsoft account, shown in the settings. Personal information |
+| refresh_token_encrypted | text         | yes  | Null only after a disconnect                                       |
+| access_token_encrypted  | text         | yes  | Kept until shortly before it expires                               |
+| access_token_expires_at | timestamptz  | yes  |                                                                    |
+| status                  | varchar(30)  | no   | ACTIVE, NEEDS_RECONNECT                                            |
+| connected_at            | timestamptz  | no   |                                                                    |
+
+- Unique: (tenant_id, user_id, provider) where deleted_at is null. Disconnecting soft-deletes the row and clears both token columns. CHECK: a row that is not deleted has a refresh token.
+
+### xero_connections
+
+Shared: at most one live row per tenant.
+
+| Column                  | Type         | Null | Notes                                                 |
+| ----------------------- | ------------ | ---- | ----------------------------------------------------- |
+| xero_tenant_id          | varchar(40)  | no   | The Xero organisation id, sent as Xero-tenant-id      |
+| organisation_name       | varchar(200) | yes  | Shown in the settings                                 |
+| refresh_token_encrypted | text         | no   |                                                       |
+| access_token_encrypted  | text         | yes  |                                                       |
+| access_token_expires_at | timestamptz  | yes  |                                                       |
+| status                  | varchar(30)  | no   | ACTIVE, NEEDS_RECONNECT                               |
+| sales_account_code      | varchar(10)  | no   | Default 200                                           |
+| connected_at            | timestamptz  | no   |                                                       |
+| connected_by_id         | uuid         | no   | FK (tenant_id, connected_by_id) to tenant_memberships |
+
+- Unique: (tenant_id) where deleted_at is null. The refresh token is replaced and saved before the new access token is used, with the row locked.
+
+### xero_contacts
+
+Child of customers: access follows the customer.
+
+| Column          | Type        | Null | Notes                              |
+| --------------- | ----------- | ---- | ---------------------------------- |
+| customer_id     | uuid        | no   | FK to customers                    |
+| xero_tenant_id  | varchar(40) | no   | The organisation the contact is in |
+| xero_contact_id | varchar(40) | no   |                                    |
+
+- Unique: (tenant_id, customer_id, xero_tenant_id) where deleted_at is null.
+
+### invoices
+
+Owned: the owner is the project's owner at the time; access follows the project, like quotes follow their lead.
+
+| Column              | Type          | Null | Notes                                                                 |
+| ------------------- | ------------- | ---- | --------------------------------------------------------------------- |
+| customer_id         | uuid          | no   | FK to customers                                                       |
+| project_id          | uuid          | no   | FK to projects                                                        |
+| quote_id            | uuid          | no   | FK to quotes: the quote it was made from                              |
+| share_percent       | numeric(5,2)  | no   | 0.01 to 100.00                                                        |
+| status              | varchar(30)   | no   | CREATING, FAILED, DRAFT, SUBMITTED, AUTHORISED, PAID, VOIDED, DELETED |
+| xero_invoice_id     | varchar(40)   | yes  | Set when Xero accepted it. Unique per tenant where not null           |
+| invoice_number      | varchar(50)   | yes  | Given by Xero                                                         |
+| issue_date          | date          | no   |                                                                       |
+| due_date            | date          | no   | Copied from Xero on every sync                                        |
+| gst_rate            | numeric(5,4)  | no   | From the quote                                                        |
+| subtotal_excl_gst   | numeric(18,2) | no   | The CRM's amounts at creation; Xero's are used from the first sync    |
+| gst_amount          | numeric(18,2) | no   |                                                                       |
+| total_incl_gst      | numeric(18,2) | no   |                                                                       |
+| amount_due          | numeric(18,2) | no   | Total at creation, then from Xero                                     |
+| amount_paid         | numeric(18,2) | no   | Default 0                                                             |
+| error_code          | varchar(50)   | yes  | Why it Failed; never a message from Xero                              |
+| last_synced_at      | timestamptz   | yes  |                                                                       |
+| overdue_notified_at | timestamptz   | yes  | Cleared when the due date moves to a day that is not overdue          |
+| lines | jsonb | no | The invoice lines sent to Xero: description, quantity, unitPrice. Written once |
+| contact | jsonb | no | Name, email and phone of the customer when the invoice was made, to make the Xero contact. Written once; personal information |
+
+- Indexes: (tenant_id, project_id), (tenant_id, customer_id), (tenant_id, quote_id), (tenant_id, owner_id), (tenant_id, team_id); a partial index on status in (CREATING, DRAFT, SUBMITTED, AUTHORISED) for the hourly sync.
 
 ## Other tables
 

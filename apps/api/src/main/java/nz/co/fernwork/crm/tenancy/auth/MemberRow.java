@@ -28,6 +28,7 @@ record MemberRow(
         boolean canManageSettings,
         boolean canManageMembers,
         boolean canUseInbox,
+        boolean canCreateInvoices,
         UUID membershipTeamId,
         UUID teamId,
         String teamName) {
@@ -41,7 +42,8 @@ record MemberRow(
                 canDelete,
                 canManageSettings,
                 canManageMembers,
-                canUseInbox);
+                canUseInbox,
+                canCreateInvoices);
         return new CurrentMember(
                 userId,
                 tenantId,
@@ -68,7 +70,8 @@ record MemberRow(
                 canDelete,
                 canManageSettings,
                 canManageMembers,
-                canUseInbox);
+                canUseInbox,
+                canCreateInvoices);
         Optional<SessionResponse.Team> team =
                 Optional.ofNullable(teamId).map(id -> new SessionResponse.Team(id, teamName));
         return new SessionResponse.CurrentTenant(tenantId, tenantName, timeZone, currency, locale, role, team);

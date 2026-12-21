@@ -14,5 +14,9 @@ public enum AuditAction {
     /** The details of one person were corrected in all records (privacy request: correction). */
     CORRECTION,
     /** A CSV file was imported. */
-    IMPORT
+    IMPORT,
+    /** A member or admin linked an outside service (Outlook, Xero). */
+    CONNECT,
+    /** An outside service was unlinked. */
+    DISCONNECT
 }

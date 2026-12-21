@@ -159,6 +159,7 @@ describe("meetings on a project", () => {
       durationMinutes: 45,
       attendees: [],
       state: "PLANNED",
+      calendarSyncState: "NONE",
       customerId: "c-1",
       owner: { id: tom.id, name: tom.displayName },
       canEdit: true,

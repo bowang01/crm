@@ -58,6 +58,15 @@ public class CurrentUser {
         return member;
     }
 
+    /** A member who may make invoices; FORBIDDEN otherwise. */
+    public CurrentMember requireInvoiceMaker() {
+        CurrentMember member = requireMember();
+        if (!member.mayCreateInvoices()) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        return member;
+    }
+
     /** A member who may use campaigns; FORBIDDEN otherwise. */
     public CurrentMember requireCampaignUser() {
         CurrentMember member = requireMember();

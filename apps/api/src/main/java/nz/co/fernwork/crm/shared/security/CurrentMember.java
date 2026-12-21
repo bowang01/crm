@@ -23,7 +23,8 @@ public record CurrentMember(
             boolean canDelete,
             boolean canManageSettings,
             boolean canManageMembers,
-            boolean canUseInbox) {}
+            boolean canUseInbox,
+            boolean canCreateInvoices) {}
 
     /**
      * Whether the member may create records for this colleague (the role's "create for" reach): ALL for
@@ -69,6 +70,11 @@ public record CurrentMember(
     /** The inbox of received mail: admins always, other roles with the switch "use the inbox". */
     public boolean mayUseInbox() {
         return admin || switches.canUseInbox();
+    }
+
+    /** Making invoices in Xero from a project: admins always, other roles with the switch "create invoices". */
+    public boolean mayCreateInvoices() {
+        return admin || switches.canCreateInvoices();
     }
 
     /** Correcting a lead stage: admins always, other roles with the switch "correct". */

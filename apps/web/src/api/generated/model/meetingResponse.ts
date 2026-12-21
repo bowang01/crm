@@ -6,11 +6,14 @@
  */
 import type { MeetingPersonResponse } from './meetingPersonResponse';
 import type { MeetingRecordResponse } from './meetingRecordResponse';
+import type { MeetingResponseCalendarSyncState } from './meetingResponseCalendarSyncState';
 import type { MeetingResponseState } from './meetingResponseState';
 import type { MeetingResponseType } from './meetingResponseType';
 
 export interface MeetingResponse {
   attendees: string[];
+  calendarError?: string;
+  calendarSyncState: MeetingResponseCalendarSyncState;
   canEdit: boolean;
   createdAt: string;
   customerId: string;
@@ -18,6 +21,7 @@ export interface MeetingResponse {
   doneAt?: string;
   durationMinutes: number;
   id: string;
+  joinUrl?: string;
   lead?: MeetingRecordResponse;
   note?: string;
   owner?: MeetingPersonResponse;

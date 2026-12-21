@@ -72,6 +72,12 @@ class MeetingController {
         return meetingService.saveResult(id, body);
     }
 
+    /** Tries again to write a meeting that failed to reach the owner's Outlook calendar. */
+    @PostMapping("/{id}/calendar-sync")
+    MeetingResponse retryMeetingCalendarSync(@PathVariable UUID id) {
+        return meetingService.retryCalendarSync(id);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteMeeting(@PathVariable UUID id) {
