@@ -43,4 +43,7 @@ Campaign scheduling returns HTTP 409 for the following conditions.
 | IN_USE                 | 409  | A stage, role, team, lead source, enquiry type or service that is in use cannot be deleted                                                                  |
 | ONLY_ADMIN             | 409  | The only admin cannot change their own role                                                                                                                 |
 | CANNOT_DEACTIVATE_SELF | 409  | Members cannot deactivate themselves                                                                                                                        |
+| INTEGRATION_NOT_CONFIGURED | 503 | Connecting an outside service (Outlook, Xero) is not possible because the server has no token key or no app settings for it (docs/adr/0009) |
+| XERO_NOT_CONNECTED | 409 | An invoice cannot be made or tried again because the business has no working Xero connection (docs/adr/0009) |
+| INTEGRATION_NOT_CONFIGURED | 503 | Connecting an outside service (Outlook, Xero) is not possible because the server has no token key or no app settings for it (docs/adr/0009) |
 | INTERNAL_ERROR         | 500  | Unexpected error                                                                                                                                            |

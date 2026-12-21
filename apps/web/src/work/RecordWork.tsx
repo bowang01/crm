@@ -1,4 +1,5 @@
 import {
+  Anchor,
   ActionIcon,
   Alert,
   Badge,
@@ -42,6 +43,7 @@ import { useFormatDateTime, useFormatDay } from "../shared/format";
 import {
   useDeleteMeeting,
   useListMeetings,
+  useRetryMeetingCalendarSync,
 } from "../api/generated/endpoints/meeting-controller/meeting-controller";
 import { MessagesPanel } from "../messaging/MessagesPanel";
 import { ActivityModal } from "./ActivityModal";
@@ -108,6 +110,40 @@ function PanelState({
   );
 }
 
+const SYNC_ERRORS = ["RECONNECT_NEEDED", "REJECTED", "UNAVAILABLE", "INTERNAL_ERROR"] as const;
+
+/** The error code of a failed Outlook write, when it is one the page has a text for. */
+function syncErrorKey(code: string | undefined): (typeof SYNC_ERRORS)[number] | undefined {
+  return SYNC_ERRORS.find((known) => known === code);
+}
+
+/** Whether the meeting is on its way to, or failed to reach, the owner's Outlook (docs/adr/0009). */
+function MeetingSyncStatus({
+  meeting,
+  onRetry,
+}: {
+  meeting: MeetingResponse;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  const state = meeting.calendarSyncState;
+  if (state !== "PENDING" && state !== "SYNCING" && state !== "FAILED") return null;
+  const error = syncErrorKey(meeting.calendarError);
+  return (
+    <Group gap="xs">
+      <Text size="xs" c={state === "FAILED" ? "red" : "dimmed"}>
+        {t(`meeting.sync.${state}`)}
+        {error !== undefined && ` (${t(`meeting.sync.${error}`)})`}
+      </Text>
+      {state === "FAILED" && meeting.canEdit && (
+        <Anchor component="button" type="button" size="xs" onClick={onRetry}>
+          {t("meeting.sync.retry")}
+        </Anchor>
+      )}
+    </Group>
+  );
+}
+
 function MeetingPanel({ subject }: { subject: WorkSubject }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -115,6 +151,16 @@ function MeetingPanel({ subject }: { subject: WorkSubject }) {
   const meetings = useListMeetings({ ...subject, pageSize: 100 });
   const [editing, setEditing] = useState<MeetingResponse | "new" | null>(null);
   const [resulting, setResulting] = useState<MeetingResponse | null>(null);
+  const retrySync = useRetryMeetingCalendarSync({
+    mutation: {
+      onSuccess: () => {
+        void refreshWork(queryClient);
+      },
+      onError: (error) => {
+        notifications.show({ color: "red", message: t(apiErrorKey(error)) });
+      },
+    },
+  });
   const remove = useDeleteMeeting({
     mutation: {
       onSuccess: () => {
@@ -170,6 +216,17 @@ function MeetingPanel({ subject }: { subject: WorkSubject }) {
                   .filter((part) => part !== undefined)
                   .join(" · ")}
               </Text>
+              {meeting.joinUrl?.startsWith("https://") === true && (
+                <Anchor href={meeting.joinUrl} target="_blank" rel="noreferrer" size="xs">
+                  {t("meeting.joinTeams")}
+                </Anchor>
+              )}
+              <MeetingSyncStatus
+                meeting={meeting}
+                onRetry={() => {
+                  retrySync.mutate({ id: meeting.id });
+                }}
+              />
             </div>
             {meeting.canEdit && (
               <Menu position="bottom-end">

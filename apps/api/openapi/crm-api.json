@@ -1571,6 +1571,348 @@
         "tags" : [ "inbox-controller" ]
       }
     },
+    "/api/v1/integrations/calendar" : {
+      "delete" : {
+        "operationId" : "disconnectCalendar",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "calendar-connection-controller" ]
+      },
+      "get" : {
+        "operationId" : "getCalendarConnection",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-connection-controller" ]
+      }
+    },
+    "/api/v1/integrations/calendar/connect" : {
+      "post" : {
+        "operationId" : "startCalendarConnection",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StartCalendarConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-connection-controller" ]
+      }
+    },
+    "/api/v1/integrations/microsoft/callback" : {
+      "get" : {
+        "operationId" : "finishCalendarConnection",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "code",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "error",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-connection-controller" ]
+      }
+    },
+    "/api/v1/integrations/xero" : {
+      "delete" : {
+        "operationId" : "disconnectXero",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "xero-connection-controller" ]
+      },
+      "get" : {
+        "operationId" : "getXeroConnection",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XeroConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "xero-connection-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateXeroSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateXeroSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XeroConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "xero-connection-controller" ]
+      }
+    },
+    "/api/v1/integrations/xero/callback" : {
+      "get" : {
+        "operationId" : "finishXeroConnection",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "code",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "error",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "xero-connection-controller" ]
+      }
+    },
+    "/api/v1/integrations/xero/connect" : {
+      "post" : {
+        "operationId" : "startXeroConnection",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StartXeroConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "xero-connection-controller" ]
+      }
+    },
+    "/api/v1/invoices" : {
+      "get" : {
+        "operationId" : "listInvoices",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseInvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      },
+      "post" : {
+        "operationId" : "createInvoice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateInvoiceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/quote-options" : {
+      "get" : {
+        "operationId" : "listInvoiceQuoteOptions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseInvoiceQuoteOptionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/sync" : {
+      "post" : {
+        "operationId" : "syncInvoices",
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/{id}/retry" : {
+      "post" : {
+        "operationId" : "retryInvoice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
     "/api/v1/lead-sources" : {
       "get" : {
         "operationId" : "listLeadSources",
@@ -2481,6 +2823,33 @@
           },
           "required" : true
         },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meeting-controller" ]
+      }
+    },
+    "/api/v1/meetings/{id}/calendar-sync" : {
+      "post" : {
+        "operationId" : "retryMeetingCalendarSync",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -5100,6 +5469,28 @@
         },
         "required" : [ "invoicePrefix", "nextInvoiceNumber", "nextQuoteNumber", "paymentDays", "quotePrefix", "quoteValidDays", "version" ]
       },
+      "CalendarConnectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accountEmail" : {
+            "type" : "string"
+          },
+          "available" : {
+            "type" : "boolean"
+          },
+          "connected" : {
+            "type" : "boolean"
+          },
+          "local" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "NEEDS_RECONNECT" ]
+          }
+        },
+        "required" : [ "available", "connected", "local" ]
+      },
       "CampaignAudienceResponse" : {
         "type" : "object",
         "properties" : {
@@ -5497,6 +5888,25 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "CreateInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quoteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sharePercent" : {
+            "type" : "number",
+            "maximum" : 100.00,
+            "minimum" : 0.01
+          }
+        },
+        "required" : [ "projectId", "quoteId", "sharePercent" ]
       },
       "CreateLeadRequest" : {
         "type" : "object",
@@ -6332,6 +6742,107 @@
         },
         "required" : [ "unread" ]
       },
+      "InvoiceQuoteOptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "issueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "subtotalExclGst" : {
+            "type" : "number"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "totalInclGst" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "id", "issueDate", "number", "status", "subtotalExclGst", "title", "totalInclGst" ]
+      },
+      "InvoiceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amountDue" : {
+            "type" : "number"
+          },
+          "amountPaid" : {
+            "type" : "number"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "gstAmount" : {
+            "type" : "number"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "issueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lastSyncedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quoteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sharePercent" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "CREATING", "FAILED", "DRAFT", "SUBMITTED", "AUTHORISED", "PAID", "VOIDED", "DELETED" ]
+          },
+          "subtotalExclGst" : {
+            "type" : "number"
+          },
+          "totalInclGst" : {
+            "type" : "number"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "xeroInvoiceId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountDue", "amountPaid", "createdAt", "dueDate", "gstAmount", "id", "issueDate", "overdue", "projectId", "quoteId", "sharePercent", "status", "subtotalExclGst", "totalInclGst", "version" ]
+      },
       "JsonNode" : { },
       "LeadBoardColumnResponse" : {
         "type" : "object",
@@ -6893,6 +7404,13 @@
               "type" : "string"
             }
           },
+          "calendarError" : {
+            "type" : "string"
+          },
+          "calendarSyncState" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PENDING", "SYNCING", "SYNCED", "FAILED" ]
+          },
           "canEdit" : {
             "type" : "boolean"
           },
@@ -6918,6 +7436,9 @@
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "joinUrl" : {
+            "type" : "string"
           },
           "lead" : {
             "$ref" : "#/components/schemas/MeetingRecordResponse"
@@ -6954,7 +7475,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "attendees", "canEdit", "createdAt", "customerId", "durationMinutes", "id", "startsAt", "state", "title", "type", "version" ]
+        "required" : [ "attendees", "calendarSyncState", "canEdit", "createdAt", "customerId", "durationMinutes", "id", "startsAt", "state", "title", "type", "version" ]
       },
       "MemberResponse" : {
         "type" : "object",
@@ -7295,6 +7816,54 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/InboxMessageResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PageResponseInvoiceQuoteOptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceQuoteOptionResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PageResponseInvoiceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceResponse"
             }
           },
           "page" : {
@@ -8425,6 +8994,9 @@
           "canCorrectStage" : {
             "type" : "boolean"
           },
+          "canCreateInvoices" : {
+            "type" : "boolean"
+          },
           "canDelete" : {
             "type" : "boolean"
           },
@@ -8463,7 +9035,7 @@
             "enum" : [ "OWN", "TEAM", "ALL" ]
           }
         },
-        "required" : [ "admin", "canCorrectStage", "canDelete", "canManageMembers", "canManageSettings", "canUseCampaigns", "canUseInbox", "canUsePool", "createScope", "handOverScope", "id", "name", "scope" ]
+        "required" : [ "admin", "canCorrectStage", "canCreateInvoices", "canDelete", "canManageMembers", "canManageSettings", "canUseCampaigns", "canUseInbox", "canUsePool", "createScope", "handOverScope", "id", "name", "scope" ]
       },
       "SaveBillingSettingsRequest" : {
         "type" : "object",
@@ -9029,6 +9601,24 @@
         },
         "required" : [ "color", "name", "needsQuote", "version" ]
       },
+      "StartCalendarConnectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "authorizationUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "authorizationUrl" ]
+      },
+      "StartXeroConnectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "authorizationUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "authorizationUrl" ]
+      },
       "SwitchTenantRequest" : {
         "type" : "object",
         "properties" : {
@@ -9523,6 +10113,21 @@
         },
         "required" : [ "assigneeId", "title", "version" ]
       },
+      "UpdateXeroSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "salesAccountCode" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[A-Za-z0-9._-]{1,10}"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "salesAccountCode" ]
+      },
       "UploaderResponse" : {
         "type" : "object",
         "properties" : {
@@ -9574,6 +10179,35 @@
           }
         },
         "required" : [ "amount", "projectName", "version" ]
+      },
+      "XeroConnectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          },
+          "connected" : {
+            "type" : "boolean"
+          },
+          "local" : {
+            "type" : "boolean"
+          },
+          "organisationName" : {
+            "type" : "string"
+          },
+          "salesAccountCode" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "NEEDS_RECONNECT" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "available", "connected", "local", "version" ]
       }
     }
   }

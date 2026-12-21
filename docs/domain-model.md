@@ -164,7 +164,7 @@ Design: docs/adr/0008-campaigns-and-marketing-consent.md.
 - Whoever may open a lead, project or customer also sees what colleagues added to it. Rows of a lead or project follow that lead or project; other rows follow the customer
 - A record's page lists what was added to that record itself: a customer page shows only the rows that belong to no lead or project, a won lead's rows also show on its project
 - Only whoever wrote an activity, or an admin, changes or deletes it. A task is changed, reassigned or deleted by its assignee, whoever added it, or an admin; whoever may open its record can mark it done or open again. A task is assigned to an active member within the role's "create for" reach
-- A meeting is planned until its result is saved: the result becomes an activity on the same record (site visit: visit, phone call: call, Teams meeting: note) and the meeting is done. Only a planned meeting can be changed. Invited people are email addresses; the CRM sends no invitations yet
+- A meeting is planned until its result is saved: the result becomes an activity on the same record (site visit: visit, phone call: call, Teams meeting: note) and the meeting is done. Only a planned meeting can be changed. Invited people are email addresses; the CRM sends no invitations itself (Outlook does when the meeting is in the owner's calendar, see "Calendar")
 - A note can tell colleagues who may open the record under their own access scope; and only they can be given a task on it
 - A task's due date is a day in the tenant's time zone; My tasks groups open tasks as overdue, today, the next 7 days, later and no due date
 
@@ -177,6 +177,32 @@ Design: docs/adr/0008-campaigns-and-marketing-consent.md.
 - Up to 20 MB a file. Allowed: photos (JPG, PNG, GIF, WebP, HEIC), PDF, Word, Excel, PowerPoint, TXT and CSV. JPG, PNG and GIF get a thumbnail (640 pixels at most). Where and how files are kept: docs/adr/0005-file-storage.md
 - Deleting a file hides it; its content stays on disk until the privacy purge (Sprint 10) removes it
 - Photos can show a person: the purge and the export of one person must include the files of their records
+
+## Calendar (Outlook and Teams, phase 2)
+
+Design: docs/adr/0009-outlook-calendar-and-xero-invoices.md.
+
+- A member can connect their own Microsoft 365 account. Nobody else can see, use or disconnect that connection
+- A meeting owned by a member with a working connection is written to that member's Outlook calendar: planning creates the event, changing updates it, deleting the meeting (or its lead, project or customer) deletes it. Saving the result leaves it. Changes made in Outlook are not read back
+- Invited people become Outlook attendees and get the invitation from Outlook
+- A Teams meeting gets a Teams link, shown on the meeting. Turning a meeting into another type takes the link away
+- Handing a meeting to another member moves the event to the new owner's calendar when they are connected, otherwise the event is deleted
+- A meeting that could not be written shows "Not in Outlook" and can be retried; it is still a valid meeting. A member without a connection uses meetings as before
+- When Microsoft refuses the connection it is marked "Needs reconnect" and nothing more is sent until the member connects again
+- Disconnecting removes the stored tokens; events already in Outlook stay
+
+## Invoices (Xero, phase 2)
+
+- A business connects one Xero organisation; only an admin or a role that may manage settings connects or disconnects it
+- A member whose role has "create invoices" makes an invoice from a project they may open: they choose one of the project's quotes and a share of it (1–100%, default 100%). The invoice is created in Xero as a draft with the quote's GST rate and a due date of today plus the tenant's payment days
+- The invoice is in the CRM as soon as it is accepted for sending; until Xero answers it is Creating, and it is Failed when Xero refuses it (the member can retry)
+- Amounts are the CRM's calculation from the quote (rounded to cents, half-up, GST on the subtotal, like quotes). After that Xero is the source of truth: status, number, due date and the amounts paid are copied from Xero every hour and cannot be edited in the CRM
+- Status: Creating, Failed, Draft, Submitted, Authorised, Paid, Voided, Deleted (Xero's words). Only Authorised invoices can be overdue
+- Overdue: Authorised, an amount due above zero, and a due date before today in the tenant's time zone. The project's owner gets one INVOICE_OVERDUE notification; moving the due date to the future in Xero allows a new one
+- Only invoices made from the CRM are listed; the project page shows its invoices with their status and amount due, and links to the invoice in Xero
+- An invoice cannot be deleted in the CRM; delete or void it in Xero. A project or customer with an invoice can still be deleted in the CRM (the invoice rows are hidden with them); the invoice in Xero stays
+- An invoice is an accounting record: correcting a customer's details in the CRM does not change invoices already made, and one quote can be invoiced up to 100% in total (failed, voided and deleted invoices do not count). The purge of a person deletes them from the CRM
+- The same customer becomes a Xero contact once: found by email, otherwise created. The contact's data in Xero is not updated when the customer changes
 
 ## Home page and notifications
 

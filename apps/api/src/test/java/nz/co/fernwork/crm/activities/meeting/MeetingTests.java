@@ -97,4 +97,23 @@ class MeetingTests {
                 .isInstanceOfSatisfying(
                         CrmException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.CONFLICT));
     }
+
+    @Test
+    void aNewOrChangedMeetingWaitsForTheOutlookSync() {
+        Meeting meeting = planned();
+        assertThat(meeting.getCalendarSyncState()).isEqualTo(CalendarSyncState.PENDING);
+
+        meeting.edit(details(30));
+
+        assertThat(meeting.getCalendarSyncState()).isEqualTo(CalendarSyncState.PENDING);
+    }
+
+    @Test
+    void aMeetingWithoutAnEventNeedsNoSyncWhenDeleted() {
+        Meeting meeting = planned();
+
+        meeting.delete(NOW);
+
+        assertThat(meeting.getDeletedAt()).contains(NOW);
+    }
 }

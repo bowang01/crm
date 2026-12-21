@@ -22,6 +22,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import nz.co.fernwork.crm.activities.spi.ActivityPersonDataService;
 import nz.co.fernwork.crm.activities.spi.ActivityPersonDataService.PersonFile;
+import nz.co.fernwork.crm.calendar.spi.CalendarCleanupService;
 import nz.co.fernwork.crm.campaigns.spi.CampaignPersonDataService;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.CorrectPersonRequest;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.CreatePrivacyRequestRequest;
@@ -29,6 +30,7 @@ import nz.co.fernwork.crm.compliance.privacyrequest.dto.DeclinePrivacyRequestReq
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.PersonMatchResponse;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.PrivacyRequestResponse;
 import nz.co.fernwork.crm.inbox.spi.InboxPersonDataService;
+import nz.co.fernwork.crm.invoicing.spi.InvoicePersonDataService;
 import nz.co.fernwork.crm.messaging.spi.MessagingPersonDataService;
 import nz.co.fernwork.crm.pool.spi.PoolPersonDataService;
 import nz.co.fernwork.crm.pool.spi.PoolPersonDataService.PoolCorrection;
@@ -69,6 +71,8 @@ public class PrivacyRequestService {
     private final PrivacyRequestQueries privacyRequestQueries;
     private final CustomerPersonDataService customerPersonDataService;
     private final ActivityPersonDataService activityPersonDataService;
+    private final CalendarCleanupService calendarCleanupService;
+    private final InvoicePersonDataService invoicePersonDataService;
     private final PoolPersonDataService poolPersonDataService;
     private final MessagingPersonDataService messagingPersonDataService;
     private final InboxPersonDataService inboxPersonDataService;
@@ -84,6 +88,8 @@ public class PrivacyRequestService {
             PrivacyRequestQueries privacyRequestQueries,
             CustomerPersonDataService customerPersonDataService,
             ActivityPersonDataService activityPersonDataService,
+            CalendarCleanupService calendarCleanupService,
+            InvoicePersonDataService invoicePersonDataService,
             PoolPersonDataService poolPersonDataService,
             MessagingPersonDataService messagingPersonDataService,
             InboxPersonDataService inboxPersonDataService,
@@ -97,6 +103,8 @@ public class PrivacyRequestService {
         this.privacyRequestQueries = privacyRequestQueries;
         this.customerPersonDataService = customerPersonDataService;
         this.activityPersonDataService = activityPersonDataService;
+        this.calendarCleanupService = calendarCleanupService;
+        this.invoicePersonDataService = invoicePersonDataService;
         this.poolPersonDataService = poolPersonDataService;
         this.messagingPersonDataService = messagingPersonDataService;
         this.inboxPersonDataService = inboxPersonDataService;
@@ -154,6 +162,7 @@ public class PrivacyRequestService {
         sections.putAll(activityPersonDataService.export(customerId, person.emails()));
         sections.putAll(poolPersonDataService.export(customerId, person.emails(), person.phones()));
         sections.put("sentMessages", messagingPersonDataService.export(customerId));
+        sections.put("invoices", invoicePersonDataService.export(customerId));
         sections.put("inboxMessages", inboxPersonDataService.export(customerId, person.emails()));
         sections.put("campaignRecipients", campaignPersonDataService.export(customerId));
         ObjectNode root = jsonMapper.createObjectNode();
@@ -238,7 +247,12 @@ public class PrivacyRequestService {
         campaignPersonDataService.purge(customerId);
         // Before the activities purge: a sent message points at its activity
         messagingPersonDataService.purge(customerId);
-        activityPersonDataService.purge(customerId, person.emails());
+        // Before the sales purge: an invoice points at its customer, project and quote
+        invoicePersonDataService.purge(customerId);
+        calendarCleanupService.deleteEventsAfterCommit(
+                activityPersonDataService.purge(customerId, person.emails()).stream()
+                        .map(event -> new CalendarCleanupService.EventRef(event.calendarUserId(), event.eventId()))
+                        .toList());
         // Before the sales purge: a taken enquiry points at its lead
         poolPersonDataService.purge(customerId, person.emails(), person.phones());
         request.complete(member.userId(), clock.instant(), "Data deleted");

@@ -11,6 +11,7 @@ import type { RoleScope } from './roleScope';
 export interface Role {
   admin: boolean;
   canCorrectStage: boolean;
+  canCreateInvoices: boolean;
   canDelete: boolean;
   canManageMembers: boolean;
   canManageSettings: boolean;

@@ -7,11 +7,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.activities.meeting.CalendarSyncState;
 import nz.co.fernwork.crm.activities.meeting.MeetingState;
 import nz.co.fernwork.crm.activities.meeting.MeetingType;
 
 /**
- * A meeting. canEdit is true for whoever may change, save the result of or delete it. The lead or project
+ * A meeting. joinUrl is the Teams link made with the Outlook event; calendarSyncState and calendarError tell
+ * whether the event is in the owner's Outlook (docs/adr/0009). canEdit is true for whoever may change, save the result of or delete it. The lead or project
  * name is missing when the member may not open it.
  */
 public record MeetingResponse(
@@ -32,6 +34,9 @@ public record MeetingResponse(
         Optional<MeetingPersonResponse> owner,
         @Schema(requiredMode = REQUIRED) boolean canEdit,
         @Schema(requiredMode = REQUIRED) Instant createdAt,
+        Optional<String> joinUrl,
+        @Schema(requiredMode = REQUIRED) CalendarSyncState calendarSyncState,
+        Optional<String> calendarError,
         @Schema(requiredMode = REQUIRED) int version) {
 
     /** The lead or project of a meeting. */

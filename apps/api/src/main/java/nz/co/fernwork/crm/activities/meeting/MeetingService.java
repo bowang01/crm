@@ -167,6 +167,18 @@ public class MeetingService {
         meetingRepository.flush();
     }
 
+    /** The member's "try again" for a meeting that is not in Outlook. */
+    @Transactional
+    public MeetingResponse retryCalendarSync(UUID id) {
+        CurrentMember member = currentUser.requireMember();
+        Meeting meeting = findEditable(id, member);
+        if (meeting.getCalendarSyncState() == CalendarSyncState.FAILED) {
+            meeting.requestCalendarSync();
+            meetingRepository.flush();
+        }
+        return get(id);
+    }
+
     private MeetingResponse get(UUID id) {
         CurrentMember member = currentUser.requireMember();
         MeetingRow row = meetingQueries.find(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
@@ -243,6 +255,9 @@ public class MeetingService {
                                 .map(name -> new MeetingPersonResponse(row.ownerId(), name)),
                         mayEdit(row.ownerId(), Optional.ofNullable(row.createdById()), member),
                         row.createdAt(),
+                        Optional.ofNullable(row.joinUrl()),
+                        row.calendarSyncState(),
+                        Optional.ofNullable(row.calendarError()),
                         row.version()))
                 .toList();
     }

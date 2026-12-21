@@ -377,6 +377,73 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUpdateMeetingMutationOptions(options), queryClient);
     }
+    export const getRetryMeetingCalendarSyncUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/meetings/${id}/calendar-sync`
+}
+
+export const retryMeetingCalendarSync = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<MeetingResponse> => {
+
+  return apiFetch<MeetingResponse>(getRetryMeetingCalendarSyncUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryMeetingCalendarSyncMutationKey = () => ['retryMeetingCalendarSync'] as const;
+
+export const getRetryMeetingCalendarSyncMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryMeetingCalendarSync>>, TError,RetryMeetingCalendarSyncMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryMeetingCalendarSync>>, TError,RetryMeetingCalendarSyncMutationVariables, TContext> => {
+
+const mutationKey = getRetryMeetingCalendarSyncMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryMeetingCalendarSync>>, RetryMeetingCalendarSyncMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  retryMeetingCalendarSync(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryMeetingCalendarSyncMutationResult = NonNullable<Awaited<ReturnType<typeof retryMeetingCalendarSync>>>
+
+    export type RetryMeetingCalendarSyncMutationError = unknown
+    export type RetryMeetingCalendarSyncMutationVariables = {id: string}
+
+    export const useRetryMeetingCalendarSync = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryMeetingCalendarSync>>, TError,RetryMeetingCalendarSyncMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof retryMeetingCalendarSync>>,
+        TError,
+        RetryMeetingCalendarSyncMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRetryMeetingCalendarSyncMutationOptions(options), queryClient);
+    }
     export const getSaveMeetingResultUrl = (id: string,) => {
 
 

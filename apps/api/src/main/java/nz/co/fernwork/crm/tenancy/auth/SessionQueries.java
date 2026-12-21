@@ -33,7 +33,8 @@ class SessionQueries {
                             membership.userId, tenant.id, tenant.name, tenant.timeZone, tenant.currency, tenant.locale,
                             role.id, role.name, role.admin, role.scope, role.createScope, role.handOverScope,
                             role.canUsePool, role.canUseCampaigns, role.canCorrectStage, role.canDelete,
-                            role.canManageSettings, role.canManageMembers, role.canUseInbox, membership.teamId, team.id, team.name)
+                            role.canManageSettings, role.canManageMembers, role.canUseInbox, role.canCreateInvoices,
+                            membership.teamId, team.id, team.name)
                         from TenantMembership membership
                         join Tenant tenant on tenant.id = membership.tenantId
                         join Role role on role.id = membership.roleId

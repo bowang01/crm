@@ -130,6 +130,8 @@ public class ActivityPersonDataService {
         jdbcClient
                 .sql("""
                         update meetings m set updated_at = ?, version = version + 1,
+                            calendar_sync_state = case when calendar_sync_state = 'NONE' then 'NONE'
+                                                       else 'PENDING' end,
                             attendees = coalesce((
                                 select jsonb_agg(distinct_value order by first_position)
                                 from (
@@ -156,11 +158,22 @@ public class ActivityPersonDataService {
 
     /**
      * Deletes the activities, tasks, meetings, files (rows and content) and notifications of the customer,
-     * and removes the emails from the invited people of other meetings.
+     * and removes the emails from the invited people of other meetings. Returns the Outlook events of the
+     * deleted meetings.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void purge(UUID customerId, Set<String> emails) {
+    public List<CalendarEventRef> purge(UUID customerId, Set<String> emails) {
         UUID tenantId = requireAdmin().tenantId();
+        // The events in Outlook outlive the rows: the caller has them removed after the commit
+        List<CalendarEventRef> events = jdbcClient
+                .sql("""
+                        select calendar_user_id, calendar_event_id from meetings
+                        where tenant_id = ? and customer_id = ?
+                          and calendar_event_id is not null and calendar_user_id is not null
+                        """)
+                .params(tenantId, customerId)
+                .query((rs, row) -> new CalendarEventRef(rs.getObject(1, UUID.class), rs.getString(2)))
+                .list();
         jdbcClient
                 .sql("""
                         delete from notifications where tenant_id = ? and entity_id in (
@@ -188,7 +201,11 @@ public class ActivityPersonDataService {
         delete("meetings", tenantId, customerId);
         attachmentPersonDataService.purge(customerId);
         replaceInvitedEmail(emails, Optional.empty());
+        return events;
     }
+
+    /** An event in the Outlook calendar of a member, left behind by a purged meeting. */
+    public record CalendarEventRef(UUID calendarUserId, String eventId) {}
 
     private void delete(String table, UUID tenantId, UUID customerId) {
         jdbcClient

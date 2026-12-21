@@ -4,6 +4,7 @@ import {
   FolderKanban,
   Funnel,
   Inbox,
+  Landmark,
   ListChecks,
   type LucideIcon,
   Package,
@@ -29,6 +30,7 @@ import { CustomerLifecycle, LeadLifecycle, ProjectLifecycle } from "./LifecycleS
 import { PriceListSettings } from "./PriceListSettings";
 import { PrivacySettings } from "./PrivacySettings";
 import { useMayManageSettings } from "./useMayManageSettings";
+import { XeroSettings } from "./XeroSettings";
 
 interface Section {
   key: string;
@@ -40,6 +42,7 @@ interface Section {
     | "sources.title"
     | "messageTemplate.title"
     | "inboxSettings.title"
+    | "xero.title"
     | "lifecycle.lead"
     | "lifecycle.project"
     | "lifecycle.customer"
@@ -79,6 +82,7 @@ const groups: {
         icon: Inbox,
         content: <InboxAddressSettings />,
       },
+      { key: "xero", labelKey: "xero.title", icon: Landmark, content: <XeroSettings /> },
       {
         key: "templates",
         labelKey: "messageTemplate.title",

@@ -63,6 +63,23 @@ public class Meeting extends BaseEntity {
     @Column(name = "done_at")
     private Instant doneAt;
 
+    /** Written only by the calendar sync (plain SQL), never by JPA. */
+    @Column(name = "calendar_event_id", insertable = false, updatable = false, length = 300)
+    private String calendarEventId;
+
+    @Column(name = "join_url", insertable = false, updatable = false, length = 500)
+    private String joinUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "calendar_sync_state", nullable = false, length = 30)
+    private CalendarSyncState calendarSyncState = CalendarSyncState.NONE;
+
+    @Column(name = "calendar_error", length = 50)
+    private String calendarError;
+
+    @Column(name = "calendar_attempts", nullable = false)
+    private int calendarAttempts;
+
     @Column(name = "owner_id", nullable = false)
     private UUID ownerId;
 
@@ -103,6 +120,7 @@ public class Meeting extends BaseEntity {
         meeting.leadId = leadId.orElse(null);
         meeting.projectId = projectId.orElse(null);
         meeting.apply(details);
+        meeting.requestCalendarSync();
         meeting.ownerId = ownerId;
         meeting.teamId = teamId.orElse(null);
         return meeting;
@@ -112,6 +130,14 @@ public class Meeting extends BaseEntity {
     void edit(Details details) {
         checkPlanned();
         apply(details);
+        requestCalendarSync();
+    }
+
+    /** The sync job has to write this meeting to Outlook again; also the member's "try again". */
+    void requestCalendarSync() {
+        calendarSyncState = CalendarSyncState.PENDING;
+        calendarError = null;
+        calendarAttempts = 0;
     }
 
     /** The result is saved as an activity; the meeting is done from now on. */
@@ -120,8 +146,13 @@ public class Meeting extends BaseEntity {
         doneAt = now;
     }
 
+    /** Deleting removes the event from Outlook when there is one. */
     void delete(Instant now) {
         markDeleted(now);
+        // Also while a sync is running: its result may bring an event that has to go again
+        if (calendarSyncState != CalendarSyncState.NONE) {
+            requestCalendarSync();
+        }
     }
 
     private void checkPlanned() {
@@ -154,6 +185,10 @@ public class Meeting extends BaseEntity {
 
     Optional<UUID> getProjectId() {
         return Optional.ofNullable(projectId);
+    }
+
+    CalendarSyncState getCalendarSyncState() {
+        return calendarSyncState;
     }
 
     MeetingType getType() {

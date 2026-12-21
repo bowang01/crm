@@ -72,4 +72,15 @@ public class AuditLogService {
     public void recordStageCorrection(UUID userId, UUID leadId) {
         auditLogRepository.save(new AuditLog(userId, AuditAction.STAGE_CORRECTION, "leads", leadId, clock.instant()));
     }
+
+    /** An outside service linked (CONNECT) or unlinked (DISCONNECT); entityType is the table name. No tokens. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordConnection(UUID userId, boolean connected, String entityType, UUID entityId) {
+        auditLogRepository.save(new AuditLog(
+                userId,
+                connected ? AuditAction.CONNECT : AuditAction.DISCONNECT,
+                entityType,
+                entityId,
+                clock.instant()));
+    }
 }
