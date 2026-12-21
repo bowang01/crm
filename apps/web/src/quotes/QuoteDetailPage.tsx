@@ -13,8 +13,8 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CircleCheck, CircleX, FileDown, Undo2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowLeft, CircleCheck, CircleX, FileDown, Mail, Undo2 } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import {
@@ -30,6 +30,7 @@ import {
   useFormatPercent,
   useFormatQuantity,
 } from "../shared/format";
+import { SendMessageModal } from "../messaging/SendMessageModal";
 import { refreshQuotes } from "./quoteCache";
 import { QuoteStatusBadge } from "./QuoteStatusBadge";
 
@@ -83,12 +84,42 @@ export function QuoteDetailPage() {
           >
             {t("quote.pdf")}
           </Button>
+          {data.lead.mayOpen && <EmailQuoteButton quote={data} />}
           <StatusButtons quote={data} />
         </Group>
       </Group>
       <Facts quote={data} />
       <Lines quote={data} />
     </Stack>
+  );
+}
+
+/** Emails the quote with its PDF to the person of its lead. */
+function EmailQuoteButton({ quote }: { quote: QuoteResponse }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="default"
+        leftSection={<Mail size={16} />}
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        {t("messaging.emailQuote")}
+      </Button>
+      {open && (
+        <SendMessageModal
+          subject={{ leadId: quote.lead.id }}
+          channel="EMAIL"
+          quote={{ id: quote.id, number: quote.number, title: quote.title }}
+          onClose={() => {
+            setOpen(false);
+          }}
+        />
+      )}
+    </>
   );
 }
 

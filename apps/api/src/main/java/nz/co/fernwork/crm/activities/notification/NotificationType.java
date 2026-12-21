@@ -6,5 +6,6 @@ public enum NotificationType {
     RECORD_ASSIGNED,
     MENTION,
     QUOTE_ACCEPTED,
-    INVOICE_OVERDUE
+    INVOICE_OVERDUE,
+    REPLY_RECEIVED
 }

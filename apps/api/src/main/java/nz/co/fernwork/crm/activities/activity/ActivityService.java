@@ -151,6 +151,92 @@ public class ActivityService {
         activityRepository.flush();
     }
 
+    /**
+     * An email received on a record, saved by the member who sends it to the record from the inbox, dated when
+     * it arrived (inbox module, through activities.spi.MessageActivityService). The record is locked by the caller.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID recordReceivedMessage(WorkRecord record, String content, Instant receivedAt) {
+        CurrentMember member = currentUser.requireMember();
+        Instant now = clock.instant();
+        Activity activity = activityRepository.save(Activity.record(
+                record.customerId(),
+                record.leadId(),
+                record.projectId(),
+                ActivityType.EMAIL,
+                content,
+                receivedAt.isAfter(now) ? now : receivedAt,
+                Optional.empty(),
+                now,
+                member.userId(),
+                member.teamId()));
+        activityRepository.flush();
+        return activity.getId();
+    }
+
+    /**
+     * A reply to a message the CRM sent, filed on that record with nobody signed in: it belongs to whoever sent the
+     * message, who gets a REPLY_RECEIVED notification (inbox webhook, through activities.spi.MessageActivityService). The caller locked the customer.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID recordReplyReceived(
+            UUID customerId,
+            Optional<UUID> leadId,
+            Optional<UUID> projectId,
+            UUID ownerId,
+            Optional<UUID> teamId,
+            String content,
+            Instant receivedAt) {
+        Instant now = clock.instant();
+        Activity activity = activityRepository.save(Activity.record(
+                customerId,
+                leadId,
+                projectId,
+                ActivityType.EMAIL,
+                content,
+                receivedAt.isAfter(now) ? now : receivedAt,
+                Optional.empty(),
+                now,
+                ownerId,
+                teamId));
+        activityRepository.flush();
+        // Whoever sent the message is told that the answer came
+        notificationService.notify(
+                ownerId,
+                NotificationType.REPLY_RECEIVED,
+                leadId.isPresent()
+                        ? NotificationEntityType.LEAD
+                        : projectId.isPresent() ? NotificationEntityType.PROJECT : NotificationEntityType.CUSTOMER,
+                leadId.or(() -> projectId).orElse(customerId));
+        return activity.getId();
+    }
+
+    /**
+     * An email or SMS sent from, or received on, a record (messaging and inbox modules, through
+     * activities.spi.MessageActivityService). The record is locked by the caller.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID recordMessage(WorkRecord record, ActivityType type, String content) {
+        if (type != ActivityType.EMAIL && type != ActivityType.SMS) {
+            throw new CrmException(ErrorCode.VALIDATION_FAILED, "Only an email or SMS is recorded this way");
+        }
+        CurrentMember member = currentUser.requireMember();
+        Instant now = clock.instant();
+        Activity activity = activityRepository.save(Activity.record(
+                record.customerId(),
+                record.leadId(),
+                record.projectId(),
+                type,
+                content,
+                now,
+                Optional.empty(),
+                now,
+                member.userId(),
+                member.teamId()));
+        activityRepository.flush();
+        return activity.getId();
+    }
+
     /** The colleagues named in a note are told, when each is an active member who may open the record. */
     private void mention(CreateActivityRequest request, WorkRecord record, CurrentMember member) {
         Set<UUID> ids = new LinkedHashSet<>(orEmpty(request.mentionIds()).orElse(List.of()));

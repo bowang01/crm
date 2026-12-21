@@ -389,6 +389,12 @@ public class CustomerService {
         return customerMatches.names(currentUser.requireMember().tenantId(), customerIds);
     }
 
+    /** The name of a customer of a given tenant, for a background job that has no member. Empty when deleted. */
+    @Transactional(readOnly = true)
+    public Optional<String> nameIn(UUID tenantId, UUID customerId) {
+        return customerMatches.name(tenantId, customerId);
+    }
+
     /** The customer of a new project with the owner the project gets. */
     public record ProjectCustomer(UUID customerId, UUID ownerId, Optional<UUID> ownerTeamId) {}
 

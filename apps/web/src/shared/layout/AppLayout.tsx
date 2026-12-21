@@ -2,6 +2,7 @@ import {
   ActionIcon,
   AppShell,
   Avatar,
+  Badge,
   Burger,
   Group,
   Menu,
@@ -14,8 +15,9 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
-  Hammer,
-  Handshake,
+  Contact,
+  FolderKanban,
+  Funnel,
   House,
   Inbox,
   type LucideIcon,
@@ -28,6 +30,8 @@ import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
 import { useGetSession } from "../../api/generated/endpoints/session-controller/session-controller";
 import { CustomerSpotlight } from "../../customers/CustomerSpotlight";
+import { useGetInboxSummary } from "../../api/generated/endpoints/inbox-controller/inbox-controller";
+import { useMayUseInbox } from "../../inbox/useMayUseInbox";
 import { useMayUsePool } from "../../pool/useMayUsePool";
 import { useSignOut } from "../../session/useSignOut";
 import { useMayManageSettings } from "../../settings/useMayManageSettings";
@@ -39,6 +43,7 @@ interface NavItem {
   to: string;
   labelKey:
     | "nav.home"
+    | "nav.inbox"
     | "nav.customers"
     | "nav.leads"
     | "nav.pool"
@@ -46,10 +51,12 @@ interface NavItem {
     | "nav.tasks"
     | "nav.settings";
   icon: LucideIcon;
+  /** A count shown beside the label, such as unread mail. */
+  badge?: number;
 }
 
 interface NavGroup {
-  labelKey: "nav.groups.work" | "nav.groups.system";
+  labelKey: "nav.groups.work" | "nav.groups.sales" | "nav.groups.system";
   items: NavItem[];
 }
 
@@ -57,16 +64,27 @@ interface NavGroup {
 function useNavGroups(): NavGroup[] {
   const mayManageSettings = useMayManageSettings();
   const mayUsePool = useMayUsePool();
+  const mayUseInbox = useMayUseInbox();
+  const unread = useGetInboxSummary({ query: { enabled: mayUseInbox, refetchInterval: 60_000 } })
+    .data?.unread;
   const groups: NavGroup[] = [
     {
       labelKey: "nav.groups.work",
       items: [
         { to: "/", labelKey: "nav.home", icon: House },
-        ...(mayUsePool ? [{ to: "/pool", labelKey: "nav.pool" as const, icon: Inbox }] : []),
-        { to: "/leads", labelKey: "nav.leads", icon: Handshake },
-        { to: "/projects", labelKey: "nav.projects", icon: Hammer },
+        ...(mayUseInbox
+          ? [{ to: "/inbox", labelKey: "nav.inbox" as const, icon: Inbox, badge: unread ?? 0 }]
+          : []),
         { to: "/tasks", labelKey: "nav.tasks", icon: SquareCheckBig },
-        { to: "/customers", labelKey: "nav.customers", icon: Users },
+      ],
+    },
+    {
+      labelKey: "nav.groups.sales",
+      items: [
+        ...(mayUsePool ? [{ to: "/pool", labelKey: "nav.pool" as const, icon: Users }] : []),
+        { to: "/leads", labelKey: "nav.leads", icon: Funnel },
+        { to: "/projects", labelKey: "nav.projects", icon: FolderKanban },
+        { to: "/customers", labelKey: "nav.customers", icon: Contact },
       ],
     },
   ];
@@ -168,6 +186,13 @@ function SideLink({
       aria-label={label}
       label={folded ? undefined : label}
       leftSection={<Icon size={18} />}
+      rightSection={
+        item.badge !== undefined && item.badge > 0 && !folded ? (
+          <Badge size="sm" circle variant="light">
+            {item.badge}
+          </Badge>
+        ) : undefined
+      }
       active={item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)}
       onClick={onNavigate}
       w="auto"

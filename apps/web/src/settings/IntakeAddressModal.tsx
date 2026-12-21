@@ -3,6 +3,7 @@ import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useGetInboxAddress } from "../api/generated/endpoints/inbox-address-controller/inbox-address-controller";
 import { useReplaceIntakeKey } from "../api/generated/endpoints/lead-source-controller/lead-source-controller";
 import type { LeadSourceResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
@@ -60,6 +61,24 @@ function CopyBlock(props: { label: string; text: string }) {
   );
 }
 
+/** The mail address of a platform source: mail sent to it becomes an enquiry in the pool (docs/adr/0007). */
+function MailAddress({ mailKey }: { mailKey: string }) {
+  const { t } = useTranslation();
+  const domain = useGetInboxAddress().data?.inboundDomain;
+  return domain === undefined ? (
+    <Text size="sm" c="dimmed">
+      {t("sources.mailNotSetUp")}
+    </Text>
+  ) : (
+    <Stack gap={4}>
+      <CopyBlock label={t("sources.mailAddress")} text={`${mailKey}@${domain}`} />
+      <Text size="xs" c="dimmed">
+        {t("sources.mailNote")}
+      </Text>
+    </Stack>
+  );
+}
+
 /** The address and form code of a website or platform source; the key can be replaced. */
 export function IntakeAddressModal(props: {
   source: LeadSourceResponse;
@@ -105,6 +124,7 @@ export function IntakeAddressModal(props: {
             <Text size="xs" c="dimmed">
               {t("sources.addressNote")}
             </Text>
+            {source.intakeMailKey !== undefined && <MailAddress mailKey={source.intakeMailKey} />}
           </>
         )}
         <Group justify="space-between">

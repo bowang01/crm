@@ -3,9 +3,11 @@ import {
   Building2,
   FolderKanban,
   Funnel,
+  Inbox,
   ListChecks,
   type LucideIcon,
   Package,
+  MessageSquareText,
   Plug,
   Receipt,
   ShieldCheck,
@@ -20,7 +22,9 @@ import { BillingSettings } from "./BillingSettings";
 import { CompanyProfileSettings } from "./CompanyProfileSettings";
 import { EnquiryTypeSettings } from "./EnquiryTypeSettings";
 import { ImportSettings } from "./ImportSettings";
+import { InboxAddressSettings } from "./InboxAddressSettings";
 import { LeadSourceSettings } from "./LeadSourceSettings";
+import { MessageTemplateSettings } from "../messaging/MessageTemplateSettings";
 import { CustomerLifecycle, LeadLifecycle, ProjectLifecycle } from "./LifecycleSettings";
 import { PriceListSettings } from "./PriceListSettings";
 import { PrivacySettings } from "./PrivacySettings";
@@ -34,6 +38,8 @@ interface Section {
     | "price.title"
     | "billing.title"
     | "sources.title"
+    | "messageTemplate.title"
+    | "inboxSettings.title"
     | "lifecycle.lead"
     | "lifecycle.project"
     | "lifecycle.customer"
@@ -67,6 +73,18 @@ const groups: {
       { key: "prices", labelKey: "price.title", icon: Package, content: <PriceListSettings /> },
       { key: "billing", labelKey: "billing.title", icon: Receipt, content: <BillingSettings /> },
       { key: "sources", labelKey: "sources.title", icon: Plug, content: <LeadSourceSettings /> },
+      {
+        key: "inbox",
+        labelKey: "inboxSettings.title",
+        icon: Inbox,
+        content: <InboxAddressSettings />,
+      },
+      {
+        key: "templates",
+        labelKey: "messageTemplate.title",
+        icon: MessageSquareText,
+        content: <MessageTemplateSettings />,
+      },
     ],
   },
   {

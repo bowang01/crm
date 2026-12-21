@@ -43,6 +43,7 @@ import {
   useDeleteMeeting,
   useListMeetings,
 } from "../api/generated/endpoints/meeting-controller/meeting-controller";
+import { MessagesPanel } from "../messaging/MessagesPanel";
 import { ActivityModal } from "./ActivityModal";
 import { FilesPanel } from "./FilesPanel";
 import { MeetingModal, MeetingResultModal } from "./MeetingModal";
@@ -57,6 +58,7 @@ export function RecordWork({ subject }: { subject: WorkSubject }) {
         <TaskPanel subject={subject} />
         <MeetingPanel subject={subject} />
       </SimpleGrid>
+      <MessagesPanel subject={subject} />
       <ActivityPanel subject={subject} />
       <FilesPanel subject={subject} />
     </Stack>

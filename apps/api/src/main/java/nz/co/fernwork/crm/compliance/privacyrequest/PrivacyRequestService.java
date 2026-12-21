@@ -27,6 +27,8 @@ import nz.co.fernwork.crm.compliance.privacyrequest.dto.CreatePrivacyRequestRequ
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.DeclinePrivacyRequestRequest;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.PersonMatchResponse;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.PrivacyRequestResponse;
+import nz.co.fernwork.crm.inbox.spi.InboxPersonDataService;
+import nz.co.fernwork.crm.messaging.spi.MessagingPersonDataService;
 import nz.co.fernwork.crm.pool.spi.PoolPersonDataService;
 import nz.co.fernwork.crm.pool.spi.PoolPersonDataService.PoolCorrection;
 import nz.co.fernwork.crm.sales.spi.CustomerPersonDataService;
@@ -67,6 +69,8 @@ public class PrivacyRequestService {
     private final CustomerPersonDataService customerPersonDataService;
     private final ActivityPersonDataService activityPersonDataService;
     private final PoolPersonDataService poolPersonDataService;
+    private final MessagingPersonDataService messagingPersonDataService;
+    private final InboxPersonDataService inboxPersonDataService;
     private final TenantProfileService tenantProfileService;
     private final AuditLogService auditLogService;
     private final JsonMapper jsonMapper;
@@ -79,6 +83,8 @@ public class PrivacyRequestService {
             CustomerPersonDataService customerPersonDataService,
             ActivityPersonDataService activityPersonDataService,
             PoolPersonDataService poolPersonDataService,
+            MessagingPersonDataService messagingPersonDataService,
+            InboxPersonDataService inboxPersonDataService,
             TenantProfileService tenantProfileService,
             AuditLogService auditLogService,
             JsonMapper jsonMapper,
@@ -89,6 +95,8 @@ public class PrivacyRequestService {
         this.customerPersonDataService = customerPersonDataService;
         this.activityPersonDataService = activityPersonDataService;
         this.poolPersonDataService = poolPersonDataService;
+        this.messagingPersonDataService = messagingPersonDataService;
+        this.inboxPersonDataService = inboxPersonDataService;
         this.tenantProfileService = tenantProfileService;
         this.auditLogService = auditLogService;
         this.jsonMapper = jsonMapper;
@@ -141,6 +149,8 @@ public class PrivacyRequestService {
         sections.putAll(customerPersonDataService.export(customerId));
         sections.putAll(activityPersonDataService.export(customerId, person.emails()));
         sections.putAll(poolPersonDataService.export(customerId, person.emails(), person.phones()));
+        sections.put("sentMessages", messagingPersonDataService.export(customerId));
+        sections.put("inboxMessages", inboxPersonDataService.export(customerId, person.emails()));
         ObjectNode root = jsonMapper.createObjectNode();
         root.put("exportedAt", now.toString());
         sections.forEach((name, rows) -> root.set(name, jsonMapper.valueToTree(rows)));
@@ -198,6 +208,7 @@ public class PrivacyRequestService {
         Set<String> oldEmails = new LinkedHashSet<>(person.emails());
         newEmail.map(String::toLowerCase).ifPresent(oldEmails::remove);
         activityPersonDataService.replaceInvitedEmail(oldEmails, newEmail);
+        newEmail.ifPresent(email -> inboxPersonDataService.correct(oldEmails, email));
         auditLogService.recordCorrection(member.userId(), "customers", customerId, changed);
         request.complete(member.userId(), clock.instant(), "Details corrected");
         return response(member, id);
@@ -216,6 +227,11 @@ public class PrivacyRequestService {
         lockCustomer(customerId);
         PersonInfo person =
                 customerPersonDataService.find(customerId).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+        // Before the messaging and activities purges: received mail points at its activity and at the message it
+        // answers
+        inboxPersonDataService.purge(customerId, person.emails());
+        // Before the activities purge: a sent message points at its activity
+        messagingPersonDataService.purge(customerId);
         activityPersonDataService.purge(customerId, person.emails());
         // Before the sales purge: a taken enquiry points at its lead
         poolPersonDataService.purge(customerId, person.emails(), person.phones());

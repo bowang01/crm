@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Optional;
+import nz.co.fernwork.crm.shared.mail.MailKeys;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
@@ -36,6 +37,10 @@ public class LeadSource extends BaseEntity {
     @Column(name = "intake_key", length = 64)
     private String intakeKey;
 
+    /** The mail address of a platform source (docs/adr/0007-email-sms-and-inbox.md); null for other kinds. */
+    @Column(name = "intake_mail_key", length = 40)
+    private String intakeMailKey;
+
     protected LeadSource() {}
 
     LeadSource(String name, LeadSourceKind kind, boolean thirdParty) {
@@ -44,10 +49,15 @@ public class LeadSource extends BaseEntity {
         this.thirdParty = isThirdParty(kind, thirdParty);
         this.active = true;
         this.intakeKey = kind == LeadSourceKind.MANUAL ? null : IntakeKeys.generate();
+        this.intakeMailKey = kind == LeadSourceKind.PLATFORM ? MailKeys.generate() : null;
     }
 
     boolean feedsPool() {
         return kind != LeadSourceKind.MANUAL;
+    }
+
+    Optional<String> getIntakeMailKey() {
+        return Optional.ofNullable(intakeMailKey);
     }
 
     Optional<String> getIntakeKey() {
@@ -60,6 +70,7 @@ public class LeadSource extends BaseEntity {
             throw new CrmException(ErrorCode.VALIDATION_FAILED, "Only website and platform sources have an intake key");
         }
         intakeKey = IntakeKeys.generate();
+        intakeMailKey = kind == LeadSourceKind.PLATFORM ? MailKeys.generate() : null;
     }
 
     void change(String newName, boolean newThirdParty, boolean newActive) {

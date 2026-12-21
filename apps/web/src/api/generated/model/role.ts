@@ -15,6 +15,7 @@ export interface Role {
   canManageMembers: boolean;
   canManageSettings: boolean;
   canUseCampaigns: boolean;
+  canUseInbox: boolean;
   canUsePool: boolean;
   createScope: RoleCreateScope;
   handOverScope: RoleHandOverScope;

@@ -1,0 +1,85 @@
+package nz.co.fernwork.crm.messaging.provider;
+
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import nz.co.fernwork.crm.shared.mail.DeliveryException;
+import nz.co.fernwork.crm.shared.mail.EmailSender;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.databind.JsonNode;
+
+/** Sends through the Postmark HTTP API (POST /email), plain text only, no open or link tracking. */
+class PostmarkEmailSender implements EmailSender {
+
+    private final RestClient restClient;
+    private final String serverToken;
+    private final String fromAddress;
+
+    PostmarkEmailSender(RestClient restClient, String serverToken, String fromAddress) {
+        this.restClient = restClient;
+        this.serverToken = serverToken;
+        this.fromAddress = fromAddress;
+    }
+
+    @Override
+    public String send(OutgoingEmail email) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("From", displayName(email.fromName()) + " <" + fromAddress + ">");
+        body.put("To", email.to());
+        email.replyTo().ifPresent(replyTo -> body.put("ReplyTo", replyTo));
+        body.put("Subject", email.subject());
+        body.put("TextBody", email.body());
+        body.put("TrackOpens", false);
+        body.put("TrackLinks", "None");
+        body.put("MessageStream", "outbound");
+        if (!email.attachments().isEmpty()) {
+            List<Map<String, String>> attachments = new ArrayList<>();
+            for (Attachment attachment : email.attachments()) {
+                attachments.add(Map.of(
+                        "Name",
+                        attachment.name(),
+                        "Content",
+                        Base64.getEncoder().encodeToString(attachment.content()),
+                        "ContentType",
+                        attachment.contentType()));
+            }
+            body.put("Attachments", attachments);
+        }
+        try {
+            JsonNode response = restClient
+                    .post()
+                    .uri("/email")
+                    .header("X-Postmark-Server-Token", serverToken)
+                    .header("Accept", "application/json")
+                    .body(body)
+                    .retrieve()
+                    .body(JsonNode.class);
+            if (response == null || !response.hasNonNull("MessageID")) {
+                throw new DeliveryException("PROVIDER_BAD_ANSWER", true);
+            }
+            return response.get("MessageID").asString();
+        } catch (RestClientResponseException e) {
+            // 422: the message or the address is refused, trying again cannot help. 401 and 5xx: the provider or
+            // our setup is at fault, which may be fixed later. The answer body is not read: it can echo the address.
+            int status = e.getStatusCode().value();
+            if (status == 422) {
+                throw new DeliveryException("PROVIDER_REJECTED", false);
+            }
+            throw new DeliveryException(status == 401 ? "PROVIDER_AUTH" : "PROVIDER_UNAVAILABLE", true);
+        } catch (RestClientException e) {
+            throw new DeliveryException("PROVIDER_UNAVAILABLE", true);
+        }
+    }
+
+    /** A name that cannot break the From header: no quotes, angle brackets, commas or line breaks. */
+    static String displayName(String name) {
+        String cleaned = name.replaceAll("[\"<>,;\\p{Cntrl}]", " ")
+                .replaceAll("\\s+", " ")
+                .strip();
+        return cleaned.isEmpty() ? "" : "\"" + cleaned + "\"";
+    }
+}

@@ -11,6 +11,7 @@ export interface LeadSourceResponse {
   id: string;
   inUse?: boolean;
   intakeKey?: string;
+  intakeMailKey?: string;
   kind: LeadSourceResponseKind;
   name: string;
   recordCount?: number;

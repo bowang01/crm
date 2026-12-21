@@ -27,6 +27,7 @@ record MemberRow(
         boolean canDelete,
         boolean canManageSettings,
         boolean canManageMembers,
+        boolean canUseInbox,
         UUID membershipTeamId,
         UUID teamId,
         String teamName) {
@@ -34,7 +35,13 @@ record MemberRow(
     CurrentMember toCurrentMember() {
         // The team id of the membership itself, also when the team row is no longer visible
         CurrentMember.RoleSwitches switches = new CurrentMember.RoleSwitches(
-                canUsePool, canUseCampaigns, canCorrectStage, canDelete, canManageSettings, canManageMembers);
+                canUsePool,
+                canUseCampaigns,
+                canCorrectStage,
+                canDelete,
+                canManageSettings,
+                canManageMembers,
+                canUseInbox);
         return new CurrentMember(
                 userId,
                 tenantId,
@@ -60,7 +67,8 @@ record MemberRow(
                 canCorrectStage,
                 canDelete,
                 canManageSettings,
-                canManageMembers);
+                canManageMembers,
+                canUseInbox);
         Optional<SessionResponse.Team> team =
                 Optional.ofNullable(teamId).map(id -> new SessionResponse.Team(id, teamName));
         return new SessionResponse.CurrentTenant(tenantId, tenantName, timeZone, currency, locale, role, team);

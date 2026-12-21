@@ -1,0 +1,140 @@
+package nz.co.fernwork.crm.messaging.template;
+
+import java.time.Clock;
+import java.util.Optional;
+import java.util.UUID;
+import nz.co.fernwork.crm.messaging.template.dto.CreateMessageTemplateRequest;
+import nz.co.fernwork.crm.messaging.template.dto.FilledTemplateResponse;
+import nz.co.fernwork.crm.messaging.template.dto.MessageTemplateResponse;
+import nz.co.fernwork.crm.messaging.template.dto.UpdateMessageTemplateRequest;
+import nz.co.fernwork.crm.sales.spi.MessageRecipientService;
+import nz.co.fernwork.crm.sales.spi.MessageRecipientService.Recipient;
+import nz.co.fernwork.crm.sales.spi.WorkRecordService;
+import nz.co.fernwork.crm.sales.spi.WorkRecordService.Subject;
+import nz.co.fernwork.crm.sales.spi.WorkRecordService.WorkRecord;
+import nz.co.fernwork.crm.settings.spi.QuoteLetterheadService;
+import nz.co.fernwork.crm.shared.security.CurrentMember;
+import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
+import nz.co.fernwork.crm.shared.web.PageParams;
+import nz.co.fernwork.crm.shared.web.dto.PageResponse;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Email and SMS templates of the tenant. Every member reads them; members who change the business settings
+ * add, change and delete them. Filling one for a record needs access to that record.
+ */
+@Service
+public class MessageTemplateService {
+
+    private final MessageTemplateRepository messageTemplateRepository;
+    private final MessageTemplateQueries messageTemplateQueries;
+    private final WorkRecordService workRecordService;
+    private final MessageRecipientService messageRecipientService;
+    private final QuoteLetterheadService quoteLetterheadService;
+    private final CurrentUser currentUser;
+    private final Clock clock;
+
+    MessageTemplateService(
+            MessageTemplateRepository messageTemplateRepository,
+            MessageTemplateQueries messageTemplateQueries,
+            WorkRecordService workRecordService,
+            MessageRecipientService messageRecipientService,
+            QuoteLetterheadService quoteLetterheadService,
+            CurrentUser currentUser,
+            Clock clock) {
+        this.messageTemplateRepository = messageTemplateRepository;
+        this.messageTemplateQueries = messageTemplateQueries;
+        this.workRecordService = workRecordService;
+        this.messageRecipientService = messageRecipientService;
+        this.quoteLetterheadService = quoteLetterheadService;
+        this.currentUser = currentUser;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<MessageTemplateResponse> list(Optional<MessageChannel> channel, PageParams page) {
+        currentUser.requireMember();
+        PageResponse<MessageTemplateRow> rows = messageTemplateQueries.list(channel, page);
+        return new PageResponse<>(
+                rows.items().stream().map(MessageTemplateService::response).toList(),
+                rows.page(),
+                rows.pageSize(),
+                rows.total());
+    }
+
+    @Transactional
+    public MessageTemplateResponse create(CreateMessageTemplateRequest request) {
+        currentUser.requireSettingsManager();
+        String name = request.name().strip();
+        if (messageTemplateRepository.existsByName(request.channel(), name)) {
+            throw new CrmException(ErrorCode.NAME_TAKEN);
+        }
+        MessageTemplate created = messageTemplateRepository.save(MessageTemplate.create(
+                request.channel(),
+                name,
+                request.subject().map(String::strip),
+                request.body().strip()));
+        messageTemplateRepository.flush();
+        return get(created.getId());
+    }
+
+    @Transactional
+    public MessageTemplateResponse update(UUID id, UpdateMessageTemplateRequest request) {
+        currentUser.requireSettingsManager();
+        MessageTemplate template = find(id);
+        template.checkVersion(request.version());
+        String name = request.name().strip();
+        if (messageTemplateRepository.existsByNameOtherThan(template.getChannel(), name, id)) {
+            throw new CrmException(ErrorCode.NAME_TAKEN);
+        }
+        template.change(
+                name, request.subject().map(String::strip), request.body().strip());
+        messageTemplateRepository.flush();
+        return get(id);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        currentUser.requireSettingsManager();
+        find(id).delete(clock.instant());
+        messageTemplateRepository.flush();
+    }
+
+    /** The template with its words filled in for a record the member may open. */
+    @Transactional(readOnly = true)
+    public FilledTemplateResponse fill(UUID id, Subject subject) {
+        CurrentMember member = currentUser.requireMember();
+        MessageTemplateRow template =
+                messageTemplateQueries.find(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+        WorkRecord record = workRecordService.open(subject);
+        Recipient recipient = messageRecipientService.of(record);
+        MessageFiller.Values values = new MessageFiller.Values(
+                recipient.personName(),
+                recipient.recordName(),
+                recipient.amount(),
+                messageTemplateQueries.userName(member.userId()).orElse(""),
+                quoteLetterheadService.current().name());
+        return new FilledTemplateResponse(
+                Optional.ofNullable(template.subject()).map(text -> MessageFiller.fill(text, values)),
+                MessageFiller.fill(template.body(), values));
+    }
+
+    private MessageTemplateResponse get(UUID id) {
+        return messageTemplateQueries
+                .find(id)
+                .map(MessageTemplateService::response)
+                .orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+    }
+
+    private MessageTemplate find(UUID id) {
+        return messageTemplateRepository.findById(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+    }
+
+    private static MessageTemplateResponse response(MessageTemplateRow row) {
+        return new MessageTemplateResponse(
+                row.id(), row.channel(), row.name(), Optional.ofNullable(row.subject()), row.body(), row.version());
+    }
+}

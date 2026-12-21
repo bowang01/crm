@@ -10,7 +10,8 @@ import nz.co.fernwork.crm.settings.leadsource.LeadSourceKind;
 /**
  * A lead source. inUse (whether it can only be hidden) and recordCount (customers and leads) are given
  * only to members who may change the settings, and so is intakeKey: the key in the intake address of a
- * website or platform source (docs/adr/0006-pool-intake.md), empty for MANUAL sources.
+ * website or platform source (docs/adr/0006-pool-intake.md), empty for MANUAL sources. intakeMailKey is the
+ * random part of the mail address of a platform source (docs/adr/0007-email-sms-and-inbox.md).
  */
 public record LeadSourceResponse(
         @Schema(requiredMode = REQUIRED) UUID id,
@@ -21,4 +22,5 @@ public record LeadSourceResponse(
         Optional<Boolean> inUse,
         Optional<Long> recordCount,
         Optional<String> intakeKey,
+        Optional<String> intakeMailKey,
         @Schema(requiredMode = REQUIRED) int version) {}

@@ -4,6 +4,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Clock;
 import java.util.UUID;
+import nz.co.fernwork.crm.shared.persistence.TenantContext;
+import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
@@ -50,7 +52,12 @@ public class TenantProfileService {
     }
 
     private Tenant find(LockModeType lock) {
-        UUID tenantId = currentUser.requireMember().tenantId();
+        // A background job has no member, only the tenant it works for (TenantTransactionRunner)
+        UUID tenantId = currentUser
+                .member()
+                .map(CurrentMember::tenantId)
+                .or(TenantContext::currentTenant)
+                .orElseThrow(() -> new CrmException(ErrorCode.TENANT_REQUIRED));
         return entityManager
                 .createQuery(SELECT_CURRENT, Tenant.class)
                 .setParameter("id", tenantId)

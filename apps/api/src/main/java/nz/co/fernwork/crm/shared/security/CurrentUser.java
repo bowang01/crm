@@ -49,7 +49,16 @@ public class CurrentUser {
         return member;
     }
 
-    /** The member, when their role may use the pool; FORBIDDEN otherwise. */
+    /** The member, when their role may use the inbox; FORBIDDEN otherwise. */
+    public CurrentMember requireInboxUser() {
+        CurrentMember member = requireMember();
+        if (!member.mayUseInbox()) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        return member;
+    }
+
+    /** A member who may use the pool; FORBIDDEN otherwise. */
     public CurrentMember requirePoolUser() {
         CurrentMember member = requireMember();
         if (!member.mayUsePool()) {

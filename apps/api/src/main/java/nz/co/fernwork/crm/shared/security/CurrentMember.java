@@ -22,7 +22,8 @@ public record CurrentMember(
             boolean canCorrectStage,
             boolean canDelete,
             boolean canManageSettings,
-            boolean canManageMembers) {}
+            boolean canManageMembers,
+            boolean canUseInbox) {}
 
     /**
      * Whether the member may create records for this colleague (the role's "create for" reach): ALL for
@@ -58,6 +59,11 @@ public record CurrentMember(
     /** The pool of enquiries: admins always, other roles with the switch "use the pool". */
     public boolean mayUsePool() {
         return admin || switches.canUsePool();
+    }
+
+    /** The inbox of received mail: admins always, other roles with the switch "use the inbox". */
+    public boolean mayUseInbox() {
+        return admin || switches.canUseInbox();
     }
 
     /** Correcting a lead stage: admins always, other roles with the switch "correct". */
