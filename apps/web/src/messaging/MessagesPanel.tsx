@@ -25,7 +25,7 @@ export function MessagesPanel({ subject }: { subject: WorkSubject }) {
   const items = messages.data?.items ?? [];
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Group justify="space-between" mb="md">
         <Title order={4}>{t("messaging.title")}</Title>
         <Group gap="xs">

@@ -287,7 +287,7 @@ export function NewLeadPage() {
       <form noValidate onSubmit={submit}>
         <SimpleGrid cols={{ base: 1, md: 3 }} spacing="lg">
           <Stack gap="lg" style={{ gridColumn: "span 2" }}>
-            <Card withBorder radius="md" padding="lg">
+            <Card withBorder padding="lg">
               <Title order={4}>{t("lead.job")}</Title>
               <Text size="sm" c="dimmed" mb="md">
                 {t("lead.projectHint")}
@@ -332,7 +332,7 @@ export function NewLeadPage() {
                 />
               </Stack>
             </Card>
-            <Card withBorder radius="md" padding="lg">
+            <Card withBorder padding="lg">
               <Title order={4} mb="md">
                 {t("lead.person")}
               </Title>
@@ -401,7 +401,7 @@ export function NewLeadPage() {
             </Card>
           </Stack>
           <Stack gap="lg">
-            <Card withBorder radius="md" padding="lg">
+            <Card withBorder padding="lg">
               <Title order={4} mb="md">
                 {t("lead.source")}
               </Title>
@@ -428,7 +428,7 @@ export function NewLeadPage() {
                 )}
               </Stack>
             </Card>
-            <Card withBorder radius="md" padding="lg">
+            <Card withBorder padding="lg">
               <Title order={4} mb="md">
                 {t("lead.owner")}
               </Title>

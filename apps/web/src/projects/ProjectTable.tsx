@@ -1,5 +1,6 @@
 import { Alert, Button, Group, Text } from "@mantine/core";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
+import { fromDesktop, fromLaptop, fromTablet } from "../shared/responsive";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
@@ -73,7 +74,7 @@ export function ProjectTable(props: {
   return (
     <DataTable<ProjectListItemResponse>
       withTableBorder
-      borderRadius="md"
+      borderRadius="lg"
       minHeight={projects.data?.items.length ? undefined : 180}
       fetching={projects.isFetching}
       loadingText={t("common.loading")}
@@ -119,6 +120,7 @@ export function ProjectTable(props: {
         },
         {
           accessor: "customer",
+          visibleMediaQuery: fromTablet,
           title: t("project.customer"),
           render: (project) => project.customer?.name,
         },
@@ -130,6 +132,7 @@ export function ProjectTable(props: {
         },
         {
           accessor: "amount",
+          visibleMediaQuery: fromTablet,
           title: t("project.amount"),
           sortable: true,
           textAlign: "right",
@@ -137,18 +140,21 @@ export function ProjectTable(props: {
         },
         {
           accessor: "dueDate",
+          visibleMediaQuery: fromLaptop,
           title: t("project.dueDate"),
           sortable: true,
           render: (project) => (project.dueDate ? formatDay(project.dueDate) : ""),
         },
         {
           accessor: "createdAt",
+          visibleMediaQuery: fromDesktop,
           title: t("project.created"),
           sortable: true,
           render: (project) => formatDate(project.createdAt),
         },
         {
           accessor: "owner",
+          visibleMediaQuery: fromTablet,
           title: t("project.owner"),
           hidden: !props.showOwner,
           render: (project) => project.owner?.name,

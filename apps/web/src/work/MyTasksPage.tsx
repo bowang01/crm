@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useListTasks } from "../api/generated/endpoints/task-controller/task-controller";
 import type { TaskResponse, TaskResponseGroup } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { PageHeader } from "../shared/ui/PageHeader";
 import { TaskItem } from "./RecordWork";
 import { TaskModal } from "./TaskModal";
 
@@ -21,7 +22,7 @@ export function MyTasksPage() {
 
   return (
     <Stack gap="lg">
-      <Title order={2}>{t("nav.tasks")}</Title>
+      <PageHeader title={t("nav.tasks")} />
       {open.isPending ? (
         <Loader size="sm" aria-label={t("common.loading")} />
       ) : open.isError ? (
@@ -34,7 +35,7 @@ export function MyTasksPage() {
           </Group>
         </Alert>
       ) : items.length === 0 ? (
-        <Card withBorder radius="md" padding="xl">
+        <Card withBorder padding="xl">
           <Group justify="center" gap="xs">
             <SquareCheckBig size={20} />
             <Text c="dimmed">{t("task.nothingOpen")}</Text>
@@ -44,7 +45,7 @@ export function MyTasksPage() {
       {GROUPS.map((group) => {
         const tasks = items.filter((task) => task.group === group);
         return tasks.length === 0 ? null : (
-          <Card key={group} withBorder radius="md" padding="lg">
+          <Card key={group} withBorder padding="lg">
             <Title order={4} mb="md" c={group === "OVERDUE" ? "red" : undefined}>
               {t(`task.groups.${group}`)} ({tasks.length})
             </Title>
@@ -76,7 +77,7 @@ export function MyTasksPage() {
         </Anchor>
       </div>
       {showDone && (
-        <Card withBorder radius="md" padding="lg">
+        <Card withBorder padding="lg">
           <Title order={4} mb="md">
             {t("task.done")}
           </Title>

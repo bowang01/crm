@@ -113,101 +113,103 @@ function StageEditor(props: {
 
   return (
     <Stack gap="sm">
-      <Table verticalSpacing="xs">
-        <Table.Tbody>
-          {open.map((stage, index) => (
-            <Table.Tr key={stage.key}>
-              <Table.Td>
-                <TextInput
-                  value={stage.name}
-                  maxLength={30}
-                  aria-label={t("lifecycle.name")}
-                  error={!isNameOk(stage, stages)}
-                  onChange={(event) => {
-                    change(stage.key, { name: event.currentTarget.value });
-                  }}
-                />
-              </Table.Td>
-              <Table.Td>{colorSelect(stage)}</Table.Td>
-              <Table.Td>
-                <Text size="sm" c="dimmed">
-                  {props.countOf(stage.recordCount)}
-                </Text>
-              </Table.Td>
-              {props.withQuote && (
+      <Table.ScrollContainer minWidth={400} type="native">
+        <Table verticalSpacing="xs">
+          <Table.Tbody>
+            {open.map((stage, index) => (
+              <Table.Tr key={stage.key}>
                 <Table.Td>
-                  <Checkbox
-                    size="xs"
-                    label={t("lifecycle.needsQuote")}
-                    checked={stage.needsQuote}
+                  <TextInput
+                    value={stage.name}
+                    maxLength={30}
+                    aria-label={t("lifecycle.name")}
+                    error={!isNameOk(stage, stages)}
                     onChange={(event) => {
-                      change(stage.key, { needsQuote: event.currentTarget.checked });
+                      change(stage.key, { name: event.currentTarget.value });
                     }}
                   />
                 </Table.Td>
-              )}
-              <Table.Td>
-                <Group gap={4} wrap="nowrap" justify="flex-end">
-                  <ActionIcon
-                    variant="default"
-                    size="lg"
-                    aria-label={t("lifecycle.up")}
-                    disabled={index === 0}
-                    onClick={() => {
-                      move(index, -1);
-                    }}
-                  >
-                    <ArrowUp size={16} />
-                  </ActionIcon>
-                  <ActionIcon
-                    variant="default"
-                    size="lg"
-                    aria-label={t("lifecycle.down")}
-                    disabled={index === open.length - 1}
-                    onClick={() => {
-                      move(index, 1);
-                    }}
-                  >
-                    <ArrowDown size={16} />
-                  </ActionIcon>
-                  <ActionIcon
-                    variant="default"
-                    size="lg"
-                    aria-label={t("common.delete")}
-                    disabled={open.length === 1 || stage.inUse}
-                    onClick={() => {
-                      onChange(stages.filter((other) => other.key !== stage.key));
-                    }}
-                  >
-                    <Trash2 size={16} />
-                  </ActionIcon>
-                </Group>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-          {fixed.map((stage) => (
-            <Table.Tr key={stage.key}>
-              <Table.Td>
-                <Text fw={600} px="sm">
-                  {stage.name}
-                </Text>
-              </Table.Td>
-              <Table.Td>{colorSelect(stage)}</Table.Td>
-              <Table.Td>
-                <Text size="sm" c="dimmed">
-                  {props.countOf(stage.recordCount)}
-                </Text>
-              </Table.Td>
-              {props.withQuote && <Table.Td />}
-              <Table.Td>
-                <Text size="sm" c="dimmed" ta="right">
-                  {t("lifecycle.fixed")}
-                </Text>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
+                <Table.Td>{colorSelect(stage)}</Table.Td>
+                <Table.Td>
+                  <Text size="sm" c="dimmed">
+                    {props.countOf(stage.recordCount)}
+                  </Text>
+                </Table.Td>
+                {props.withQuote && (
+                  <Table.Td>
+                    <Checkbox
+                      size="xs"
+                      label={t("lifecycle.needsQuote")}
+                      checked={stage.needsQuote}
+                      onChange={(event) => {
+                        change(stage.key, { needsQuote: event.currentTarget.checked });
+                      }}
+                    />
+                  </Table.Td>
+                )}
+                <Table.Td>
+                  <Group gap={4} wrap="nowrap" justify="flex-end">
+                    <ActionIcon
+                      variant="default"
+                      size="lg"
+                      aria-label={t("lifecycle.up")}
+                      disabled={index === 0}
+                      onClick={() => {
+                        move(index, -1);
+                      }}
+                    >
+                      <ArrowUp size={16} />
+                    </ActionIcon>
+                    <ActionIcon
+                      variant="default"
+                      size="lg"
+                      aria-label={t("lifecycle.down")}
+                      disabled={index === open.length - 1}
+                      onClick={() => {
+                        move(index, 1);
+                      }}
+                    >
+                      <ArrowDown size={16} />
+                    </ActionIcon>
+                    <ActionIcon
+                      variant="default"
+                      size="lg"
+                      aria-label={t("common.delete")}
+                      disabled={open.length === 1 || stage.inUse}
+                      onClick={() => {
+                        onChange(stages.filter((other) => other.key !== stage.key));
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </ActionIcon>
+                  </Group>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+            {fixed.map((stage) => (
+              <Table.Tr key={stage.key}>
+                <Table.Td>
+                  <Text fw={600} px="sm">
+                    {stage.name}
+                  </Text>
+                </Table.Td>
+                <Table.Td>{colorSelect(stage)}</Table.Td>
+                <Table.Td>
+                  <Text size="sm" c="dimmed">
+                    {props.countOf(stage.recordCount)}
+                  </Text>
+                </Table.Td>
+                {props.withQuote && <Table.Td />}
+                <Table.Td>
+                  <Text size="sm" c="dimmed" ta="right">
+                    {t("lifecycle.fixed")}
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
       <Text size="sm" c="dimmed">
         {t("lifecycle.deleteHint")}
       </Text>

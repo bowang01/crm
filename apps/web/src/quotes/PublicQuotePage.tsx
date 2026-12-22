@@ -114,38 +114,40 @@ function QuoteView({ token, quote }: { token: string; quote: PublicQuoteResponse
           {t("publicQuote.validUntil", { date: formatPublicDay(quote.validUntil) })}
         </Text>
       </Box>
-      <Table verticalSpacing="sm">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>{t("quote.description")}</Table.Th>
-            <Table.Th ta="right">{t("quote.quantity")}</Table.Th>
-            <Table.Th ta="right">{t("quote.price")}</Table.Th>
-            <Table.Th ta="right">{t("quote.sum")}</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {quote.lines.map((line) => (
-            <Table.Tr
-              key={`${line.description}-${String(line.unitPrice)}-${String(line.quantity)}`}
-            >
-              <Table.Td>{line.description}</Table.Td>
-              <Table.Td ta="right">{formatPublicQuantity(line.quantity)}</Table.Td>
-              <Table.Td ta="right">{money(line.unitPrice)}</Table.Td>
-              <Table.Td ta="right">{money(line.lineTotal)}</Table.Td>
+      <Table.ScrollContainer minWidth={400} type="native">
+        <Table verticalSpacing="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>{t("quote.description")}</Table.Th>
+              <Table.Th ta="right">{t("quote.quantity")}</Table.Th>
+              <Table.Th ta="right">{t("quote.price")}</Table.Th>
+              <Table.Th ta="right">{t("quote.sum")}</Table.Th>
             </Table.Tr>
-          ))}
-        </Table.Tbody>
-        <Table.Tfoot>
-          {sums.map(([label, value]) => (
-            <Table.Tr key={label}>
-              <Table.Th colSpan={3} ta="right">
-                {label}
-              </Table.Th>
-              <Table.Th ta="right">{money(value)}</Table.Th>
-            </Table.Tr>
-          ))}
-        </Table.Tfoot>
-      </Table>
+          </Table.Thead>
+          <Table.Tbody>
+            {quote.lines.map((line) => (
+              <Table.Tr
+                key={`${line.description}-${String(line.unitPrice)}-${String(line.quantity)}`}
+              >
+                <Table.Td>{line.description}</Table.Td>
+                <Table.Td ta="right">{formatPublicQuantity(line.quantity)}</Table.Td>
+                <Table.Td ta="right">{money(line.unitPrice)}</Table.Td>
+                <Table.Td ta="right">{money(line.lineTotal)}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+          <Table.Tfoot>
+            {sums.map(([label, value]) => (
+              <Table.Tr key={label}>
+                <Table.Th colSpan={3} ta="right">
+                  {label}
+                </Table.Th>
+                <Table.Th ta="right">{money(value)}</Table.Th>
+              </Table.Tr>
+            ))}
+          </Table.Tfoot>
+        </Table>
+      </Table.ScrollContainer>
       {quote.note && (
         <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
           {quote.note}

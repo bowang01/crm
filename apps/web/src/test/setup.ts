@@ -21,8 +21,9 @@ window.HTMLElement.prototype.scrollIntoView = () => undefined;
 Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: vi.fn().mockImplementation((query: string) => ({
-    // Like browsers, an empty query matches: mantine-datatable shows columns without a media query that way
-    matches: query === "",
+    // Tests run as a wide desktop screen: an empty query and "at least this wide" queries match,
+    // "at most this wide" ones do not. So mantine-datatable shows every column and the full menu shows
+    matches: query === "" || (query.includes("min-width") && !query.includes("max-width")),
     media: query,
     onchange: null,
     addListener: vi.fn(),

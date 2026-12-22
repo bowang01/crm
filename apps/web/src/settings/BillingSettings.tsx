@@ -134,7 +134,7 @@ function BillingForm({ billing }: { billing: BillingSettingsResponse }) {
     >
       <Stack maw={720}>
         <Text fw={600}>{t("billing.quotes")}</Text>
-        <SimpleGrid cols={3}>
+        <SimpleGrid cols={{ base: 1, xs: 3 }}>
           <TextInput
             label={t("billing.prefix")}
             required
@@ -158,7 +158,7 @@ function BillingForm({ billing }: { billing: BillingSettingsResponse }) {
         <Text fw={600} mt="md">
           {t("billing.invoices")}
         </Text>
-        <SimpleGrid cols={3}>
+        <SimpleGrid cols={{ base: 1, xs: 3 }}>
           <TextInput
             label={t("billing.prefix")}
             required

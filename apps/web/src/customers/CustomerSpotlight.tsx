@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Kbd, Loader, Text } from "@mantine/core";
+import { ActionIcon, Badge, Button, Group, Kbd, Loader, Text } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Spotlight, spotlight } from "@mantine/spotlight";
 import { Search } from "lucide-react";
@@ -8,6 +8,7 @@ import { useNavigate } from "react-router";
 import { useListCustomers } from "../api/generated/endpoints/customer-controller/customer-controller";
 import { useListLeads } from "../api/generated/endpoints/lead-controller/lead-controller";
 import { apiErrorKey } from "../api/http";
+import { useIsMobile } from "../shared/responsive";
 
 const RESULTS = 8;
 
@@ -18,6 +19,7 @@ const RESULTS = 8;
 export function CustomerSpotlight() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
   const [q] = useDebouncedValue(query.trim(), 250);
   const customers = useListCustomers(
@@ -105,18 +107,27 @@ export function CustomerSpotlight() {
 
   return (
     <>
-      <Button
-        variant="default"
-        color="gray"
-        leftSection={<Search size={16} />}
-        rightSection={<Kbd size="xs">{t("spotlight.shortcut")}</Kbd>}
-        onClick={spotlight.open}
-        visibleFrom="sm"
-        fw={400}
-        c="dimmed"
-      >
-        {t("spotlight.open")}
-      </Button>
+      {isMobile ? (
+        <ActionIcon size="lg" aria-label={t("spotlight.open")} onClick={spotlight.open}>
+          <Search size={18} />
+        </ActionIcon>
+      ) : (
+        <Button
+          variant="default"
+          color="gray"
+          leftSection={<Search size={16} />}
+          rightSection={<Kbd size="xs">{t("spotlight.shortcut")}</Kbd>}
+          onClick={spotlight.open}
+          fw={400}
+          c="dimmed"
+          w={{ base: 220, md: 320 }}
+          justify="space-between"
+          styles={{ label: { flex: 1 } }}
+          bg="var(--crm-page-bg)"
+        >
+          {t("spotlight.open")}
+        </Button>
+      )}
       <Spotlight.Root
         query={query}
         onQueryChange={setQuery}

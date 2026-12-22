@@ -237,7 +237,7 @@ function Details({ customer }: { customer: CustomerResponse }) {
   ];
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Title order={4} mb="md">
         {t("customer.details")}
       </Title>
@@ -344,7 +344,7 @@ function PrivacyAlert({ customer }: { customer: CustomerResponse }) {
 /** A block below the details; projects fill it in Sprint 6. */
 function Panel({ title, empty }: { title: string; empty: string }) {
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Title order={4} mb="sm">
         {title}
       </Title>

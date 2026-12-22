@@ -260,7 +260,7 @@ function Facts({ quote }: { quote: QuoteResponse }) {
     [t("quote.madeBy"), quote.owner?.name],
   ];
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 5 }} spacing="md">
         {items.map(([label, value]) => (
           <div key={label}>
@@ -301,37 +301,39 @@ function Lines({ quote }: { quote: QuoteResponse }) {
       ]
     : [[t("quote.totalNoGst"), quote.subtotalExclGst]];
   return (
-    <Card withBorder radius="md" padding="lg">
-      <Table verticalSpacing="sm">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>{t("quote.description")}</Table.Th>
-            <Table.Th ta="right">{t("quote.quantity")}</Table.Th>
-            <Table.Th ta="right">{t("quote.price")}</Table.Th>
-            <Table.Th ta="right">{t("quote.sum")}</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {quote.lines.map((line) => (
-            <Table.Tr key={line.lineNo}>
-              <Table.Td>{line.description}</Table.Td>
-              <Table.Td ta="right">{formatQuantity(line.quantity)}</Table.Td>
-              <Table.Td ta="right">{formatMoney(line.unitPrice)}</Table.Td>
-              <Table.Td ta="right">{formatMoney(line.lineTotal)}</Table.Td>
+    <Card withBorder padding="lg">
+      <Table.ScrollContainer minWidth={400} type="native">
+        <Table verticalSpacing="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>{t("quote.description")}</Table.Th>
+              <Table.Th ta="right">{t("quote.quantity")}</Table.Th>
+              <Table.Th ta="right">{t("quote.price")}</Table.Th>
+              <Table.Th ta="right">{t("quote.sum")}</Table.Th>
             </Table.Tr>
-          ))}
-        </Table.Tbody>
-        <Table.Tfoot>
-          {sums.map(([label, value]) => (
-            <Table.Tr key={label}>
-              <Table.Th colSpan={3} ta="right">
-                {label}
-              </Table.Th>
-              <Table.Th ta="right">{formatMoney(value)}</Table.Th>
-            </Table.Tr>
-          ))}
-        </Table.Tfoot>
-      </Table>
+          </Table.Thead>
+          <Table.Tbody>
+            {quote.lines.map((line) => (
+              <Table.Tr key={line.lineNo}>
+                <Table.Td>{line.description}</Table.Td>
+                <Table.Td ta="right">{formatQuantity(line.quantity)}</Table.Td>
+                <Table.Td ta="right">{formatMoney(line.unitPrice)}</Table.Td>
+                <Table.Td ta="right">{formatMoney(line.lineTotal)}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+          <Table.Tfoot>
+            {sums.map(([label, value]) => (
+              <Table.Tr key={label}>
+                <Table.Th colSpan={3} ta="right">
+                  {label}
+                </Table.Th>
+                <Table.Th ta="right">{formatMoney(value)}</Table.Th>
+              </Table.Tr>
+            ))}
+          </Table.Tfoot>
+        </Table>
+      </Table.ScrollContainer>
     </Card>
   );
 }

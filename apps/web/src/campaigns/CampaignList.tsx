@@ -1,6 +1,7 @@
 import { Alert, Badge, Button, Group, Stack, Text } from "@mantine/core";
 import { Plus } from "lucide-react";
 import { DataTable } from "mantine-datatable";
+import { fromTablet } from "../shared/responsive";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -36,7 +37,7 @@ export function CampaignList() {
       ) : (
         <DataTable<CampaignResponse>
           withTableBorder
-          borderRadius="md"
+          borderRadius="lg"
           minHeight={campaigns.data?.items.length ? undefined : 180}
           fetching={campaigns.isFetching}
           loadingText={t("common.loading")}
@@ -65,6 +66,7 @@ export function CampaignList() {
             },
             {
               accessor: "repeatEvery",
+              visibleMediaQuery: fromTablet,
               title: t("campaign.repeat"),
               render: (campaign) => t(`campaign.repeats.${campaign.repeatEvery}`),
             },

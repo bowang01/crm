@@ -1,21 +1,11 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Group,
-  Loader,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
+import { Alert, Badge, Button, Group, Loader, Select, Stack, Text, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { DataTable } from "mantine-datatable";
+import { fromDesktop, fromLaptop, fromTablet } from "../shared/responsive";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -31,6 +21,7 @@ import {
 } from "../api/generated/endpoints/pool-controller/pool-controller";
 import type { ListPoolEnquiriesParams, PoolEnquiryResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { PageHeader } from "../shared/ui/PageHeader";
 import { useSelectState } from "../customers/selectState";
 import { refreshLeads } from "../leads/leadCache";
 import { useFormatDateTime } from "../shared/format";
@@ -123,16 +114,11 @@ export function PoolPage() {
   };
 
   return (
-    <Stack gap="md">
-      <div>
-        <Title order={2}>{t("pool.title")}</Title>
-        <Text size="sm" c="dimmed">
-          {t("pool.hint")}
-        </Text>
-      </div>
+    <Stack gap="lg">
+      <PageHeader title={t("pool.title")} description={t("pool.hint")} />
       <Group gap="sm" wrap="wrap">
         <TextInput
-          w={320}
+          w={{ base: "100%", sm: 320 }}
           leftSection={<Search size={16} />}
           placeholder={t("pool.search")}
           aria-label={t("pool.search")}
@@ -144,7 +130,7 @@ export function PoolPage() {
           }}
         />
         <Select
-          w={180}
+          w={{ base: "calc(50% - var(--mantine-spacing-sm) / 2)", sm: 180 }}
           clearable
           placeholder={t("pool.source")}
           aria-label={t("pool.source")}
@@ -156,7 +142,7 @@ export function PoolPage() {
           {...selectState(sources)}
         />
         <Select
-          w={180}
+          w={{ base: "calc(50% - var(--mantine-spacing-sm) / 2)", sm: 180 }}
           clearable
           placeholder={t("pool.enquiryType")}
           aria-label={t("pool.enquiryType")}
@@ -194,7 +180,7 @@ export function PoolPage() {
       ) : (
         <DataTable<PoolEnquiryResponse>
           withTableBorder
-          borderRadius="md"
+          borderRadius="lg"
           minHeight={enquiries.data?.items.length ? undefined : 180}
           fetching={enquiries.isFetching}
           loadingText={t("common.loading")}
@@ -226,6 +212,7 @@ export function PoolPage() {
             },
             {
               accessor: "contact",
+              visibleMediaQuery: fromTablet,
               title: t("pool.phone"),
               render: (enquiry) => (
                 <div>
@@ -243,11 +230,13 @@ export function PoolPage() {
             },
             {
               accessor: "enquiryType",
+              visibleMediaQuery: fromLaptop,
               title: t("pool.enquiryType"),
               render: (enquiry) => enquiry.enquiryType?.name,
             },
             {
               accessor: "message",
+              visibleMediaQuery: fromLaptop,
               title: t("pool.message"),
               width: "26%",
               render: (enquiry) => (
@@ -258,12 +247,14 @@ export function PoolPage() {
             },
             {
               accessor: "source",
+              visibleMediaQuery: fromDesktop,
               title: t("pool.source"),
               render: (enquiry) =>
                 [enquiry.source.name, enquiry.sourceDetail].filter(Boolean).join(", "),
             },
             {
               accessor: "receivedAt",
+              visibleMediaQuery: fromTablet,
               title: t("pool.received"),
               render: (enquiry) => formatDateTime(enquiry.receivedAt),
             },

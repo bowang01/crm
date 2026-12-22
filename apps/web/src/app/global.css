@@ -1,0 +1,267 @@
+/*
+ * App-wide look on top of the Mantine theme (theme.ts): smoother text, figures that line up,
+ * short micro-interactions and the data table style. Colours come from the theme's CSS variables
+ * (Mantine's and the --crm-* ones from cssVariablesResolver). The look is soft UI: no hard lines,
+ * tinted shadows, controls that lift on hover and sink when pressed. Motion stays around 200ms and
+ * is switched off for people who ask for reduced motion.
+ */
+
+/* Inter (SIL Open Font License, public/fonts/Inter-LICENSE.txt), served from this site */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/InterVariable.woff2") format("woff2");
+}
+
+:root {
+  --crm-ease: cubic-bezier(0.2, 0, 0, 1);
+  --crm-fast: 200ms;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11", "ss01";
+  letter-spacing: -0.006em;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+}
+
+/* Amounts, counts and dates line up in columns */
+.mantine-datatable td,
+.crm-figure {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons: a soft lift on hover, sinking back when pressed */
+.mantine-Button-root,
+.mantine-ActionIcon-root {
+  transition:
+    background-color var(--crm-fast) var(--crm-ease),
+    border-color var(--crm-fast) var(--crm-ease),
+    color var(--crm-fast) var(--crm-ease),
+    box-shadow var(--crm-fast) var(--crm-ease),
+    transform var(--crm-fast) var(--crm-ease);
+}
+
+.mantine-Button-root:not(:disabled, [data-disabled], [data-loading]):active,
+.mantine-ActionIcon-root:not(:disabled, [data-disabled], [data-loading]):active {
+  transform: scale(0.97);
+}
+
+/* Primary buttons float on an indigo glow, rise on hover and press in when clicked */
+.mantine-Button-root[data-variant="filled"]:not(:disabled, [data-disabled]) {
+  border-color: transparent;
+  box-shadow: var(--crm-button-shadow);
+}
+
+.mantine-Button-root[data-variant="filled"]:not(:disabled, [data-disabled], [data-loading]):hover {
+  transform: translateY(-2px);
+  box-shadow: var(--crm-button-shadow-hover);
+}
+
+.mantine-Button-root[data-variant="filled"]:not(:disabled, [data-disabled], [data-loading]):active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: var(--crm-button-shadow-pressed);
+}
+
+/* Secondary (default) buttons: white with a soft shadow instead of a grey outline */
+.mantine-Button-root[data-variant="default"] {
+  border-color: transparent;
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+.mantine-Button-root[data-variant="default"]:not(:disabled, [data-disabled], [data-loading]):hover {
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+/*
+ * Cards and panels: no outline, the shadow sets them apart (withBorder stays harmless).
+ * The class is doubled so it wins over Mantine's own light-scheme rule.
+ */
+[data-mantine-color-scheme="light"] .mantine-Paper-root.mantine-Paper-root {
+  --paper-border-color: transparent;
+}
+
+/*
+ * Inputs: no border. On the page they are white with a soft shadow; inside cards and dialogs they
+ * are filled with mist so they stand out from the white card. On focus they turn white with an
+ * indigo halo.
+ */
+[data-mantine-color-scheme="light"] .mantine-Input-input[data-variant="default"] {
+  --input-bd: transparent;
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+[data-mantine-color-scheme="light"]
+  .mantine-Paper-root
+  .mantine-Input-input[data-variant="default"],
+[data-mantine-color-scheme="light"]
+  .mantine-Modal-content
+  .mantine-Input-input[data-variant="default"],
+[data-mantine-color-scheme="light"]
+  .mantine-Drawer-content
+  .mantine-Input-input[data-variant="default"] {
+  --input-bg: var(--crm-input-fill);
+  box-shadow: none;
+}
+
+.mantine-Input-input {
+  transition:
+    background-color var(--crm-fast) var(--crm-ease),
+    border-color var(--crm-fast) var(--crm-ease),
+    box-shadow var(--crm-fast) var(--crm-ease);
+}
+
+[data-mantine-color-scheme="light"] .mantine-Input-input.mantine-Input-input:focus,
+[data-mantine-color-scheme="light"] .mantine-Input-input.mantine-Input-input:focus-within {
+  --input-bg: var(--mantine-color-white);
+  --input-bd: var(--crm-accent);
+  box-shadow: 0 0 0 4px var(--crm-focus-halo);
+}
+
+[data-mantine-color-scheme="light"] .mantine-Input-input.mantine-Input-input[data-error] {
+  --input-bd: var(--mantine-color-error);
+}
+
+[data-mantine-color-scheme="light"] .mantine-Input-input.mantine-Input-input[data-error]:focus {
+  box-shadow: 0 0 0 4px var(--crm-error-halo);
+}
+
+/* Cards that are links lift on hover and glow faintly indigo */
+.mantine-Card-root {
+  transition:
+    box-shadow var(--crm-fast) var(--crm-ease),
+    transform var(--crm-fast) var(--crm-ease);
+}
+
+a.mantine-Card-root:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--crm-card-shadow-hover);
+}
+
+/* Data tables: a floating white sheet, no outer line, faint row lines and a soft hover row */
+.mantine-datatable {
+  --mantine-datatable-border-color: transparent;
+  --mantine-datatable-row-border-color: var(--mantine-color-gray-1);
+  background: var(--mantine-color-white);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+.mantine-datatable thead tr th {
+  background: var(--mantine-color-white);
+  color: var(--mantine-color-dimmed);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  height: 44px;
+}
+
+.mantine-datatable tbody tr td {
+  height: 52px;
+  border-color: var(--mantine-color-gray-1);
+}
+
+.mantine-datatable tbody tr {
+  transition: background-color var(--crm-fast) var(--crm-ease);
+}
+
+.mantine-datatable tbody tr:hover td {
+  background: var(--crm-accent-soft);
+}
+
+.mantine-datatable-footer {
+  background: var(--mantine-color-white);
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* Menus and popovers: roomier, rounded items */
+.mantine-Menu-dropdown {
+  padding: 6px;
+}
+
+.mantine-Menu-item {
+  border-radius: var(--mantine-radius-sm);
+}
+/* Tabs: quieter inactive tabs beside the blue underline */
+.mantine-Tabs-tab {
+  font-weight: 500;
+  transition: color var(--crm-fast) var(--crm-ease);
+}
+
+.mantine-Tabs-tab:not([data-active]) {
+  color: var(--mantine-color-dimmed);
+}
+
+/* Thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mantine-color-gray-4) transparent;
+}
+
+/* Sign-in, choose business: a quiet page with a faint blue glow at the top */
+.crm-auth-bg {
+  background:
+    radial-gradient(1200px 480px at 50% -120px, var(--crm-focus-halo), transparent 70%),
+    var(--crm-page-bg);
+}
+
+/* The product mark beside the name, in the sidebar and above the sign-in card */
+.crm-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--mantine-radius-sm);
+  background: linear-gradient(
+    180deg,
+    var(--crm-accent) 0%,
+    var(--mantine-primary-color-filled) 100%
+  );
+  color: var(--mantine-color-white);
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+/*
+ * Phones (below 768px, Mantine's sm breakpoint).
+ * Dialogs open as a sheet from the bottom, using the full width (tables scroll sideways in their
+ * Table.ScrollContainer, data tables by themselves).
+ */
+@media (max-width: calc(48em - 0.1px)) {
+  .mantine-Modal-root .mantine-Modal-inner:not(:has([data-full-screen])) {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .mantine-Modal-root .mantine-Modal-content:not([data-full-screen]) {
+    flex: 0 0 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .mantine-Button-root:hover,
+  .mantine-Button-root:active,
+  .mantine-ActionIcon-root:active,
+  a.mantine-Card-root:hover {
+    transform: none !important;
+  }
+}

@@ -16,7 +16,7 @@ export function CustomerLeads({ customerId }: { customerId: string }) {
   const leads = useListLeads({ customerId, pageSize: SHOWN, sort: "CREATED", direction: "DESC" });
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Group justify="space-between" mb="sm">
         <Title order={4}>{t("customer.leads")}</Title>
         <Button

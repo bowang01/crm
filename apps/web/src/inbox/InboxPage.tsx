@@ -18,7 +18,15 @@ import {
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Link2, MailOpen, Send, SlidersHorizontal, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  Link2,
+  MailOpen,
+  Send,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -37,8 +45,10 @@ import type {
   ThreadMessage,
 } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { PageHeader } from "../shared/ui/PageHeader";
 import { SendMessageModal } from "../messaging/SendMessageModal";
 import { useFormatDateTime } from "../shared/format";
+import { useIsMobile } from "../shared/responsive";
 import { refreshWork } from "../work/workCache";
 import { refreshInbox } from "./inboxCache";
 import { recordPath, replyRecord, replySubject } from "./thread";
@@ -64,119 +74,146 @@ export function InboxPage() {
   const formatDateTime = useFormatDateTime();
   const query = list === "SHARED" ? "?list=SHARED" : "";
 
+  const isMobile = useIsMobile();
+  // A phone shows one pane at a time: the list, or the open conversation with a way back to the list
+  const showList = !isMobile || id === undefined;
+  const showConversation = !isMobile || id !== undefined;
+
   const items = conversations.data?.items ?? [];
   return (
-    <Stack gap="md">
-      <Title order={2}>{t("inbox.title")}</Title>
+    <Stack gap="lg">
+      <PageHeader
+        title={t("inbox.title")}
+        {...(isMobile && id !== undefined
+          ? {
+              above: (
+                <Anchor component={Link} to={`/inbox${query}`} size="sm" mb="xs" display="block">
+                  <Group gap={4}>
+                    <ArrowLeft size={14} />
+                    {t("inbox.back")}
+                  </Group>
+                </Anchor>
+              ),
+            }
+          : {})}
+      />
       <Group align="flex-start" gap="lg" wrap="nowrap">
-        <Stack gap="sm" style={{ width: 380, flexShrink: 0 }}>
-          {mayUseShared && (
+        {showList && (
+          <Stack gap="sm" w={{ base: "100%", sm: 300, lg: 380 }} style={{ flexShrink: 0 }}>
+            {mayUseShared && (
+              <SegmentedControl
+                fullWidth
+                value={list}
+                onChange={(value) => {
+                  setParams(value === "SHARED" ? { list: "SHARED" } : {});
+                }}
+                data={[
+                  { value: "ASSIGNED", label: t("inbox.lists.ASSIGNED") },
+                  { value: "SHARED", label: t("inbox.lists.SHARED") },
+                ]}
+              />
+            )}
             <SegmentedControl
               fullWidth
-              value={list}
+              size="xs"
+              value={filter}
               onChange={(value) => {
-                setParams(value === "SHARED" ? { list: "SHARED" } : {});
+                const chosen = FILTERS.find((option) => option === value);
+                if (chosen) setFilter(chosen);
               }}
-              data={[
-                { value: "ASSIGNED", label: t("inbox.lists.ASSIGNED") },
-                { value: "SHARED", label: t("inbox.lists.SHARED") },
-              ]}
+              data={FILTERS.map((value) => ({ value, label: t(`inbox.filters.${value}`) }))}
             />
-          )}
-          <SegmentedControl
-            fullWidth
-            size="xs"
-            value={filter}
-            onChange={(value) => {
-              const chosen = FILTERS.find((option) => option === value);
-              if (chosen) setFilter(chosen);
-            }}
-            data={FILTERS.map((value) => ({ value, label: t(`inbox.filters.${value}`) }))}
-          />
-          {conversations.isPending ? (
-            <Loader size="sm" aria-label={t("common.loading")} />
-          ) : conversations.isError ? (
-            <Alert color="red">
-              <Group justify="space-between">
-                {t(apiErrorKey(conversations.error))}
-                <Button size="xs" variant="default" onClick={() => void conversations.refetch()}>
-                  {t("common.retry")}
-                </Button>
-              </Group>
-            </Alert>
-          ) : items.length === 0 ? (
-            <Card withBorder>
-              <Text c="dimmed">{t(`inbox.empty.${list}`)}</Text>
-            </Card>
-          ) : (
-            <Card withBorder padding={0}>
-              {items.map((conversation) => {
-                const unread = conversation.unreadCount > 0;
-                return (
-                  <Link
-                    key={conversation.id}
-                    to={`/inbox/${conversation.id}${query}`}
-                    style={{
-                      display: "block",
-                      padding: "var(--mantine-spacing-sm)",
-                      textDecoration: "none",
-                      color: "inherit",
-                      background:
-                        conversation.id === id ? "var(--mantine-primary-color-light)" : undefined,
-                      borderBottom: "1px solid var(--mantine-color-default-border)",
-                    }}
-                  >
-                    <Group justify="space-between" wrap="nowrap" gap="xs">
-                      <Text size="sm" fw={unread ? 700 : 400} truncate>
-                        {conversation.outsideName ?? conversation.outsideEmail}
-                      </Text>
-                      <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
-                        {unread && (
-                          <Badge size="xs" circle>
-                            {conversation.unreadCount}
+            {conversations.isPending ? (
+              <Loader size="sm" aria-label={t("common.loading")} />
+            ) : conversations.isError ? (
+              <Alert color="red">
+                <Group justify="space-between">
+                  {t(apiErrorKey(conversations.error))}
+                  <Button size="xs" variant="default" onClick={() => void conversations.refetch()}>
+                    {t("common.retry")}
+                  </Button>
+                </Group>
+              </Alert>
+            ) : items.length === 0 ? (
+              <Card withBorder>
+                <Text c="dimmed">{t(`inbox.empty.${list}`)}</Text>
+              </Card>
+            ) : (
+              <Card withBorder padding={0}>
+                {items.map((conversation) => {
+                  const unread = conversation.unreadCount > 0;
+                  return (
+                    <Link
+                      key={conversation.id}
+                      to={`/inbox/${conversation.id}${query}`}
+                      style={{
+                        display: "block",
+                        padding: "var(--mantine-spacing-sm)",
+                        textDecoration: "none",
+                        color: "inherit",
+                        background:
+                          conversation.id === id ? "var(--mantine-primary-color-light)" : undefined,
+                        borderBottom: "1px solid var(--mantine-color-default-border)",
+                      }}
+                    >
+                      <Group justify="space-between" wrap="nowrap" gap="xs">
+                        <Text size="sm" fw={unread ? 700 : 400} truncate>
+                          {conversation.outsideName ?? conversation.outsideEmail}
+                        </Text>
+                        <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
+                          {unread && (
+                            <Badge size="xs" circle>
+                              {conversation.unreadCount}
+                            </Badge>
+                          )}
+                          <Text size="xs" c="dimmed">
+                            {formatDateTime(conversation.lastMessageAt)}
+                          </Text>
+                        </Group>
+                      </Group>
+                      <Group gap={6} wrap="nowrap">
+                        {conversation.linkedTo && (
+                          <Link2
+                            size={12}
+                            aria-label={t("inbox.linked")}
+                            style={{ flexShrink: 0 }}
+                          />
+                        )}
+                        <Text size="sm" fw={unread ? 600 : 400} truncate>
+                          {conversation.subject ?? t("inbox.noSubject")}
+                        </Text>
+                        {conversation.inPool && (
+                          <Badge size="xs" variant="light" color="orange" style={{ flexShrink: 0 }}>
+                            {t("inbox.inPool")}
                           </Badge>
                         )}
-                        <Text size="xs" c="dimmed">
-                          {formatDateTime(conversation.lastMessageAt)}
-                        </Text>
                       </Group>
-                    </Group>
-                    <Group gap={6} wrap="nowrap">
-                      {conversation.linkedTo && (
-                        <Link2 size={12} aria-label={t("inbox.linked")} style={{ flexShrink: 0 }} />
+                      {conversation.snippet !== undefined && (
+                        <Text size="xs" c="dimmed" lineClamp={1}>
+                          {conversation.snippet}
+                        </Text>
                       )}
-                      <Text size="sm" fw={unread ? 600 : 400} truncate>
-                        {conversation.subject ?? t("inbox.noSubject")}
-                      </Text>
-                      {conversation.inPool && (
-                        <Badge size="xs" variant="light" color="orange" style={{ flexShrink: 0 }}>
-                          {t("inbox.inPool")}
-                        </Badge>
-                      )}
-                    </Group>
-                    {conversation.snippet !== undefined && (
-                      <Text size="xs" c="dimmed" lineClamp={1}>
-                        {conversation.snippet}
-                      </Text>
-                    )}
-                  </Link>
-                );
-              })}
-            </Card>
-          )}
-        </Stack>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {id === undefined ? (
-            <Card withBorder>
-              <Group gap="sm">
-                <MailOpen size={24} />
-                <Text c="dimmed">{t("inbox.choose")}</Text>
-              </Group>
-            </Card>
-          ) : (
-            <ConversationView key={id} id={id} back={`/inbox${query}`} />
-          )}
-        </div>
+                    </Link>
+                  );
+                })}
+              </Card>
+            )}
+          </Stack>
+        )}
+        {showConversation && (
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {id === undefined ? (
+              <Card withBorder>
+                <Group gap="sm">
+                  <MailOpen size={24} />
+                  <Text c="dimmed">{t("inbox.choose")}</Text>
+                </Group>
+              </Card>
+            ) : (
+              <ConversationView key={id} id={id} back={`/inbox${query}`} />
+            )}
+          </div>
+        )}
       </Group>
     </Stack>
   );

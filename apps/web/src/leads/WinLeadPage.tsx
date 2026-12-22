@@ -127,7 +127,7 @@ function WinForm({ lead }: { lead: LeadResponse }) {
       })}
     >
       <SimpleGrid cols={{ base: 1, md: 3 }} spacing="lg">
-        <Card withBorder radius="md" padding="lg" style={{ gridColumn: "span 2" }}>
+        <Card withBorder padding="lg" style={{ gridColumn: "span 2" }}>
           <Title order={4} mb="md">
             {t("win.project")}
           </Title>
@@ -163,7 +163,7 @@ function WinForm({ lead }: { lead: LeadResponse }) {
             </SimpleGrid>
           </Stack>
         </Card>
-        <Card withBorder radius="md" padding="lg">
+        <Card withBorder padding="lg">
           <Title order={4} mb="md">
             {t("win.summary")}
           </Title>

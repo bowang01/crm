@@ -15,6 +15,7 @@ import { Navigate, useNavigate } from "react-router";
 import { useLogin } from "../api/generated/endpoints/auth-controller/auth-controller";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { apiErrorKey } from "../api/http";
+import { BrandHeader } from "../shared/ui/BrandHeader";
 import { DevAccounts } from "./DevAccounts";
 import { startNewSession } from "./sessionCache";
 
@@ -48,8 +49,9 @@ export function SignInPage() {
   }
 
   return (
-    <Center mih="100vh" p="md" bg="gray.0" style={{ flexDirection: "column" }}>
-      <Paper withBorder shadow="sm" p="xl" w="100%" maw={400}>
+    <Center mih="100vh" p="md" className="crm-auth-bg" style={{ flexDirection: "column" }}>
+      <BrandHeader />
+      <Paper withBorder shadow="md" p="xl" w="100%" maw={400}>
         <form
           noValidate
           onSubmit={form.onSubmit((values) => {

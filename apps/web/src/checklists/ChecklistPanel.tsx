@@ -41,7 +41,7 @@ export function ChecklistPanel({ projectId }: { projectId: string }) {
   const checklist = useGetChecklist(projectId);
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Stack gap="sm">
         <Title order={4}>{t("checklist.title")}</Title>
         {checklist.isPending ? (

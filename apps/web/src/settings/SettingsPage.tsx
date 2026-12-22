@@ -1,4 +1,4 @@
-import { Alert, Card, Group, NavLink, Stack, Text, Title } from "@mantine/core";
+import { Alert, Card, Group, NavLink, Select, Stack, Text, Title } from "@mantine/core";
 import {
   Building2,
   FolderKanban,
@@ -18,8 +18,10 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
+import { useIsMobile, useIsNarrow } from "../shared/responsive";
+import { PageHeader } from "../shared/ui/PageHeader";
 import { BillingSettings } from "./BillingSettings";
 import { CompanyProfileSettings } from "./CompanyProfileSettings";
 import { DeliverySettings } from "./DeliverySettings";
@@ -144,12 +146,39 @@ export function SettingsPage() {
     .filter((group) => group.items.length > 0);
   const sections = visibleGroups.flatMap((group) => group.items);
   const current = sections.find((item) => item.key === section) ?? sections[0];
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  // Below 992px the menu does not fit beside the section, so it becomes a list above it
+  const compact = useIsNarrow();
 
   if (!mayManage || current === undefined) {
     return (
       <Stack>
         <Title order={2}>{t("settings.title")}</Title>
         <Alert color="gray">{t("settings.noAccess")}</Alert>
+      </Stack>
+    );
+  }
+  if (compact) {
+    return (
+      <Stack gap="lg">
+        <PageHeader title={t("settings.title")} />
+        <Select
+          aria-label={t("settings.section")}
+          value={current.key}
+          allowDeselect={false}
+          comboboxProps={{ withinPortal: true }}
+          onChange={(key) => {
+            if (key !== null) void navigate(`/settings/${key}`);
+          }}
+          data={visibleGroups.map((group) => ({
+            group: t(group.labelKey),
+            items: group.items.map((item) => ({ value: item.key, label: t(item.labelKey) })),
+          }))}
+        />
+        <Card withBorder padding={isMobile ? "md" : "lg"}>
+          {current.content}
+        </Card>
       </Stack>
     );
   }

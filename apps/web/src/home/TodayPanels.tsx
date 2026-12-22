@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Card, Group, Loader, Stack, Text, Title } from "@mantine/core";
+import { Alert, Anchor, Button, Group, Loader, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -7,6 +7,7 @@ import { useListTasks } from "../api/generated/endpoints/task-controller/task-co
 import type { MeetingResponse, TaskResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { useFormatDateTime, useToday } from "../shared/format";
+import { SectionCard } from "../shared/ui/SectionCard";
 import { MeetingResultModal } from "../work/MeetingModal";
 import { TaskItem } from "../work/RecordWork";
 import { TaskModal } from "../work/TaskModal";
@@ -81,10 +82,7 @@ function MeetingsPanel() {
   );
 
   return (
-    <Card withBorder radius="md" padding="lg">
-      <Title order={4} mb="md">
-        {t("home.meetingsToday")} ({ahead.length})
-      </Title>
+    <SectionCard title={`${t("home.meetingsToday")} (${ahead.length})`}>
       {meetings.isPending ? (
         <Loader size="xs" aria-label={t("common.loading")} />
       ) : meetings.isError ? (
@@ -115,7 +113,7 @@ function MeetingsPanel() {
           }}
         />
       )}
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -128,15 +126,14 @@ function TasksPanel() {
   );
 
   return (
-    <Card withBorder radius="md" padding="lg">
-      <Group justify="space-between" mb="md">
-        <Title order={4}>
-          {t("home.tasksDue")} ({due.length})
-        </Title>
+    <SectionCard
+      title={`${t("home.tasksDue")} (${due.length})`}
+      aside={
         <Anchor component={Link} to="/tasks" size="sm">
           {t("home.allTasks")}
         </Anchor>
-      </Group>
+      }
+    >
       {tasks.isPending ? (
         <Loader size="xs" aria-label={t("common.loading")} />
       ) : tasks.isError ? (
@@ -167,6 +164,6 @@ function TasksPanel() {
           }}
         />
       )}
-    </Card>
+    </SectionCard>
   );
 }

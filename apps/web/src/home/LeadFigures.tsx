@@ -2,24 +2,24 @@ import {
   Alert,
   Anchor,
   Avatar,
+  Box,
   Button,
-  Card,
   Group,
   Loader,
-  Progress,
   SimpleGrid,
   Stack,
   Text,
-  ThemeIcon,
-  Title,
+  Tooltip,
 } from "@mantine/core";
-import { type LucideIcon, Percent, TrendingUp, Trophy } from "lucide-react";
+import { Percent, TrendingUp, Trophy } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useGetLeadSummary } from "../api/generated/endpoints/lead-controller/lead-controller";
 import { apiErrorKey } from "../api/http";
 import { useFormatDay, useFormatMoney } from "../shared/format";
+import { KpiCard } from "../shared/ui/KpiCard";
+import { SectionCard } from "../shared/ui/SectionCard";
 
 /**
  * The figures over the leads the member may open, as three tiles; extra (the pool) joins their row.
@@ -58,22 +58,22 @@ export function LeadTiles({ extra }: { extra?: ReactNode }) {
   const decided = data.wonCount + data.lostCount;
 
   return (
-    <SimpleGrid cols={{ base: 1, sm: extra === undefined ? 3 : 4 }}>
-      <Tile
+    <SimpleGrid cols={{ base: 1, xs: 2, lg: extra === undefined ? 3 : 4 }} spacing="md">
+      <KpiCard
         icon={TrendingUp}
-        color="indigo"
+        color="blue"
         label={t("home.openQuotes")}
         value={formatMoney(data.openQuotesAmount)}
         note={t("home.leads", { count: data.openQuotesCount })}
       />
-      <Tile
+      <KpiCard
         icon={Trophy}
         color="teal"
         label={t("home.wonThisMonth")}
         value={formatMoney(data.wonThisMonthAmount)}
         note={t("home.leads", { count: data.wonThisMonthCount })}
       />
-      <Tile
+      <KpiCard
         icon={Percent}
         color="orange"
         label={t("home.winRate")}
@@ -104,58 +104,92 @@ export function LeadLists() {
 
   return (
     <Stack gap="md">
-      <Card withBorder radius="md" padding="lg">
-        <Group justify="space-between" mb="md">
-          <Title order={4}>{t("home.pipeline")}</Title>
-          <Text size="xs" c="dimmed">
-            {t("home.exclGst")}
-          </Text>
-        </Group>
-        <Stack gap="sm">
-          {data.stages.map((stage) => (
-            <div key={stage.id}>
-              <Group justify="space-between">
-                <Text size="sm">
-                  {stage.name}{" "}
-                  <Text span size="xs" c="dimmed">
-                    {t("home.leads", { count: stage.count })}
-                  </Text>
-                </Text>
-                <Text size="sm">
-                  {stage.amount > 0 ? formatMoney(stage.amount) : t("home.noQuotes")}
-                </Text>
-              </Group>
-              <Progress
-                size="lg"
-                radius="xl"
-                color={stage.color}
-                value={(stage.amount / highest) * 100}
-                aria-label={stage.name}
-              />
-            </div>
-          ))}
+      <SectionCard title={t("home.pipeline")} aside={t("home.exclGst")}>
+        {/* One series, so one hue: the length carries the amount, the label names the stage */}
+        <Stack gap="md">
+          {data.stages.map((stage) => {
+            const share = (stage.amount / highest) * 100;
+            return (
+              <Tooltip
+                key={stage.id}
+                position="top-start"
+                label={t("home.stageTooltip", {
+                  stage: stage.name,
+                  amount: stage.amount > 0 ? formatMoney(stage.amount) : t("home.noQuotes"),
+                  leads: t("home.leads", { count: stage.count }),
+                })}
+              >
+                <Box>
+                  <Group justify="space-between" wrap="nowrap" mb={6}>
+                    <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
+                      <Box
+                        w={8}
+                        h={8}
+                        style={{
+                          borderRadius: 999,
+                          flexShrink: 0,
+                          background: `var(--mantine-color-${stage.color}-filled, var(--mantine-color-gray-5))`,
+                        }}
+                        aria-hidden
+                      />
+                      <Text size="sm" fw={500} truncate>
+                        {stage.name}
+                      </Text>
+                      <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>
+                        {t("home.leads", { count: stage.count })}
+                      </Text>
+                    </Group>
+                    <Text
+                      size="sm"
+                      fw={500}
+                      className="crm-figure"
+                      style={{ whiteSpace: "nowrap" }}
+                    >
+                      {stage.amount > 0 ? formatMoney(stage.amount) : t("home.noQuotes")}
+                    </Text>
+                  </Group>
+                  {/* The text above carries the figures; the bar only shows them relative to each other */}
+                  <Box
+                    aria-hidden
+                    h={8}
+                    bg="var(--mantine-primary-color-light)"
+                    style={{ borderRadius: 999, overflow: "hidden" }}
+                  >
+                    <Box
+                      h="100%"
+                      w={`${share}%`}
+                      bg="var(--mantine-primary-color-filled)"
+                      style={{ borderRadius: 999, transition: "width 200ms ease" }}
+                    />
+                  </Box>
+                </Box>
+              </Tooltip>
+            );
+          })}
         </Stack>
-      </Card>
-      <Card withBorder radius="md" padding="lg">
-        <Group justify="space-between" mb="md">
-          <Title order={4}>
-            {t("home.followUp")} ({data.followUpCount})
-          </Title>
-        </Group>
+      </SectionCard>
+      <SectionCard
+        title={`${t("home.followUp")} (${data.followUpCount})`}
+        aside={
+          <Anchor component={Link} to="/leads" size="sm">
+            {t("home.allLeads")}
+          </Anchor>
+        }
+      >
         {data.followUps.length === 0 && (
           <Text size="sm" c="dimmed">
             {t("home.nothingToFollowUp")}
           </Text>
         )}
-        <Stack gap="sm">
+        <Stack gap="md">
           {data.followUps.map(({ lead, reason }) => (
             <Group key={lead.id} gap="sm" wrap="nowrap">
               <Avatar name={lead.personName} color="initials" size={36} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <Anchor component={Link} to={`/leads/${lead.id}`} size="sm">
+                <Anchor component={Link} to={`/leads/${lead.id}`} size="sm" fw={500}>
                   {lead.name}
                 </Anchor>
-                <Text size="xs" c={reason === "CLOSE_DATE_MISSED" ? "red" : "dimmed"}>
+                <Text size="xs" c={reason === "CLOSE_DATE_MISSED" ? "red" : "dimmed"} truncate>
                   {[
                     lead.personName,
                     reason === "CLOSE_DATE_MISSED"
@@ -167,7 +201,7 @@ export function LeadLists() {
                     .join(" · ")}
                 </Text>
               </div>
-              <Text size="xs" c="dimmed">
+              <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>
                 {lead.stage.name}
               </Text>
             </Group>
@@ -175,42 +209,10 @@ export function LeadLists() {
         </Stack>
         {data.followUpCount > data.followUps.length && (
           <Text size="sm" mt="md" c="dimmed">
-            {t("home.more", { count: data.followUpCount - data.followUps.length })}{" "}
-            <Anchor component={Link} to="/leads" size="sm">
-              {t("home.allLeads")}
-            </Anchor>
+            {t("home.more", { count: data.followUpCount - data.followUps.length })}
           </Text>
         )}
-      </Card>
+      </SectionCard>
     </Stack>
-  );
-}
-
-function Tile(props: {
-  icon: LucideIcon;
-  color: string;
-  label: string;
-  value: string;
-  note: string;
-}) {
-  return (
-    <Card withBorder radius="md" padding="lg">
-      <Group justify="space-between" align="flex-start" wrap="nowrap">
-        <div>
-          <Text size="sm" c="dimmed">
-            {props.label}
-          </Text>
-          <Text fz={26} fw={700} lh={1.4}>
-            {props.value}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {props.note}
-          </Text>
-        </div>
-        <ThemeIcon variant="light" color={props.color} size={40}>
-          <props.icon size={20} />
-        </ThemeIcon>
-      </Group>
-    </Card>
   );
 }

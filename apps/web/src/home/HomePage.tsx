@@ -1,16 +1,17 @@
-import { SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { Grid, Stack } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { PoolWaitingCard } from "../pool/PoolWaitingCard";
 import { useMayUsePool } from "../pool/useMayUsePool";
 import { useFormatDay, useToday } from "../shared/format";
+import { PageHeader } from "../shared/ui/PageHeader";
 import { LeadLists, LeadTiles } from "./LeadFigures";
 import { MeetingCalendar } from "./MeetingCalendar";
 import { TodayPanels } from "./TodayPanels";
 
 /**
- * Home, in the order of the prototype: the lead figures (and the pool) in one row, the meeting calendar,
- * then the pipeline and follow-ups beside what is due today.
+ * Home as a dashboard that fits one screen: the lead figures (and the pool) in one row, then three
+ * columns: the pipeline and follow-ups, what is due today, and a compact meeting calendar.
  */
 export function HomePage() {
   const { t } = useTranslation();
@@ -31,20 +32,24 @@ export function HomePage() {
 
   return (
     <Stack gap="lg">
-      <div>
-        <Title order={2}>{t(`home.${greeting}`, { name: firstName })}</Title>
-        <Text size="sm" c="dimmed">
-          {[formatDay(today), scope === undefined ? undefined : t(`home.scope.${scope}`)]
-            .filter((part) => part !== undefined)
-            .join(". ")}
-        </Text>
-      </div>
+      <PageHeader
+        title={t(`home.${greeting}`, { name: firstName })}
+        description={[formatDay(today), scope === undefined ? undefined : t(`home.scope.${scope}`)]
+          .filter((part) => part !== undefined)
+          .join(". ")}
+      />
       <LeadTiles {...(mayUsePool ? { extra: <PoolWaitingCard /> } : {})} />
-      <MeetingCalendar />
-      <SimpleGrid cols={{ base: 1, md: 2 }}>
-        <LeadLists />
-        <TodayPanels />
-      </SimpleGrid>
+      <Grid gap="lg">
+        <Grid.Col span={{ base: 12, md: 6, lg: 4 }}>
+          <LeadLists />
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, md: 6, lg: 4 }}>
+          <TodayPanels />
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, lg: 4 }}>
+          <MeetingCalendar />
+        </Grid.Col>
+      </Grid>
     </Stack>
   );
 }

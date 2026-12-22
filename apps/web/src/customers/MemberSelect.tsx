@@ -1,4 +1,4 @@
-import { Select } from "@mantine/core";
+import { Select, type SelectProps } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useState } from "react";
 import { useListMembers } from "../api/generated/endpoints/member-controller/member-controller";
@@ -23,7 +23,7 @@ export function MemberSelect(props: {
   description?: string;
   placeholder?: string;
   "aria-label"?: string;
-  w?: number;
+  w?: SelectProps["w"];
   clearable?: boolean;
   /** Options that are not members, shown after them (e.g. nobody). */
   extraOptions?: Option[];

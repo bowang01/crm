@@ -1,8 +1,9 @@
-import { Anchor, Card, Group, Text, ThemeIcon } from "@mantine/core";
+import { Anchor } from "@mantine/core";
 import { Inbox } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useGetPoolSummary } from "../api/generated/endpoints/pool-controller/pool-controller";
+import { KpiCard } from "../shared/ui/KpiCard";
 import { useMayUsePool } from "./useMayUsePool";
 
 /** Home: how many enquiries wait in the pool. Only for roles that may use the pool. */
@@ -16,28 +17,17 @@ export function PoolWaitingCard() {
     return null;
   }
   return (
-    <Card withBorder radius="md" padding="lg">
-      <Group justify="space-between" wrap="nowrap">
-        <Group wrap="nowrap">
-          <ThemeIcon variant="light" color="grape" size="xl" radius="md">
-            <Inbox size={22} />
-          </ThemeIcon>
-          <div>
-            <Text size="sm" c="dimmed">
-              {t("home.pool")}
-            </Text>
-            <Text fw={700} size="xl">
-              {summary.data.openCount}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {t("home.poolNote")}
-            </Text>
-          </div>
-        </Group>
-        <Anchor component={Link} to="/pool" size="sm">
+    <KpiCard
+      icon={Inbox}
+      color="violet"
+      label={t("home.pool")}
+      value={summary.data.openCount}
+      note={t("home.poolNote")}
+      footer={
+        <Anchor component={Link} to="/pool" size="sm" fw={500}>
           {t("home.poolOpen")}
         </Anchor>
-      </Group>
-    </Card>
+      }
+    />
   );
 }

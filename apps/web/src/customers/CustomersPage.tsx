@@ -1,7 +1,8 @@
-import { Alert, Button, Group, Select, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Alert, Button, Group, Select, Stack, Text, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Plus, Search } from "lucide-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
+import { fromLaptop, fromTablet } from "../shared/responsive";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
@@ -15,6 +16,7 @@ import type {
   ListCustomersSort,
 } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { PageHeader } from "../shared/ui/PageHeader";
 import { CustomerModal } from "./CustomerModal";
 import { CustomerStatusBadge, PrivacyPendingBadge } from "./CustomerTags";
 import { MemberSelect } from "./MemberSelect";
@@ -78,21 +80,23 @@ export function CustomersPage() {
     };
 
   return (
-    <Stack gap="md">
-      <Group justify="space-between">
-        <Title order={2}>{t("nav.customers")}</Title>
-        <Button
-          leftSection={<Plus size={16} />}
-          onClick={() => {
-            setAdding(true);
-          }}
-        >
-          {t("customer.new")}
-        </Button>
-      </Group>
+    <Stack gap="lg">
+      <PageHeader
+        title={t("nav.customers")}
+        actions={
+          <Button
+            leftSection={<Plus size={16} />}
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            {t("customer.new")}
+          </Button>
+        }
+      />
       <Group gap="sm" wrap="wrap">
         <TextInput
-          w={300}
+          w={{ base: "100%", sm: 300 }}
           leftSection={<Search size={16} />}
           placeholder={t("customer.search")}
           aria-label={t("customer.search")}
@@ -103,7 +107,7 @@ export function CustomersPage() {
           }}
         />
         <Select
-          w={180}
+          w={{ base: "calc(50% - var(--mantine-spacing-sm) / 2)", sm: 180 }}
           clearable
           placeholder={t("customer.status")}
           aria-label={t("customer.status")}
@@ -116,7 +120,7 @@ export function CustomersPage() {
           {...selectState(stages)}
         />
         <Select
-          w={180}
+          w={{ base: "calc(50% - var(--mantine-spacing-sm) / 2)", sm: 180 }}
           clearable
           placeholder={t("customer.source")}
           aria-label={t("customer.source")}
@@ -130,7 +134,7 @@ export function CustomersPage() {
         />
         {showOwner && (
           <MemberSelect
-            w={180}
+            w={{ base: "calc(50% - var(--mantine-spacing-sm) / 2)", sm: 180 }}
             clearable
             placeholder={t("customer.owner")}
             aria-label={t("customer.owner")}
@@ -165,7 +169,7 @@ export function CustomersPage() {
       ) : (
         <DataTable<CustomerListItemResponse>
           withTableBorder
-          borderRadius="md"
+          borderRadius="lg"
           minHeight={customers.data?.items.length ? undefined : 180}
           fetching={customers.isFetching}
           loadingText={t("common.loading")}
@@ -209,9 +213,14 @@ export function CustomersPage() {
                 </div>
               ),
             },
-            { accessor: "companyName", title: t("customer.company"), sortable: true },
-            { accessor: "phone", title: t("customer.phone") },
-            { accessor: "email", title: t("customer.email") },
+            {
+              accessor: "companyName",
+              title: t("customer.company"),
+              sortable: true,
+              visibleMediaQuery: fromLaptop,
+            },
+            { accessor: "phone", title: t("customer.phone"), visibleMediaQuery: fromTablet },
+            { accessor: "email", title: t("customer.email"), visibleMediaQuery: fromLaptop },
             {
               accessor: "stage",
               title: t("customer.status"),
@@ -224,6 +233,7 @@ export function CustomersPage() {
             },
             {
               accessor: "owner",
+              visibleMediaQuery: fromTablet,
               title: t("customer.owner"),
               hidden: !showOwner,
               render: (customer) => customer.owner?.name,

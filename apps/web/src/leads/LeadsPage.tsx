@@ -1,13 +1,4 @@
-import {
-  Alert,
-  Button,
-  Group,
-  SegmentedControl,
-  Select,
-  Stack,
-  TextInput,
-  Title,
-} from "@mantine/core";
+import { Alert, Button, Group, SegmentedControl, Select, Stack, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Plus, Search } from "lucide-react";
 import { useState } from "react";
@@ -17,6 +8,7 @@ import { useListLeadSources } from "../api/generated/endpoints/lead-source-contr
 import { useListStages } from "../api/generated/endpoints/lifecycle-stage-controller/lifecycle-stage-controller";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { apiErrorKey } from "../api/http";
+import { PageHeader } from "../shared/ui/PageHeader";
 import { MemberSelect } from "../customers/MemberSelect";
 import { useSelectState } from "../customers/selectState";
 import { LeadBoard } from "./LeadBoard";
@@ -56,16 +48,18 @@ export function LeadsPage() {
   };
 
   return (
-    <Stack gap="md">
-      <Group justify="space-between">
-        <Title order={2}>{t("lead.title")}</Title>
-        <Button leftSection={<Plus size={16} />} onClick={() => void navigate("/leads/new")}>
-          {t("lead.new")}
-        </Button>
-      </Group>
+    <Stack gap="lg">
+      <PageHeader
+        title={t("lead.title")}
+        actions={
+          <Button leftSection={<Plus size={16} />} onClick={() => void navigate("/leads/new")}>
+            {t("lead.new")}
+          </Button>
+        }
+      />
       <Group gap="sm" wrap="wrap">
         <TextInput
-          w={300}
+          w={{ base: "100%", sm: 300 }}
           leftSection={<Search size={16} />}
           placeholder={t("lead.search")}
           aria-label={t("lead.search")}
@@ -76,7 +70,7 @@ export function LeadsPage() {
         />
         {!board && (
           <Select
-            w={180}
+            w={{ base: "calc(50% - var(--mantine-spacing-sm) / 2)", sm: 180 }}
             clearable
             placeholder={t("lead.stage")}
             aria-label={t("lead.stage")}
@@ -90,7 +84,7 @@ export function LeadsPage() {
           />
         )}
         <Select
-          w={180}
+          w={{ base: "calc(50% - var(--mantine-spacing-sm) / 2)", sm: 180 }}
           clearable
           placeholder={t("lead.source")}
           aria-label={t("lead.source")}
@@ -104,7 +98,7 @@ export function LeadsPage() {
         />
         {showOwner && (
           <MemberSelect
-            w={180}
+            w={{ base: "calc(50% - var(--mantine-spacing-sm) / 2)", sm: 180 }}
             clearable
             placeholder={t("lead.owner")}
             aria-label={t("lead.owner")}

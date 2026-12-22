@@ -23,7 +23,7 @@ export function LeadQuotes({
   const quotes = useListQuotes({ leadId, pageSize: 100 });
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Group justify="space-between" mb="md">
         <Title order={4}>{t("quote.title")}</Title>
         {open && (

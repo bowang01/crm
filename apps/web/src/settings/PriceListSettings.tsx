@@ -109,64 +109,66 @@ function ServiceList() {
       ) : services.data.items.length === 0 ? (
         <Text c="dimmed">{t("common.empty")}</Text>
       ) : (
-        <Table verticalSpacing="sm">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t("common.name")}</Table.Th>
-              <Table.Th>{t("price.unit")}</Table.Th>
-              <Table.Th ta="right">{t("price.price")}</Table.Th>
-              <Table.Th>{t("price.usedBy")}</Table.Th>
-              <Table.Th>{t("common.status")}</Table.Th>
-              <Table.Th w={48} />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {services.data.items.map((service) => (
-              <Table.Tr key={service.id} opacity={service.active ? undefined : 0.6}>
-                <Table.Td fw={600}>{service.name}</Table.Td>
-                <Table.Td>
-                  {service.unit ?? (
-                    <Text size="sm" c="dimmed">
-                      {t("common.notSet")}
-                    </Text>
-                  )}
-                </Table.Td>
-                <Table.Td ta="right">{formatMoney(service.unitPrice)}</Table.Td>
-                <Table.Td>
-                  <Text size="sm">{t("price.lineCount", { count: service.lineCount ?? 0 })}</Text>
-                </Table.Td>
-                <Table.Td>
-                  <ActiveBadge active={service.active} />
-                </Table.Td>
-                <Table.Td>
-                  <RowMenu
-                    name={service.name}
-                    active={service.active}
-                    inUse={service.inUse}
-                    onEdit={() => {
-                      setDialog({ service });
-                    }}
-                    onToggle={() => {
-                      update.mutate({
-                        id: service.id,
-                        data: {
-                          name: service.name,
-                          unit: service.unit ?? "",
-                          unitPrice: service.unitPrice,
-                          active: !service.active,
-                          version: service.version,
-                        },
-                      });
-                    }}
-                    onDelete={() => {
-                      remove.mutate({ id: service.id });
-                    }}
-                  />
-                </Table.Td>
+        <Table.ScrollContainer minWidth={400} type="native">
+          <Table verticalSpacing="sm">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>{t("common.name")}</Table.Th>
+                <Table.Th>{t("price.unit")}</Table.Th>
+                <Table.Th ta="right">{t("price.price")}</Table.Th>
+                <Table.Th>{t("price.usedBy")}</Table.Th>
+                <Table.Th>{t("common.status")}</Table.Th>
+                <Table.Th w={48} />
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+            </Table.Thead>
+            <Table.Tbody>
+              {services.data.items.map((service) => (
+                <Table.Tr key={service.id} opacity={service.active ? undefined : 0.6}>
+                  <Table.Td fw={600}>{service.name}</Table.Td>
+                  <Table.Td>
+                    {service.unit ?? (
+                      <Text size="sm" c="dimmed">
+                        {t("common.notSet")}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td ta="right">{formatMoney(service.unitPrice)}</Table.Td>
+                  <Table.Td>
+                    <Text size="sm">{t("price.lineCount", { count: service.lineCount ?? 0 })}</Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <ActiveBadge active={service.active} />
+                  </Table.Td>
+                  <Table.Td>
+                    <RowMenu
+                      name={service.name}
+                      active={service.active}
+                      inUse={service.inUse}
+                      onEdit={() => {
+                        setDialog({ service });
+                      }}
+                      onToggle={() => {
+                        update.mutate({
+                          id: service.id,
+                          data: {
+                            name: service.name,
+                            unit: service.unit ?? "",
+                            unitPrice: service.unitPrice,
+                            active: !service.active,
+                            version: service.version,
+                          },
+                        });
+                      }}
+                      onDelete={() => {
+                        remove.mutate({ id: service.id });
+                      }}
+                    />
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
       {services.data && (
         <SettingsPagination page={page} total={services.data.total} onChange={setPage} />
@@ -336,74 +338,76 @@ function QuotePackageList() {
       ) : packages.data.items.length === 0 ? (
         <Text c="dimmed">{t("price.noPackages")}</Text>
       ) : (
-        <Table verticalSpacing="sm">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t("common.name")}</Table.Th>
-              <Table.Th>{t("price.lines")}</Table.Th>
-              <Table.Th ta="right">{t("price.total")}</Table.Th>
-              <Table.Th w={48} />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {packages.data.items.map((quotePackage) => (
-              <Table.Tr key={quotePackage.id}>
-                <Table.Td fw={600}>{quotePackage.name}</Table.Td>
-                <Table.Td>
-                  <Stack gap={0}>
-                    {quotePackage.lines.map((line, index) => (
-                      <Text key={index} size="sm">
-                        {t("price.lineSummary", {
-                          quantity: formatQuantity(line.quantity),
-                          name: line.serviceName,
-                        })}
-                      </Text>
-                    ))}
-                  </Stack>
-                </Table.Td>
-                <Table.Td ta="right">{formatMoney(quotePackage.totalExclGst)}</Table.Td>
-                <Table.Td>
-                  <Menu position="bottom-end">
-                    <Menu.Target>
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        aria-label={t("common.actions", { name: quotePackage.name })}
-                      >
-                        <Ellipsis size={18} />
-                      </ActionIcon>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      <Menu.Item
-                        onClick={() => {
-                          setDialog({ quotePackage });
-                        }}
-                      >
-                        {t("common.edit")}
-                      </Menu.Item>
-                      <Menu.Item
-                        color="red"
-                        onClick={() => {
-                          modals.openConfirmModal({
-                            title: t("common.deleteTitle", { name: quotePackage.name }),
-                            children: <Text size="sm">{t("common.deleteText")}</Text>,
-                            labels: { confirm: t("common.delete"), cancel: t("common.cancel") },
-                            confirmProps: { color: "red" },
-                            onConfirm: () => {
-                              remove.mutate({ id: quotePackage.id });
-                            },
-                          });
-                        }}
-                      >
-                        {t("common.delete")}
-                      </Menu.Item>
-                    </Menu.Dropdown>
-                  </Menu>
-                </Table.Td>
+        <Table.ScrollContainer minWidth={400} type="native">
+          <Table verticalSpacing="sm">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>{t("common.name")}</Table.Th>
+                <Table.Th>{t("price.lines")}</Table.Th>
+                <Table.Th ta="right">{t("price.total")}</Table.Th>
+                <Table.Th w={48} />
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+            </Table.Thead>
+            <Table.Tbody>
+              {packages.data.items.map((quotePackage) => (
+                <Table.Tr key={quotePackage.id}>
+                  <Table.Td fw={600}>{quotePackage.name}</Table.Td>
+                  <Table.Td>
+                    <Stack gap={0}>
+                      {quotePackage.lines.map((line, index) => (
+                        <Text key={index} size="sm">
+                          {t("price.lineSummary", {
+                            quantity: formatQuantity(line.quantity),
+                            name: line.serviceName,
+                          })}
+                        </Text>
+                      ))}
+                    </Stack>
+                  </Table.Td>
+                  <Table.Td ta="right">{formatMoney(quotePackage.totalExclGst)}</Table.Td>
+                  <Table.Td>
+                    <Menu position="bottom-end">
+                      <Menu.Target>
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          aria-label={t("common.actions", { name: quotePackage.name })}
+                        >
+                          <Ellipsis size={18} />
+                        </ActionIcon>
+                      </Menu.Target>
+                      <Menu.Dropdown>
+                        <Menu.Item
+                          onClick={() => {
+                            setDialog({ quotePackage });
+                          }}
+                        >
+                          {t("common.edit")}
+                        </Menu.Item>
+                        <Menu.Item
+                          color="red"
+                          onClick={() => {
+                            modals.openConfirmModal({
+                              title: t("common.deleteTitle", { name: quotePackage.name }),
+                              children: <Text size="sm">{t("common.deleteText")}</Text>,
+                              labels: { confirm: t("common.delete"), cancel: t("common.cancel") },
+                              confirmProps: { color: "red" },
+                              onConfirm: () => {
+                                remove.mutate({ id: quotePackage.id });
+                              },
+                            });
+                          }}
+                        >
+                          {t("common.delete")}
+                        </Menu.Item>
+                      </Menu.Dropdown>
+                    </Menu>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
       {packages.data && (
         <SettingsPagination page={page} total={packages.data.total} onChange={setPage} />

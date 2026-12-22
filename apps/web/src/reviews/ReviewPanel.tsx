@@ -48,7 +48,7 @@ export function ReviewPanel({ projectId }: { projectId: string }) {
   });
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Stack gap="sm">
         <Title order={4}>{t("review.title")}</Title>
         {review.isPending ? (
