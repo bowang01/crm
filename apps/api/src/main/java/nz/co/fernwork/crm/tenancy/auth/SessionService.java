@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 
 /** Who is signed in and which tenant they work in. Every step binds its tenant before the transaction. */
 @Service
-class SessionService {
+public class SessionService {
 
     private final SessionQueries sessionQueries;
     private final TenantTransactionRunner tenantTransactionRunner;
@@ -42,7 +42,7 @@ class SessionService {
     }
 
     /** The membership the request works with; empty when it is no longer active. */
-    Optional<CurrentMember> currentMember(UUID userId, UUID tenantId) {
+    public Optional<CurrentMember> currentMember(UUID userId, UUID tenantId) {
         return tenantTransactionRunner.inTenant(
                 tenantId, () -> sessionQueries.findActiveMember(userId).map(MemberRow::toCurrentMember));
     }

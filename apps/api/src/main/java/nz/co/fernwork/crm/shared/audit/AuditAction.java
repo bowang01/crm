@@ -18,5 +18,9 @@ public enum AuditAction {
     /** A member or admin linked an outside service (Outlook, Xero). */
     CONNECT,
     /** An outside service was unlinked. */
-    DISCONNECT
+    DISCONNECT,
+    /** The customer signed off the checklist of a project. */
+    CHECKLIST_SIGN,
+    /** A signed checklist was opened again. */
+    CHECKLIST_REOPEN
 }

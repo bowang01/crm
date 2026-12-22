@@ -43,7 +43,8 @@ class QuoteQueries {
                         select new nz.co.fernwork.crm.sales.quote.QuoteRow(
                             quote.id, quote.number, quote.title, quote.status, quote.issueDate, quote.validUntil,
                             quote.gstRate, quote.subtotal, quote.gst, quote.total, quote.note, quote.leadId,
-                            quote.customerId, quote.ownerId, owner.displayName, quote.createdAt, quote.version)
+                            quote.customerId, quote.ownerId, owner.displayName, quote.createdAt, quote.version,
+                            quote.answerToken, quote.answeredAt, quote.answeredByName, quote.answerNote)
                         from Quote quote
                         left join UserAccount owner on owner.id = quote.ownerId
                         where quote.id = :id
@@ -79,7 +80,8 @@ class QuoteQueries {
                         select new nz.co.fernwork.crm.sales.quote.QuoteRow(
                             quote.id, quote.number, quote.title, quote.status, quote.issueDate, quote.validUntil,
                             quote.gstRate, quote.subtotal, quote.gst, quote.total, quote.note, quote.leadId,
-                            quote.customerId, quote.ownerId, owner.displayName, quote.createdAt, quote.version)
+                            quote.customerId, quote.ownerId, owner.displayName, quote.createdAt, quote.version,
+                            quote.answerToken, quote.answeredAt, quote.answeredByName, quote.answerNote)
                         from Quote quote
                         left join UserAccount owner on owner.id = quote.ownerId
                         where quote.leadId = :leadId

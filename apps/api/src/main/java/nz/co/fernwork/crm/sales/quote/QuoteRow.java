@@ -23,4 +23,8 @@ record QuoteRow(
         UUID ownerId,
         String ownerName,
         Instant createdAt,
-        int version) {}
+        int version,
+        String answerToken,
+        Instant answeredAt,
+        String answeredByName,
+        String answerNote) {}

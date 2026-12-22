@@ -79,6 +79,12 @@ public class QuoteLeadService {
         leadRepository.flush();
     }
 
+    /** The member in charge of the lead; empty when the lead is gone or has no owner. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public Optional<UUID> ownerOf(UUID leadId) {
+        return leadRepository.findOwnerId(leadId);
+    }
+
     /** A lead a quote belongs to. */
     public record QuotedLead(UUID id, UUID customerId, String name) {}
 }

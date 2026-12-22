@@ -35,7 +35,7 @@ const EMAIL_PATTERN = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
 export function SendMessageModal(props: {
   subject: WorkSubject;
   channel: "EMAIL" | "SMS";
-  quote?: { id: string; number: string; title: string };
+  quote?: { id: string; number: string; title: string; link?: string };
   /** Overrides the address and subject that the record would give, e.g. when answering a received email. */
   defaults?: { to?: string; subject?: string };
   onClose: () => void;
@@ -70,7 +70,7 @@ export function SendMessageModal(props: {
 function MessageForm(props: {
   subject: WorkSubject;
   channel: "EMAIL" | "SMS";
-  quote?: { id: string; number: string; title: string };
+  quote?: { id: string; number: string; title: string; link?: string };
   initialTo: string;
   defaults?: { to?: string; subject?: string };
   onClose: () => void;
@@ -85,7 +85,7 @@ function MessageForm(props: {
       subject: quote
         ? t("messaging.quoteSubject", { number: quote.number, title: quote.title })
         : (props.defaults?.subject ?? ""),
-      body: "",
+      body: quote?.link ? t("messaging.quoteLinkLine", { link: quote.link }) : "",
     },
     validate: {
       to: (value) =>

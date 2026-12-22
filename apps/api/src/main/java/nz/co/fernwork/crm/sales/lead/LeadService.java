@@ -1,5 +1,6 @@
 package nz.co.fernwork.crm.sales.lead;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import nz.co.fernwork.crm.pool.spi.PoolTakeService;
 import nz.co.fernwork.crm.sales.customer.CustomerService;
 import nz.co.fernwork.crm.sales.customer.LeadCustomer;
@@ -44,6 +46,7 @@ import nz.co.fernwork.crm.shared.web.dto.PageResponse;
 import nz.co.fernwork.crm.tenancy.spi.MemberLookupService;
 import nz.co.fernwork.crm.tenancy.spi.MemberLookupService.ActiveMember;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -245,16 +248,58 @@ public class LeadService {
         ActiveMember owner = lead.getOwnerId()
                 .flatMap(memberLookupService::lockActiveMember)
                 .orElseThrow(() -> new CrmException(ErrorCode.CONFLICT, "The owner of the lead is not active"));
-        LeadPipeline pipeline = LeadPipeline.of(settingsLinkService.lockLeadStages());
-        leadStageHistoryRepository.save(lead.win(pipeline, request.amount(), clock.instant()));
-        leadRepository.flush();
-        UUID projectId = projectService.createForWonLead(lead.wonLead(
+        winLocked(
+                lead,
+                owner,
+                request.amount(),
                 request.projectName().strip(),
                 Objects.requireNonNullElse(request.dueDate(), Optional.empty()),
-                owner.teamId()));
-        customerService.markLeadWon(lead.getCustomerId());
-        leadWonListeners.forEach(listener -> listener.leadWon(id, projectId));
+                Optional.empty());
         return get(id);
+    }
+
+    /**
+     * A customer accepted the newest quote of a lead online (docs/adr/0010-delivery-wrap-up.md): wins the lead
+     * with the quote's total excluding GST and the lead's name as the project's name, for the lead's owner, who
+     * must be the member this runs as. False, and nothing changed, when the lead is already closed, the owner
+     * is not active, or the quote is no longer the lead's newest (asked after the lead is locked, so no newer
+     * quote can be sent meanwhile). Same locks as win.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean winForAcceptedQuote(UUID id, BigDecimal totalExclGst, BooleanSupplier quoteIsNewest) {
+        boolean customerExists = customerService.lockForLeadChange(findCustomerId(id));
+        Lead lead = findAndLock(id);
+        if (lead.isClosed() || !customerExists || !quoteIsNewest.getAsBoolean()) {
+            return false;
+        }
+        Optional<ActiveMember> owner = lead.getOwnerId().flatMap(memberLookupService::lockActiveMember);
+        if (owner.isEmpty()) {
+            return false;
+        }
+        winLocked(
+                lead,
+                owner.get(),
+                totalExclGst,
+                lead.getName(),
+                Optional.empty(),
+                Optional.of("Quote accepted online"));
+        return true;
+    }
+
+    /** The part of winning after the checks: stage, project, customer status and the linked records. */
+    private void winLocked(
+            Lead lead,
+            ActiveMember owner,
+            BigDecimal amount,
+            String projectName,
+            Optional<LocalDate> dueDate,
+            Optional<String> note) {
+        LeadPipeline pipeline = LeadPipeline.of(settingsLinkService.lockLeadStages());
+        leadStageHistoryRepository.save(lead.win(pipeline, amount, note, clock.instant()));
+        leadRepository.flush();
+        UUID projectId = projectService.createForWonLead(lead.wonLead(projectName, dueDate, owner.teamId()));
+        customerService.markLeadWon(lead.getCustomerId());
+        leadWonListeners.forEach(listener -> listener.leadWon(lead.getId(), projectId));
     }
 
     /**

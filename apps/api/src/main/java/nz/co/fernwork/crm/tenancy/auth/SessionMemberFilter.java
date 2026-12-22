@@ -38,7 +38,9 @@ class SessionMemberFilter extends OncePerRequestFilter {
         String path = path(request);
         return path.equals("/api/v1/public/unsubscribe")
                 || path.startsWith("/api/v1/public/unsubscribe/")
-                || path.equals("/api/v1/public/messages/email-events");
+                || path.equals("/api/v1/public/messages/email-events")
+                || path.startsWith("/api/v1/public/quotes/")
+                || path.startsWith("/api/v1/public/reviews/");
     }
 
     SessionMemberFilter(

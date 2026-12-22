@@ -6,9 +6,11 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.shared.crypto.LinkTokens;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
@@ -65,6 +67,19 @@ public class Quote extends BaseEntity {
     @Column(name = "note", updatable = false)
     private String note;
 
+    /** The secret of the customer link (docs/adr/0010-delivery-wrap-up.md); never changes. */
+    @Column(name = "answer_token", nullable = false, updatable = false, length = 43)
+    private String answerToken;
+
+    @Column(name = "answered_at")
+    private Instant answeredAt;
+
+    @Column(name = "answered_by_name", length = 200)
+    private String answeredByName;
+
+    @Column(name = "answer_note", length = 1000)
+    private String answerNote;
+
     @Column(name = "owner_id", nullable = false, updatable = false)
     private UUID ownerId;
 
@@ -93,6 +108,7 @@ public class Quote extends BaseEntity {
         quote.number = number;
         quote.title = title;
         quote.status = QuoteStatus.SENT;
+        quote.answerToken = LinkTokens.generate();
         quote.issueDate = today;
         quote.validUntil = validUntil;
         quote.gstRate = gstRate;
@@ -114,12 +130,60 @@ public class Quote extends BaseEntity {
         }
     }
 
-    /** The customer's answer, recorded by hand; a mistake can be put back. */
+    /** The customer's answer, recorded by hand; a mistake can be put back. A hand change clears an online answer. */
     void changeStatus(QuoteStatus newStatus) {
         if (status == newStatus) {
             throw new CrmException(ErrorCode.CONFLICT, "The quote already has this status");
         }
         status = newStatus;
+        answeredAt = null;
+        answeredByName = null;
+        answerNote = null;
+    }
+
+    /** Whether the customer can still answer: Sent, and today (in the tenant's time zone) is not past valid until. */
+    boolean canBeAnswered(LocalDate today) {
+        return status == QuoteStatus.SENT && !today.isAfter(validUntil);
+    }
+
+    /** The customer accepts online by typing their name. CONFLICT unless the quote can still be answered. */
+    void acceptOnline(String name, LocalDate today, Instant now) {
+        requireAnswerable(today);
+        status = QuoteStatus.ACCEPTED;
+        answeredAt = now;
+        answeredByName = name;
+        answerNote = null;
+    }
+
+    /** The customer declines online, with an optional reason. CONFLICT unless the quote can still be answered. */
+    void declineOnline(Optional<String> reason, LocalDate today, Instant now) {
+        requireAnswerable(today);
+        status = QuoteStatus.DECLINED;
+        answeredAt = now;
+        answeredByName = null;
+        answerNote = reason.orElse(null);
+    }
+
+    private void requireAnswerable(LocalDate today) {
+        if (!canBeAnswered(today)) {
+            throw new CrmException(ErrorCode.CONFLICT, "The quote can no longer be answered");
+        }
+    }
+
+    String getAnswerToken() {
+        return answerToken;
+    }
+
+    Optional<UUID> getLeadId() {
+        return Optional.ofNullable(leadId);
+    }
+
+    Optional<UUID> getProjectId() {
+        return Optional.ofNullable(projectId);
+    }
+
+    UUID getOwnerId() {
+        return ownerId;
     }
 
     QuoteStatus getStatus() {

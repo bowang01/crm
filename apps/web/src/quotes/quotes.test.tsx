@@ -29,6 +29,7 @@ const lead: LeadResponse = {
 
 const quote: QuoteResponse = {
   id: "q-1",
+  answerToken: "token-q-1",
   number: "Q-1",
   title: "Deck",
   status: "SENT",

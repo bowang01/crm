@@ -4040,6 +4040,214 @@
         "tags" : [ "project-controller" ]
       }
     },
+    "/api/v1/projects/{projectId}/checklist" : {
+      "get" : {
+        "operationId" : "getChecklist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChecklistResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "checklist-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveChecklist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveChecklistRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChecklistResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "checklist-controller" ]
+      }
+    },
+    "/api/v1/projects/{projectId}/checklist/reopen" : {
+      "post" : {
+        "operationId" : "reopenChecklist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReopenChecklistRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChecklistResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "checklist-controller" ]
+      }
+    },
+    "/api/v1/projects/{projectId}/checklist/sign" : {
+      "post" : {
+        "operationId" : "signChecklist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignChecklistRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChecklistResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "checklist-controller" ]
+      }
+    },
+    "/api/v1/projects/{projectId}/review" : {
+      "delete" : {
+        "operationId" : "deleteReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      },
+      "get" : {
+        "operationId" : "getReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectReviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/v1/projects/{projectId}/review/request" : {
+      "post" : {
+        "operationId" : "askForReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectReviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
     "/api/v1/public/enquiries/{key}" : {
       "post" : {
         "operationId" : "sendEnquiryForm",
@@ -4169,6 +4377,157 @@
           }
         },
         "tags" : [ "public-message-controller" ]
+      }
+    },
+    "/api/v1/public/quotes/{token}" : {
+      "get" : {
+        "operationId" : "getQuotePage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicQuoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-quote-controller" ]
+      }
+    },
+    "/api/v1/public/quotes/{token}/answer" : {
+      "post" : {
+        "operationId" : "answerQuote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerQuoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicQuoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-quote-controller" ]
+      }
+    },
+    "/api/v1/public/quotes/{token}/pdf" : {
+      "get" : {
+        "operationId" : "getQuotePagePdf",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-quote-controller" ]
+      }
+    },
+    "/api/v1/public/reviews/{token}" : {
+      "get" : {
+        "operationId" : "getReviewPage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicReviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-review-controller" ]
+      }
+    },
+    "/api/v1/public/reviews/{token}/answer" : {
+      "post" : {
+        "operationId" : "answerReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerReviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicReviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-review-controller" ]
       }
     },
     "/api/v1/public/unsubscribe" : {
@@ -5249,6 +5608,50 @@
         "tags" : [ "tenant-settings-controller" ]
       }
     },
+    "/api/v1/tenant-settings/delivery" : {
+      "get" : {
+        "operationId" : "getDeliverySettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliverySettingsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tenant-settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveDeliverySettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveDeliverySettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliverySettingsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tenant-settings-controller" ]
+      }
+    },
     "/api/v1/tenant-settings/profile" : {
       "get" : {
         "operationId" : "getCompanyProfile",
@@ -5355,6 +5758,40 @@
           }
         },
         "required" : [ "id", "name" ]
+      },
+      "AnswerQuoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : "string",
+            "enum" : [ "ACCEPT", "DECLINE" ]
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "answer" ]
+      },
+      "AnswerReviewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "rating" ]
       },
       "AttachmentResponse" : {
         "type" : "object",
@@ -5665,6 +6102,57 @@
           }
         },
         "required" : [ "status", "version" ]
+      },
+      "ChecklistItemRequest" : {
+        "type" : "object",
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "done", "text" ]
+      },
+      "ChecklistItemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "done", "text" ]
+      },
+      "ChecklistResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChecklistItemResponse"
+            }
+          },
+          "mayReopen" : {
+            "type" : "boolean"
+          },
+          "saved" : {
+            "type" : "boolean"
+          },
+          "signOff" : {
+            "$ref" : "#/components/schemas/SignOffResponse"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "mayReopen", "saved", "version" ]
       },
       "CompanyProfileResponse" : {
         "type" : "object",
@@ -6491,6 +6979,25 @@
           }
         },
         "required" : [ "id", "version" ]
+      },
+      "DeliverySettingsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "defaultChecklistItems" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "reviewAutoRequest" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "defaultChecklistItems", "reviewAutoRequest", "version" ]
       },
       "DevAccountResponse" : {
         "type" : "object",
@@ -7584,7 +8091,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "TASK_DUE", "RECORD_ASSIGNED", "MENTION", "QUOTE_ACCEPTED", "INVOICE_OVERDUE", "REPLY_RECEIVED" ]
+            "enum" : [ "TASK_DUE", "RECORD_ASSIGNED", "MENTION", "QUOTE_ACCEPTED", "QUOTE_DECLINED", "INVOICE_OVERDUE", "REPLY_RECEIVED", "REVIEW_RECEIVED" ]
           }
         },
         "required" : [ "createdAt", "id", "read", "type" ]
@@ -8641,6 +9148,37 @@
         },
         "required" : [ "createdAt", "id", "name", "stage", "updatedAt", "version" ]
       },
+      "ProjectReviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "answeredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "customerHasEmail" : {
+            "type" : "boolean"
+          },
+          "customerUnsubscribed" : {
+            "type" : "boolean"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requestedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NOT_ASKED", "ASKED", "ANSWERED" ]
+          }
+        },
+        "required" : [ "customerHasEmail", "customerUnsubscribed", "status" ]
+      },
       "ProjectStageResponse" : {
         "type" : "object",
         "properties" : {
@@ -8659,6 +9197,30 @@
           }
         },
         "required" : [ "color", "completed", "id", "name" ]
+      },
+      "PublicBusiness" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "gstNumber" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "website" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ]
       },
       "PublicEnquiryRequest" : {
         "type" : "object",
@@ -8694,6 +9256,110 @@
             "type" : "string"
           }
         }
+      },
+      "PublicLine" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "lineTotal" : {
+            "type" : "number"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "description", "lineTotal", "quantity", "unitPrice" ]
+      },
+      "PublicQuoteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "answeredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "business" : {
+            "$ref" : "#/components/schemas/PublicBusiness"
+          },
+          "canAnswer" : {
+            "type" : "boolean"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "expired" : {
+            "type" : "boolean"
+          },
+          "gstAmount" : {
+            "type" : "number"
+          },
+          "gstRate" : {
+            "type" : "number"
+          },
+          "issueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublicLine"
+            }
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "SENT", "ACCEPTED", "DECLINED" ]
+          },
+          "subtotalExclGst" : {
+            "type" : "number"
+          },
+          "terms" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "totalInclGst" : {
+            "type" : "number"
+          },
+          "validUntil" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "business", "canAnswer", "currency", "customerName", "expired", "gstAmount", "gstRate", "issueDate", "lines", "number", "status", "subtotalExclGst", "title", "totalInclGst", "validUntil" ]
+      },
+      "PublicReviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "answered" : {
+            "type" : "boolean"
+          },
+          "businessName" : {
+            "type" : "string"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "answered", "businessName", "projectName" ]
       },
       "PurgePersonRequest" : {
         "type" : "object",
@@ -8882,6 +9548,19 @@
       "QuoteResponse" : {
         "type" : "object",
         "properties" : {
+          "answerNote" : {
+            "type" : "string"
+          },
+          "answerToken" : {
+            "type" : "string"
+          },
+          "answeredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "answeredByName" : {
+            "type" : "string"
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -8943,7 +9622,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "createdAt", "gstAmount", "gstRate", "id", "issueDate", "lead", "lines", "number", "status", "subtotalExclGst", "title", "totalInclGst", "validUntil", "version" ]
+        "required" : [ "answerToken", "createdAt", "gstAmount", "gstRate", "id", "issueDate", "lead", "lines", "number", "status", "subtotalExclGst", "title", "totalInclGst", "validUntil", "version" ]
       },
       "RecordConsentRequest" : {
         "type" : "object",
@@ -8974,6 +9653,16 @@
           }
         },
         "required" : [ "closed", "id", "name" ]
+      },
+      "ReopenChecklistRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "version" ]
       },
       "ReplaceIntakeKeyRequest" : {
         "type" : "object",
@@ -9126,6 +9815,24 @@
         },
         "required" : [ "name", "repeatEvery", "segmentId" ]
       },
+      "SaveChecklistRequest" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChecklistItemRequest"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "version" ]
+      },
       "SaveCompanyProfileRequest" : {
         "type" : "object",
         "properties" : {
@@ -9191,6 +9898,29 @@
           }
         },
         "required" : [ "newCustomerStageId", "showResurrectedLabel", "showReturnedLabel", "version", "wonCustomerStageId" ]
+      },
+      "SaveDeliverySettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "defaultChecklistItems" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 200,
+              "minLength" : 0
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          },
+          "reviewAutoRequest" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "defaultChecklistItems", "reviewAutoRequest", "version" ]
       },
       "SaveInboxMessageRequest" : {
         "type" : "object",
@@ -9557,6 +10287,26 @@
         },
         "required" : [ "tenants", "user" ]
       },
+      "SignChecklistRequest" : {
+        "type" : "object",
+        "properties" : {
+          "signaturePng" : {
+            "type" : "string",
+            "maxLength" : 420000,
+            "minLength" : 0
+          },
+          "signerName" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "signaturePng", "signerName", "version" ]
+      },
       "SignInRequest" : {
         "type" : "object",
         "properties" : {
@@ -9573,6 +10323,23 @@
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "SignOffResponse" : {
+        "type" : "object",
+        "properties" : {
+          "signatureFileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "signedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "signerName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "signatureFileId", "signedAt", "signerName" ]
       },
       "Stage" : {
         "type" : "object",

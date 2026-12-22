@@ -17,6 +17,7 @@ import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -98,6 +99,31 @@ public class AttachmentService {
         return response(
                 attachmentQueries.find(attachment.getId()).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND)),
                 member);
+    }
+
+    /**
+     * Stores a file the server made on a project (a drawn signature) like an upload by the member, who must be able
+     * to open the project; returns the attachment's id. The project is locked again here, in the same order.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID storeGenerated(UUID projectId, String fileName, String contentType, byte[] content) {
+        Subject subject = new Subject(Optional.empty(), Optional.empty(), Optional.of(projectId));
+        return upload(subject, new UploadedFile(fileName, contentType, content, Optional.empty()))
+                .id();
+    }
+
+    /**
+     * Hides a file the server stored, when it is still there: nothing happens (and nothing throws, which would
+     * mark the caller's transaction rollback-only) if somebody deleted it meanwhile. The caller decided who may.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void hideGenerated(UUID id) {
+        CurrentMember member = currentUser.requireMember();
+        attachmentRepository.findById(id).ifPresent(attachment -> {
+            attachment.delete(clock.instant());
+            attachmentRepository.flush();
+            auditLogService.recordDelete(member.userId(), "attachments", id);
+        });
     }
 
     /** The file itself; NOT_FOUND when the member may not open its record. */

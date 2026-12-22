@@ -557,6 +557,15 @@ public class CustomerService {
         });
     }
 
+    /** Whether the customer has unsubscribed from marketing email. Read only: it takes no lock. */
+    public boolean emailUnsubscribed(UUID customerId) {
+        UUID tenantId = TenantContext.currentTenant().orElseThrow();
+        return customerRepository
+                .findEmailConsentIgnoringScope(tenantId, customerId)
+                .filter(MarketingConsent.UNSUBSCRIBED.name()::equals)
+                .isPresent();
+    }
+
     public void unsubscribeMarketing(UUID customerId, boolean complaint) {
         UUID tenantId = TenantContext.currentTenant().orElseThrow();
         customerRepository.findAndLockIgnoringScope(tenantId, customerId).ifPresent(customer -> {

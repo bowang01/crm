@@ -164,11 +164,21 @@ class ArchitectureTests {
             Map.entry("activities", List.of("shared", "tenancy", "sales")),
             Map.entry(
                     "compliance",
-                    List.of("shared", "tenancy", "sales", "activities", "pool", "campaigns", "calendar", "invoicing")),
+                    List.of(
+                            "shared",
+                            "tenancy",
+                            "sales",
+                            "activities",
+                            "pool",
+                            "campaigns",
+                            "calendar",
+                            "invoicing",
+                            "delivery")),
             Map.entry("imports", List.of("shared", "tenancy", "settings", "sales")),
             Map.entry("campaigns", List.of("shared", "tenancy", "settings", "sales", "messaging")),
             Map.entry("calendar", List.of("shared", "tenancy", "settings", "sales", "activities")),
-            Map.entry("invoicing", List.of("shared", "tenancy", "settings", "sales", "activities")));
+            Map.entry("invoicing", List.of("shared", "tenancy", "settings", "sales", "activities")),
+            Map.entry("delivery", List.of("shared", "tenancy", "settings", "sales", "activities", "messaging")));
 
     @ArchTest
     static void modulesUseOnlyTheModulesTheyMay(JavaClasses classes) {
@@ -232,15 +242,19 @@ class ArchitectureTests {
             .that()
             .resideOutsideOfPackages(ROOT + ".pool..", ROOT + ".inbox..", ROOT + ".tenancy..")
             .and()
+            .doNotHaveFullyQualifiedName(ROOT + ".sales.quote.QuoteAnswerService")
+            .and()
+            .doNotHaveFullyQualifiedName(ROOT + ".delivery.review.ReviewAnswerService")
+            .and()
             .doNotHaveFullyQualifiedName(ROOT + ".campaigns.campaign.CampaignUnsubscribeService")
             .and()
             .doNotHaveFullyQualifiedName(ROOT + ".campaigns.campaign.CampaignBroadcastDeliveryListener")
             .should()
             .dependOnClassesThat()
             .haveFullyQualifiedName(ROOT + ".tenancy.spi.TenantWorkService")
-            .because(
-                    "TenantWorkService binds a tenant that came from an intake key, not from the session;"
-                            + " only the reviewed pool, inbox and campaign entry points may do that (docs/adr/0006-pool-intake.md, 0007, 0008)");
+            .because("TenantWorkService binds a tenant that came from an intake key, not from the session;"
+                    + " only the reviewed pool, inbox, campaign, quote answer and review answer entry points may do that"
+                    + " (docs/adr/0006-pool-intake.md, 0007, 0008, 0010)");
 
     /**
      * Fails when a class implements one of our interfaces ending in Listener but its name does not end

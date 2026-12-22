@@ -143,7 +143,10 @@ Design: docs/adr/0008-campaigns-and-marketing-consent.md.
 - A sent quote cannot be changed or deleted on its own. To change the price, send a new quote; the newest quote sets the lead's amount
 - A quote is sent on an open lead only. Valid until lies from the issue day up to a year ahead; the issue day is today in the tenant's time zone
 - A quote on a lead sets the lead's amount to the quote's total excluding GST
-- Status: Sent, Accepted, Declined. The answer is recorded by hand and can be put back; it does not win or lose the lead
+- Status: Sent, Accepted, Declined. A member can record the answer by hand and put it back; recording it by hand does not win or lose the lead
+- Online answer (phase 2, Sprint 15; design: docs/adr/0010-delivery-wrap-up.md): every quote has a customer link, a page that shows the quote like its PDF, with the PDF to download. It needs no sign-in. While the quote is Sent and not past its valid-until day (tenant time zone) the customer can accept it (typing their name and ticking a box) or decline it (with an optional reason). The name and the time are kept on the quote. An answer cannot be changed by the customer; a member who puts the status back by hand clears it and the link works again
+- When the customer accepts a quote that is on an open lead and is that lead's newest quote, the lead is won at once, as if a member had pressed Win with the quote's total excluding GST (a project is created; the stage history says "Quote accepted online" with no member). Otherwise (lead closed, an older quote, or a quote on a project) only the answer is recorded. The owner of the lead or project is told in both cases (accepted or declined)
+- The link is put in the text of an email about the quote and can be copied from the quote. It stops working when the quote, its lead, project or customer is deleted
 
 ## Projects
 
@@ -190,6 +193,25 @@ Design: docs/adr/0009-outlook-calendar-and-xero-invoices.md.
 - A meeting that could not be written shows "Not in Outlook" and can be retried; it is still a valid meeting. A member without a connection uses meetings as before
 - When Microsoft refuses the connection it is marked "Needs reconnect" and nothing more is sent until the member connects again
 - Disconnecting removes the stored tokens; events already in Outlook stay
+
+## Checklist and sign-off (phase 2, Sprint 15)
+
+Design: docs/adr/0010-delivery-wrap-up.md.
+
+- A project has one checklist, made when somebody first opens it, from the business's default items (settings; up to 30 items of 200 characters; a new business starts with five). Changing the defaults later does not change existing checklists
+- Whoever may open the project adds, renames, removes and ticks items. The list is saved as a whole; another member's change in between is a CONFLICT
+- Sign-off: at least one item, every item ticked, the name of the person signing (1–200 characters) and a signature drawn on the screen. The member collects it on their own device in front of the customer. The signature is kept as a PNG file of the project (up to 300 KB; the file rules of "Files and photos" apply). The checklist keeps the name, the time and the member who collected it, and a NOTE activity "Checklist signed off" is saved on the project
+- A signed checklist is read-only. The member who collected the signature, or an admin, can reopen it: the signature file is hidden and the sign-off is cleared. Signing and reopening go to the audit log
+- A project can be completed without a signed checklist
+- The signer's name and signature are personal information: privacy access, correction (the name is not changed: it is what the person wrote) and purge of the customer include them
+
+## Reviews (phase 2, Sprint 15)
+
+- A project has at most one review. It starts when the customer is asked and ends when the customer answers with 1 to 5 stars and an optional comment (2000 characters). An answer is final and cannot be changed by anybody; an admin can delete the review
+- Asking: a member who may open the project presses "Ask for a review" (the customer needs an email), or, when the business has turned on "Ask for a review when a project is completed", it happens once when the project first becomes Completed. The email comes from the business and is saved as an EMAIL activity on the project. An unanswered request can be sent again by hand, once in 24 hours
+- Nothing is sent automatically to a customer without an email or one who has unsubscribed from marketing; a member asking by hand sees a warning about the latter
+- The customer opens the link (no sign-in), sees the business and project name, and answers. The project's owner gets a notification
+- Stars and comment show on the project page only. The comment is personal information: privacy access and purge of the customer include reviews; correction does not change it
 
 ## Invoices (Xero, phase 2)
 

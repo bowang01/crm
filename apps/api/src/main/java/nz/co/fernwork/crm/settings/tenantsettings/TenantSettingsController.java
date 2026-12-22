@@ -4,9 +4,11 @@ import jakarta.validation.Valid;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.BillingSettingsResponse;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.CompanyProfileResponse;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.CustomerLifecycleSettingsResponse;
+import nz.co.fernwork.crm.settings.tenantsettings.dto.DeliverySettingsResponse;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveBillingSettingsRequest;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveCompanyProfileRequest;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveCustomerLifecycleSettingsRequest;
+import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveDeliverySettingsRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,6 +45,17 @@ class TenantSettingsController {
     @PutMapping("/billing")
     BillingSettingsResponse saveBillingSettings(@Valid @RequestBody SaveBillingSettingsRequest body) {
         return tenantSettingsService.saveBilling(body);
+    }
+
+    @GetMapping("/delivery")
+    DeliverySettingsResponse getDeliverySettings() {
+        return tenantSettingsService.getDelivery();
+    }
+
+    /** Needs the role switch "settings". */
+    @PutMapping("/delivery")
+    DeliverySettingsResponse saveDeliverySettings(@Valid @RequestBody SaveDeliverySettingsRequest body) {
+        return tenantSettingsService.saveDelivery(body);
     }
 
     @GetMapping("/customer-lifecycle")

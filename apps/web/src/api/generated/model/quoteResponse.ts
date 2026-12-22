@@ -11,6 +11,10 @@ import type { QuoteRefResponse } from './quoteRefResponse';
 import type { QuoteResponseStatus } from './quoteResponseStatus';
 
 export interface QuoteResponse {
+  answerNote?: string;
+  answerToken: string;
+  answeredAt?: string;
+  answeredByName?: string;
   createdAt: string;
   customer?: QuoteCustomerResponse;
   gstAmount: number;
