@@ -1,5 +1,6 @@
 import { Alert, Button, Group, Text } from "@mantine/core";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
+import { fromDesktop, fromLaptop, fromTablet } from "../shared/responsive";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
@@ -63,7 +64,7 @@ export function LeadTable(props: { filter: TableFilter; filtered: boolean; showO
   return (
     <DataTable<LeadListItemResponse>
       withTableBorder
-      borderRadius="md"
+      borderRadius="lg"
       minHeight={leads.data?.items.length ? undefined : 180}
       fetching={leads.isFetching}
       loadingText={t("common.loading")}
@@ -109,6 +110,7 @@ export function LeadTable(props: { filter: TableFilter; filtered: boolean; showO
         },
         {
           accessor: "personName",
+          visibleMediaQuery: fromTablet,
           title: t("lead.person"),
           render: (lead) => (
             <div>
@@ -119,7 +121,7 @@ export function LeadTable(props: { filter: TableFilter; filtered: boolean; showO
             </div>
           ),
         },
-        { accessor: "phone", title: t("lead.phone") },
+        { accessor: "phone", title: t("lead.phone"), visibleMediaQuery: fromLaptop },
         {
           accessor: "stage",
           title: t("lead.stage"),
@@ -140,18 +142,21 @@ export function LeadTable(props: { filter: TableFilter; filtered: boolean; showO
         },
         {
           accessor: "expectedCloseDate",
+          visibleMediaQuery: fromLaptop,
           title: t("lead.closeDate"),
           sortable: true,
           render: (lead) => (lead.expectedCloseDate ? formatDay(lead.expectedCloseDate) : ""),
         },
         {
           accessor: "createdAt",
+          visibleMediaQuery: fromDesktop,
           title: t("lead.created"),
           sortable: true,
           render: (lead) => formatDate(lead.createdAt),
         },
         {
           accessor: "owner",
+          visibleMediaQuery: fromTablet,
           title: t("lead.owner"),
           hidden: !props.showOwner,
           render: (lead) => lead.owner?.name,

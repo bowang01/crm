@@ -2,6 +2,8 @@
 export const en = {
   app: {
     name: "Fernwork CRM",
+    /** The letter in the product mark beside the name. */
+    mark: "F",
     toggleNavigation: "Toggle navigation",
   },
   nav: {
@@ -20,6 +22,7 @@ export const en = {
     tasks: "My tasks",
     settings: "Settings",
     collapse: "Collapse or expand the menu",
+    badgeOverflow: "{{count}}+",
     switchBusiness: "Switch business",
     switched: "You are now working in {{name}}",
     account: "Your account",
@@ -69,6 +72,7 @@ export const en = {
     waiting: "Waiting since {{date}}",
     more: "{{count}} more.",
     allLeads: "All leads",
+    stageTooltip: "{{stage}}: {{amount}} · {{leads}}",
     meetingsToday: "Meetings today",
     noMeetingsToday: "No meetings today",
     needResult: "Meetings waiting for a result",
@@ -171,6 +175,7 @@ export const en = {
   },
   settings: {
     title: "Settings",
+    section: "Settings section",
     groups: { business: "Business", steps: "Steps", data: "Data" },
     noAccess: "Only people whose role may change the business settings can open them.",
     used: "Used by",
@@ -1200,6 +1205,7 @@ export const en = {
   },
   inbox: {
     title: "Inbox",
+    back: "Back to conversations",
     lists: { ASSIGNED: "Assigned to me", SHARED: "Shared inbox" },
     empty: {
       ASSIGNED: "No conversations on your records yet",

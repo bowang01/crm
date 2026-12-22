@@ -1,5 +1,6 @@
 import { Alert, Badge, Stack, Text, Title } from "@mantine/core";
 import { DataTable } from "mantine-datatable";
+import { fromTablet } from "../shared/responsive";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useListCampaignRecipients } from "../api/generated/endpoints/campaign-controller/campaign-controller";
@@ -25,7 +26,7 @@ export function CampaignRecipients({ id }: { id: string }) {
       <Title order={3}>{t("campaign.recipients")}</Title>
       <DataTable<CampaignRecipientResponse>
         withTableBorder
-        borderRadius="md"
+        borderRadius="lg"
         minHeight={recipients.data?.items.length ? undefined : 180}
         fetching={recipients.isPending}
         loadingText={t("common.loading")}
@@ -43,6 +44,7 @@ export function CampaignRecipients({ id }: { id: string }) {
           },
           {
             accessor: "sendAt",
+            visibleMediaQuery: fromTablet,
             title: t("campaign.sendTime"),
             render: (row) => formatDateTime(row.sendAt),
           },

@@ -1,13 +1,4 @@
-import {
-  Alert,
-  Button,
-  Group,
-  SegmentedControl,
-  Select,
-  Stack,
-  TextInput,
-  Title,
-} from "@mantine/core";
+import { Alert, Button, Group, SegmentedControl, Select, Stack, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Plus, Search } from "lucide-react";
 import { useState } from "react";
@@ -16,6 +7,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { useListStages } from "../api/generated/endpoints/lifecycle-stage-controller/lifecycle-stage-controller";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { apiErrorKey } from "../api/http";
+import { PageHeader } from "../shared/ui/PageHeader";
 import { MemberSelect } from "../customers/MemberSelect";
 import { useSelectState } from "../customers/selectState";
 import { ProjectBoard } from "./ProjectBoard";
@@ -54,21 +46,23 @@ export function ProjectsPage() {
   };
 
   return (
-    <Stack gap="md">
-      <Group justify="space-between">
-        <Title order={2}>{t("project.title")}</Title>
-        <Button
-          leftSection={<Plus size={16} />}
-          onClick={() => {
-            setParams({ ...Object.fromEntries(params), new: "1" }, { replace: true });
-          }}
-        >
-          {t("project.new")}
-        </Button>
-      </Group>
+    <Stack gap="lg">
+      <PageHeader
+        title={t("project.title")}
+        actions={
+          <Button
+            leftSection={<Plus size={16} />}
+            onClick={() => {
+              setParams({ ...Object.fromEntries(params), new: "1" }, { replace: true });
+            }}
+          >
+            {t("project.new")}
+          </Button>
+        }
+      />
       <Group gap="sm" wrap="wrap">
         <TextInput
-          w={300}
+          w={{ base: "100%", sm: 300 }}
           leftSection={<Search size={16} />}
           placeholder={t("project.search")}
           aria-label={t("project.search")}
@@ -79,7 +73,7 @@ export function ProjectsPage() {
         />
         {!board && (
           <Select
-            w={180}
+            w={{ base: "calc(50% - var(--mantine-spacing-sm) / 2)", sm: 180 }}
             clearable
             placeholder={t("project.stage")}
             aria-label={t("project.stage")}
@@ -94,7 +88,7 @@ export function ProjectsPage() {
         )}
         {showOwner && (
           <MemberSelect
-            w={180}
+            w={{ base: "calc(50% - var(--mantine-spacing-sm) / 2)", sm: 180 }}
             clearable
             placeholder={t("project.owner")}
             aria-label={t("project.owner")}

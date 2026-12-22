@@ -2,21 +2,24 @@ import {
   ActionIcon,
   AppShell,
   Avatar,
-  Badge,
+  Box,
   Burger,
+  CloseButton,
+  Divider,
   Group,
   Menu,
   NavLink,
   ScrollArea,
   Text,
-  Title,
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
+import clsx from "clsx";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  ChevronDown,
   Contact,
   FolderKanban,
   Funnel,
@@ -47,7 +50,10 @@ import { CalendarConnectionModal } from "../../calendar/CalendarConnectionModal"
 import { useCalendarReturn } from "../../calendar/useCalendarReturn";
 import { NewMenu } from "./NewMenu";
 import { NotificationBell } from "./NotificationBell";
+import classes from "./AppLayout.module.css";
 import { TenantSwitcher } from "./TenantSwitcher";
+import { useIsMobile, useIsTablet } from "../responsive";
+import { useState } from "react";
 
 interface NavItem {
   to: string;
@@ -115,19 +121,28 @@ function useNavGroups(): NavGroup[] {
 export function AppLayout() {
   const { t } = useTranslation();
   const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure();
-  const [folded, { toggle: toggleFolded }] = useDisclosure();
+  const isMobile = useIsMobile();
+  const isTablet = useIsTablet();
+  // Until the member folds or unfolds the menu themselves, it is folded to icons on a tablet.
+  // On a phone the menu is a full-width drawer, so it is never folded there.
+  const [foldChoice, setFoldChoice] = useState<boolean | null>(null);
+  const folded = !isMobile && (foldChoice ?? isTablet);
+  const toggleFolded = () => {
+    setFoldChoice(!folded);
+  };
   const session = useGetSession();
   const navGroups = useNavGroups();
   const tenantKey = `${session.data?.user.id ?? ""}-${session.data?.currentTenant?.id ?? ""}`;
 
   return (
     <AppShell
-      header={{ height: 60 }}
-      navbar={{ width: folded ? 72 : 250, breakpoint: "sm", collapsed: { mobile: !mobileOpened } }}
-      padding="lg"
+      layout="alt"
+      header={{ height: 56 }}
+      navbar={{ width: folded ? 72 : 256, breakpoint: "sm", collapsed: { mobile: !mobileOpened } }}
+      padding={{ base: "md", sm: "lg", lg: "xl" }}
     >
-      <AppShell.Header px="lg">
-        <Group h="100%" gap="sm" wrap="nowrap">
+      <AppShell.Header className={classes.header} px={{ base: "md", sm: "lg" }}>
+        <Group h="100%" gap="xs" wrap="nowrap">
           <Burger
             opened={mobileOpened}
             onClick={toggleMobile}
@@ -136,46 +151,75 @@ export function AppLayout() {
             aria-label={t("app.toggleNavigation")}
           />
           <ActionIcon
-            variant="subtle"
-            color="gray"
             size="lg"
             visibleFrom="sm"
             aria-label={t("nav.collapse")}
+            aria-expanded={!folded}
             onClick={toggleFolded}
           >
             <PanelLeft size={18} />
           </ActionIcon>
-          <Title order={4}>{t("app.name")}</Title>
-          <Group ml="auto" gap="sm" wrap="nowrap">
-            <CustomerSpotlight />
+          <CustomerSpotlight />
+          <Group ml="auto" gap={6} wrap="nowrap">
             <NewMenu />
             <NotificationBell />
+            <Divider orientation="vertical" my={14} mx={4} visibleFrom="sm" />
             <UserMenu />
           </Group>
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar>
-        <ScrollArea h="100%" type="never">
-          <Group p="sm" pb={4}>
-            <TenantSwitcher folded={folded} />
-          </Group>
-          {navGroups.map((group) => (
-            <div key={group.labelKey}>
-              <Text size="xs" fw={600} c="dimmed" px="lg" pt="md" pb={4} aria-hidden={folded}>
-                {folded ? " " : t(group.labelKey)}
+      <AppShell.Navbar className={classes.navbar} withBorder={false}>
+        {/* The border comes from the module CSS so it uses the sidebar line colour */}
+        <AppShell.Section className={clsx(classes.brand, folded && classes.brandFolded)}>
+          <UnstyledButton
+            component={Link}
+            to="/"
+            aria-label={t("app.name")}
+            onClick={closeMobile}
+            className={clsx(classes.brandLink, folded && classes.brandLinkFolded)}
+          >
+            <span className="crm-brand-mark" aria-hidden>
+              {t("app.mark")}
+            </span>
+            {!folded && (
+              <Text component="span" className={classes.brandName} aria-hidden>
+                {t("app.name")}
               </Text>
+            )}
+          </UnstyledButton>
+          <CloseButton
+            hiddenFrom="sm"
+            className={classes.closeMobile}
+            variant="transparent"
+            aria-label={t("app.toggleNavigation")}
+            onClick={closeMobile}
+          />
+        </AppShell.Section>
+        <AppShell.Section grow component={ScrollArea} type="never" py="xs">
+          {navGroups.map((group, index) => (
+            <div key={group.labelKey}>
+              {folded ? (
+                index > 0 && <div className={classes.groupDivider} aria-hidden />
+              ) : (
+                <Text className={classes.groupLabel}>{t(group.labelKey)}</Text>
+              )}
               {group.items.map((item) => (
                 <SideLink key={item.to} item={item} folded={folded} onNavigate={closeMobile} />
               ))}
             </div>
           ))}
-        </ScrollArea>
+        </AppShell.Section>
+        <AppShell.Section className={classes.footer}>
+          <TenantSwitcher folded={folded} />
+        </AppShell.Section>
       </AppShell.Navbar>
 
-      <AppShell.Main>
+      <AppShell.Main className={classes.main}>
         {/* A new key per user and tenant drops the state of the previous tenant's pages */}
-        <Outlet key={tenantKey} />
+        <div className={classes.content}>
+          <Outlet key={tenantKey} />
+        </div>
       </AppShell.Main>
     </AppShell>
   );
@@ -194,25 +238,28 @@ function SideLink({
   const { pathname } = useLocation();
   const label = t(item.labelKey);
   const Icon = item.icon;
+  const hasBadge = item.badge !== undefined && item.badge > 0;
   const link = (
     <NavLink
       component={Link}
       to={item.to}
       aria-label={label}
       label={folded ? undefined : label}
-      leftSection={<Icon size={18} />}
+      leftSection={<Icon size={18} strokeWidth={1.75} />}
       rightSection={
-        item.badge !== undefined && item.badge > 0 && !folded ? (
-          <Badge size="sm" circle variant="light">
-            {item.badge}
-          </Badge>
+        hasBadge && !folded ? (
+          <span className={classes.navBadge}>
+            {(item.badge ?? 0) > 99 ? t("nav.badgeOverflow", { count: 99 }) : item.badge}
+          </span>
         ) : undefined
       }
       active={item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)}
       onClick={onNavigate}
-      w="auto"
-      mx="sm"
-      py={8}
+      classNames={{
+        root: clsx(classes.link, folded && classes.linkFolded),
+        section: classes.linkSection,
+        body: classes.linkBody,
+      }}
     />
   );
   return folded ? (
@@ -251,16 +298,25 @@ function UserMenu() {
     return null;
   }
   const accepting = session.data?.currentTenant?.acceptingWork;
+  const role = session.data?.currentTenant?.role;
   return (
     <>
-      <Menu position="bottom-end" width={220}>
+      <Menu position="bottom-end" width={240}>
         <Menu.Target>
-          <UnstyledButton aria-label={t("nav.account")}>
-            <Group gap="xs" wrap="nowrap">
-              <Avatar name={user.displayName} color="initials" size="sm" />
-              <Text size="sm" visibleFrom="sm">
-                {user.displayName}
-              </Text>
+          <UnstyledButton aria-label={t("nav.account")} className={classes.account}>
+            <Group gap="sm" wrap="nowrap">
+              <Avatar name={user.displayName} color="initials" size={32} />
+              <Box visibleFrom="sm">
+                <Text size="sm" fw={500} lh={1.3}>
+                  {user.displayName}
+                </Text>
+                {role !== undefined && (
+                  <Text size="xs" c="dimmed" lh={1.3}>
+                    {role.name}
+                  </Text>
+                )}
+              </Box>
+              <ChevronDown size={14} color="var(--mantine-color-dimmed)" />
             </Group>
           </UnstyledButton>
         </Menu.Target>

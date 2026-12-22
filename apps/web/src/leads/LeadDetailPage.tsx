@@ -438,7 +438,7 @@ function Details({ lead }: { lead: LeadResponse }) {
     [t("lead.created"), formatDate(lead.createdAt)],
   ];
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Title order={4} mb="md">
         {t("lead.details")}
       </Title>
@@ -496,7 +496,7 @@ function Person({ lead }: { lead: LeadResponse }) {
     [t("privacy.label"), privacy],
   ];
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Title order={4} mb="md">
         {t("lead.person")}
       </Title>
@@ -524,7 +524,7 @@ function History({ leadId }: { leadId: string }) {
   const stageName = (stage: { name: string } | undefined) => stage?.name ?? t("lead.deletedStage");
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Title order={4} mb="md">
         {t("lead.history")}
       </Title>

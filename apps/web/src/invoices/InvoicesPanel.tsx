@@ -111,7 +111,7 @@ export function InvoicesPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Group justify="space-between" mb="sm">
         <Title order={4}>{t("invoice.title")}</Title>
         {mayCreate && (

@@ -175,7 +175,7 @@ function MeetingPanel({ subject }: { subject: WorkSubject }) {
   const items = meetings.data?.items ?? [];
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Group justify="space-between" mb="md">
         <Title order={4}>{t("meeting.title")}</Title>
         <Button
@@ -311,7 +311,7 @@ function TaskPanel({ subject }: { subject: WorkSubject }) {
   const items = tasks.data?.items ?? [];
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Group justify="space-between" mb="md">
         <Title order={4}>{t("task.title")}</Title>
         <Button
@@ -480,7 +480,7 @@ function ActivityPanel({ subject }: { subject: WorkSubject }) {
   const items = activities.data?.items ?? [];
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Group justify="space-between" mb="md">
         <Title order={4}>{t("activity.title")}</Title>
         <Button

@@ -9,7 +9,6 @@ import {
   Stack,
   Switch,
   Text,
-  Title,
   UnstyledButton,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
@@ -27,6 +26,7 @@ import {
 } from "../api/generated/endpoints/notification-controller/notification-controller";
 import type { NotificationResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { PageHeader } from "../shared/ui/PageHeader";
 import { useFormatDateTime } from "../shared/format";
 import { notificationPath } from "./notificationLink";
 
@@ -68,29 +68,30 @@ export function NotificationsPage() {
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between">
-        <Title order={2}>{t("notification.title")}</Title>
-        <Group>
-          <Switch
-            label={t("notification.unreadOnly")}
-            checked={unreadOnly}
-            onChange={(event) => {
-              setUnreadOnly(event.currentTarget.checked);
-              setPage(1);
-            }}
-          />
-          <Button
-            variant="default"
-            size="xs"
-            loading={markAll.isPending}
-            onClick={() => {
-              markAll.mutate();
-            }}
-          >
-            {t("notification.markAllRead")}
-          </Button>
-        </Group>
-      </Group>
+      <PageHeader
+        title={t("notification.title")}
+        actions={
+          <Group gap="md">
+            <Switch
+              label={t("notification.unreadOnly")}
+              checked={unreadOnly}
+              onChange={(event) => {
+                setUnreadOnly(event.currentTarget.checked);
+                setPage(1);
+              }}
+            />
+            <Button
+              variant="default"
+              loading={markAll.isPending}
+              onClick={() => {
+                markAll.mutate();
+              }}
+            >
+              {t("notification.markAllRead")}
+            </Button>
+          </Group>
+        }
+      />
       {list.isPending ? (
         <Loader size="sm" aria-label={t("common.loading")} />
       ) : list.isError ? (
@@ -103,7 +104,7 @@ export function NotificationsPage() {
           </Group>
         </Alert>
       ) : items.length === 0 ? (
-        <Card withBorder radius="md" padding="xl">
+        <Card withBorder padding="xl">
           <Group justify="center" gap="xs">
             <BellOff size={20} />
             <Text c="dimmed">
@@ -112,7 +113,7 @@ export function NotificationsPage() {
           </Group>
         </Card>
       ) : (
-        <Card withBorder radius="md" padding="0">
+        <Card withBorder padding="0">
           {items.map((notification, index) => (
             <NotificationRow
               key={notification.id}

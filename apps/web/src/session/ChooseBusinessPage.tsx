@@ -8,6 +8,7 @@ import {
   useSwitchTenant,
 } from "../api/generated/endpoints/session-controller/session-controller";
 import { apiErrorKey } from "../api/http";
+import { BrandHeader } from "../shared/ui/BrandHeader";
 import { SignOutButton } from "./SignOutButton";
 import { startNewSession } from "./sessionCache";
 
@@ -28,8 +29,9 @@ export function ChooseBusinessPage() {
   const tenants = session.data?.tenants ?? [];
 
   return (
-    <Center mih="100vh" p="md" bg="gray.0">
-      <Paper withBorder shadow="sm" p="xl" w="100%" maw={440}>
+    <Center mih="100vh" p="md" className="crm-auth-bg" style={{ flexDirection: "column" }}>
+      <BrandHeader />
+      <Paper withBorder shadow="md" p="xl" w="100%" maw={440}>
         <Stack>
           <Title order={2}>{t("chooseBusiness.title")}</Title>
           {choose.isError && (

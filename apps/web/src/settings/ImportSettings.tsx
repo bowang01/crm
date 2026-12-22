@@ -153,24 +153,26 @@ export function ImportSettings() {
             {t("import.summary", { imported: result.importedRows, failed: result.failedRows })}
           </Text>
           {result.errors.length > 0 && (
-            <Table mt="sm" verticalSpacing={2}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>{t("import.row")}</Table.Th>
-                  <Table.Th>{t("import.field")}</Table.Th>
-                  <Table.Th>{t("import.problem")}</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {result.errors.map((error) => (
-                  <Table.Tr key={`${error.row}-${error.field}-${error.code}`}>
-                    <Table.Td>{error.row}</Table.Td>
-                    <Table.Td>{error.field}</Table.Td>
-                    <Table.Td>{errorText(error.code)}</Table.Td>
+            <Table.ScrollContainer minWidth={400} type="native">
+              <Table mt="sm" verticalSpacing={2}>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>{t("import.row")}</Table.Th>
+                    <Table.Th>{t("import.field")}</Table.Th>
+                    <Table.Th>{t("import.problem")}</Table.Th>
                   </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
+                </Table.Thead>
+                <Table.Tbody>
+                  {result.errors.map((error) => (
+                    <Table.Tr key={`${error.row}-${error.field}-${error.code}`}>
+                      <Table.Td>{error.row}</Table.Td>
+                      <Table.Td>{error.field}</Table.Td>
+                      <Table.Td>{errorText(error.code)}</Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
           )}
           {result.failedRows > result.errors.length && (
             <Text size="xs" mt="xs">
@@ -186,26 +188,28 @@ export function ImportSettings() {
         <Text c="dimmed">{t("common.empty")}</Text>
       )}
       {history.isSuccess && history.data.items.length > 0 && (
-        <Table verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t("import.file")}</Table.Th>
-              <Table.Th>{t("import.when")}</Table.Th>
-              <Table.Th>{t("import.imported")}</Table.Th>
-              <Table.Th>{t("import.failed")}</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {history.data.items.map((job) => (
-              <Table.Tr key={job.id}>
-                <Table.Td>{job.fileName}</Table.Td>
-                <Table.Td>{job.completedAt ? formatDateTime(job.completedAt) : ""}</Table.Td>
-                <Table.Td>{job.importedRows}</Table.Td>
-                <Table.Td>{job.failedRows}</Table.Td>
+        <Table.ScrollContainer minWidth={400} type="native">
+          <Table verticalSpacing="xs">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>{t("import.file")}</Table.Th>
+                <Table.Th>{t("import.when")}</Table.Th>
+                <Table.Th>{t("import.imported")}</Table.Th>
+                <Table.Th>{t("import.failed")}</Table.Th>
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+            </Table.Thead>
+            <Table.Tbody>
+              {history.data.items.map((job) => (
+                <Table.Tr key={job.id}>
+                  <Table.Td>{job.fileName}</Table.Td>
+                  <Table.Td>{job.completedAt ? formatDateTime(job.completedAt) : ""}</Table.Td>
+                  <Table.Td>{job.importedRows}</Table.Td>
+                  <Table.Td>{job.failedRows}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
     </Stack>
   );

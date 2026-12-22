@@ -118,108 +118,110 @@ export function PrivacySettings() {
       )}
       {requests.isSuccess && items.length === 0 && <Text c="dimmed">{t("common.empty")}</Text>}
       {items.length > 0 && (
-        <Table verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t("privacyRequest.person")}</Table.Th>
-              <Table.Th>{t("privacyRequest.request")}</Table.Th>
-              <Table.Th>{t("privacyRequest.received")}</Table.Th>
-              <Table.Th>{t("privacyRequest.due")}</Table.Th>
-              <Table.Th>{t("common.status")}</Table.Th>
-              <Table.Th />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {items.map((request) => (
-              <Table.Tr key={request.id}>
-                <Table.Td>{request.personName ?? t("privacyRequest.gone")}</Table.Td>
-                <Table.Td>{t(`privacyRequest.type.${request.type}`)}</Table.Td>
-                <Table.Td>{formatDate(request.receivedAt)}</Table.Td>
-                <Table.Td>{formatDate(request.dueAt)}</Table.Td>
-                <Table.Td>
-                  <Badge
-                    color={
-                      request.status === "OPEN"
-                        ? "orange"
-                        : request.status === "COMPLETED"
-                          ? "teal"
-                          : "gray"
-                    }
-                  >
-                    {t(`privacyRequest.status.${request.status}`)}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>
-                  {request.status === "OPEN" && (
-                    <Menu position="bottom-end">
-                      <Menu.Target>
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          aria-label={t("common.actions", { name: request.personName ?? "" })}
-                        >
-                          <Ellipsis size={18} />
-                        </ActionIcon>
-                      </Menu.Target>
-                      <Menu.Dropdown>
-                        {request.type === "ACCESS" && (
-                          <Menu.Item
-                            component="a"
-                            href={getExportPersonDataUrl(request.id)}
-                            download
-                            onClick={() => {
-                              // The server completes the request when it sends the file
-                              window.setTimeout(() => void refresh(), 2000);
-                            }}
-                          >
-                            {t("privacyRequest.export")}
-                          </Menu.Item>
-                        )}
-                        {request.type === "CORRECTION" && (
-                          <Menu.Item
-                            onClick={() => {
-                              setDialog({ kind: "correct", request });
-                            }}
-                          >
-                            {t("privacyRequest.correct")}
-                          </Menu.Item>
-                        )}
-                        {request.type === "PURGE" && (
-                          <Menu.Item
-                            color="red"
-                            onClick={() => {
-                              confirmPurge(request);
-                            }}
-                          >
-                            {t("privacyRequest.purge")}
-                          </Menu.Item>
-                        )}
-                        <Menu.Item
-                          onClick={() => {
-                            setDialog({ kind: "decline", request });
-                          }}
-                        >
-                          {t("privacyRequest.decline")}
-                        </Menu.Item>
-                      </Menu.Dropdown>
-                    </Menu>
-                  )}
-                  {request.status === "COMPLETED" && request.type === "ACCESS" && (
-                    <Button
-                      component="a"
-                      href={getExportPersonDataUrl(request.id)}
-                      download
-                      size="compact-xs"
-                      variant="subtle"
-                    >
-                      {t("privacyRequest.exportAgain")}
-                    </Button>
-                  )}
-                </Table.Td>
+        <Table.ScrollContainer minWidth={400} type="native">
+          <Table verticalSpacing="xs">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>{t("privacyRequest.person")}</Table.Th>
+                <Table.Th>{t("privacyRequest.request")}</Table.Th>
+                <Table.Th>{t("privacyRequest.received")}</Table.Th>
+                <Table.Th>{t("privacyRequest.due")}</Table.Th>
+                <Table.Th>{t("common.status")}</Table.Th>
+                <Table.Th />
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+            </Table.Thead>
+            <Table.Tbody>
+              {items.map((request) => (
+                <Table.Tr key={request.id}>
+                  <Table.Td>{request.personName ?? t("privacyRequest.gone")}</Table.Td>
+                  <Table.Td>{t(`privacyRequest.type.${request.type}`)}</Table.Td>
+                  <Table.Td>{formatDate(request.receivedAt)}</Table.Td>
+                  <Table.Td>{formatDate(request.dueAt)}</Table.Td>
+                  <Table.Td>
+                    <Badge
+                      color={
+                        request.status === "OPEN"
+                          ? "orange"
+                          : request.status === "COMPLETED"
+                            ? "teal"
+                            : "gray"
+                      }
+                    >
+                      {t(`privacyRequest.status.${request.status}`)}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>
+                    {request.status === "OPEN" && (
+                      <Menu position="bottom-end">
+                        <Menu.Target>
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            aria-label={t("common.actions", { name: request.personName ?? "" })}
+                          >
+                            <Ellipsis size={18} />
+                          </ActionIcon>
+                        </Menu.Target>
+                        <Menu.Dropdown>
+                          {request.type === "ACCESS" && (
+                            <Menu.Item
+                              component="a"
+                              href={getExportPersonDataUrl(request.id)}
+                              download
+                              onClick={() => {
+                                // The server completes the request when it sends the file
+                                window.setTimeout(() => void refresh(), 2000);
+                              }}
+                            >
+                              {t("privacyRequest.export")}
+                            </Menu.Item>
+                          )}
+                          {request.type === "CORRECTION" && (
+                            <Menu.Item
+                              onClick={() => {
+                                setDialog({ kind: "correct", request });
+                              }}
+                            >
+                              {t("privacyRequest.correct")}
+                            </Menu.Item>
+                          )}
+                          {request.type === "PURGE" && (
+                            <Menu.Item
+                              color="red"
+                              onClick={() => {
+                                confirmPurge(request);
+                              }}
+                            >
+                              {t("privacyRequest.purge")}
+                            </Menu.Item>
+                          )}
+                          <Menu.Item
+                            onClick={() => {
+                              setDialog({ kind: "decline", request });
+                            }}
+                          >
+                            {t("privacyRequest.decline")}
+                          </Menu.Item>
+                        </Menu.Dropdown>
+                      </Menu>
+                    )}
+                    {request.status === "COMPLETED" && request.type === "ACCESS" && (
+                      <Button
+                        component="a"
+                        href={getExportPersonDataUrl(request.id)}
+                        download
+                        size="compact-xs"
+                        variant="subtle"
+                      >
+                        {t("privacyRequest.exportAgain")}
+                      </Button>
+                    )}
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
       <SettingsPagination page={page} total={requests.data?.total ?? 0} onChange={setPage} />
       {dialog?.kind === "new" && (

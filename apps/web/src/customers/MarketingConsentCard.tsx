@@ -41,7 +41,7 @@ export function MarketingConsentCard({ customer }: { customer: CustomerResponse 
   const changes = history.data?.items ?? [];
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Title order={4} mb="sm">
         {t("consent.title")}
       </Title>

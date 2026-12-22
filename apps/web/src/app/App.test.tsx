@@ -16,7 +16,7 @@ describe("app shell", () => {
     expect(
       await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Tom$/ }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Fernwork CRM" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Fernwork CRM" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Switch business" })).toHaveTextContent(
       "ABC Builders",

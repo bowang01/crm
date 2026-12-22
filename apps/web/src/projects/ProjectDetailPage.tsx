@@ -180,7 +180,7 @@ function Details({ project }: { project: ProjectResponse }) {
     [t("project.created"), formatDate(project.createdAt)],
   ];
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Title order={4} mb="md">
         {t("project.details")}
       </Title>
@@ -215,7 +215,7 @@ function CustomerCard({ project }: { project: ProjectResponse }) {
   const { t } = useTranslation();
   const { customer, leadId } = project;
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder padding="lg">
       <Title order={4} mb="md">
         {t("project.customer")}
       </Title>

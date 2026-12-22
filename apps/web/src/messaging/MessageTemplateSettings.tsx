@@ -96,53 +96,55 @@ export function MessageTemplateSettings() {
       ) : templates.data.items.length === 0 ? (
         <Text c="dimmed">{t("messageTemplate.empty")}</Text>
       ) : (
-        <Table verticalSpacing="sm">
-          <Table.Tbody>
-            {templates.data.items.map((template) => (
-              <Table.Tr key={template.id}>
-                <Table.Td>
-                  <Text fw={600}>{template.name}</Text>
-                  {template.subject && <Text size="sm">{template.subject}</Text>}
-                  <Text size="sm" c="dimmed" lineClamp={2}>
-                    {template.body}
-                  </Text>
-                </Table.Td>
-                <Table.Td w={90}>
-                  <Group gap={4} wrap="nowrap" justify="flex-end">
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      aria-label={`${t("common.edit")}: ${template.name}`}
-                      onClick={() => {
-                        setDialog({ template });
-                      }}
-                    >
-                      <Pencil size={16} />
-                    </ActionIcon>
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      aria-label={`${t("common.delete")}: ${template.name}`}
-                      onClick={() => {
-                        modals.openConfirmModal({
-                          title: t("messageTemplate.deleteTitle", { name: template.name }),
-                          children: <Text size="sm">{t("common.deleteText")}</Text>,
-                          labels: { confirm: t("common.delete"), cancel: t("common.cancel") },
-                          confirmProps: { color: "red" },
-                          onConfirm: () => {
-                            remove.mutate({ id: template.id });
-                          },
-                        });
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </ActionIcon>
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+        <Table.ScrollContainer minWidth={400} type="native">
+          <Table verticalSpacing="sm">
+            <Table.Tbody>
+              {templates.data.items.map((template) => (
+                <Table.Tr key={template.id}>
+                  <Table.Td>
+                    <Text fw={600}>{template.name}</Text>
+                    {template.subject && <Text size="sm">{template.subject}</Text>}
+                    <Text size="sm" c="dimmed" lineClamp={2}>
+                      {template.body}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td w={90}>
+                    <Group gap={4} wrap="nowrap" justify="flex-end">
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        aria-label={`${t("common.edit")}: ${template.name}`}
+                        onClick={() => {
+                          setDialog({ template });
+                        }}
+                      >
+                        <Pencil size={16} />
+                      </ActionIcon>
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        aria-label={`${t("common.delete")}: ${template.name}`}
+                        onClick={() => {
+                          modals.openConfirmModal({
+                            title: t("messageTemplate.deleteTitle", { name: template.name }),
+                            children: <Text size="sm">{t("common.deleteText")}</Text>,
+                            labels: { confirm: t("common.delete"), cancel: t("common.cancel") },
+                            confirmProps: { color: "red" },
+                            onConfirm: () => {
+                              remove.mutate({ id: template.id });
+                            },
+                          });
+                        }}
+                      >
+                        <Trash2 size={16} />
+                      </ActionIcon>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
       {dialog && (
         <TemplateModal

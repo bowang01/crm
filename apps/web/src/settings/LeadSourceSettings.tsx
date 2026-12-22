@@ -105,95 +105,97 @@ export function LeadSourceSettings() {
       ) : sources.data.items.length === 0 ? (
         <Text c="dimmed">{t("common.empty")}</Text>
       ) : (
-        <Table verticalSpacing="sm">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t("common.name")}</Table.Th>
-              <Table.Th>{t("sources.kind")}</Table.Th>
-              <Table.Th>{t("sources.privacy")}</Table.Th>
-              <Table.Th>{t("settings.used")}</Table.Th>
-              <Table.Th>{t("common.status")}</Table.Th>
-              <Table.Th w={48} />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {sources.data.items.map((source) => (
-              <Table.Tr key={source.id} opacity={source.active ? undefined : 0.6}>
-                <Table.Td>
-                  <Text fw={600} size="sm">
-                    {source.name}
-                  </Text>
-                  {source.intakeKey !== undefined && (
-                    <Button
-                      size="compact-xs"
-                      variant="subtle"
-                      onClick={() => {
-                        setAddress(source);
-                      }}
-                    >
-                      {t("sources.addressButton")}
-                    </Button>
-                  )}
-                </Table.Td>
-                <Table.Td>
-                  {t(`sources.kinds.${source.kind}`)}
-                  {source.kind !== "MANUAL" && (
-                    <div>
+        <Table.ScrollContainer minWidth={400} type="native">
+          <Table verticalSpacing="sm">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>{t("common.name")}</Table.Th>
+                <Table.Th>{t("sources.kind")}</Table.Th>
+                <Table.Th>{t("sources.privacy")}</Table.Th>
+                <Table.Th>{t("settings.used")}</Table.Th>
+                <Table.Th>{t("common.status")}</Table.Th>
+                <Table.Th w={48} />
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {sources.data.items.map((source) => (
+                <Table.Tr key={source.id} opacity={source.active ? undefined : 0.6}>
+                  <Table.Td>
+                    <Text fw={600} size="sm">
+                      {source.name}
+                    </Text>
+                    {source.intakeKey !== undefined && (
                       <Button
                         size="compact-xs"
                         variant="subtle"
                         onClick={() => {
-                          setAssigning(source);
+                          setAddress(source);
                         }}
                       >
-                        {t(`sources.assignModes.${source.assignMode}`)}
+                        {t("sources.addressButton")}
                       </Button>
-                    </div>
-                  )}
-                </Table.Td>
-                <Table.Td>
-                  {source.thirdParty ? (
-                    <Badge color="yellow">{t("sources.noticeNeeded")}</Badge>
-                  ) : (
-                    <Text size="sm" c="dimmed">
-                      {t("sources.notRequired")}
-                    </Text>
-                  )}
-                </Table.Td>
-                <Table.Td>
-                  <UsedBy count={source.recordCount} />
-                </Table.Td>
-                <Table.Td>
-                  <ActiveBadge active={source.active} />
-                </Table.Td>
-                <Table.Td>
-                  <RowMenu
-                    name={source.name}
-                    active={source.active}
-                    inUse={source.inUse}
-                    onEdit={() => {
-                      setDialog({ source });
-                    }}
-                    onToggle={() => {
-                      update.mutate({
-                        id: source.id,
-                        data: {
-                          name: source.name,
-                          thirdParty: source.thirdParty,
-                          active: !source.active,
-                          version: source.version,
-                        },
-                      });
-                    }}
-                    onDelete={() => {
-                      remove.mutate({ id: source.id });
-                    }}
-                  />
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    {t(`sources.kinds.${source.kind}`)}
+                    {source.kind !== "MANUAL" && (
+                      <div>
+                        <Button
+                          size="compact-xs"
+                          variant="subtle"
+                          onClick={() => {
+                            setAssigning(source);
+                          }}
+                        >
+                          {t(`sources.assignModes.${source.assignMode}`)}
+                        </Button>
+                      </div>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    {source.thirdParty ? (
+                      <Badge color="yellow">{t("sources.noticeNeeded")}</Badge>
+                    ) : (
+                      <Text size="sm" c="dimmed">
+                        {t("sources.notRequired")}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    <UsedBy count={source.recordCount} />
+                  </Table.Td>
+                  <Table.Td>
+                    <ActiveBadge active={source.active} />
+                  </Table.Td>
+                  <Table.Td>
+                    <RowMenu
+                      name={source.name}
+                      active={source.active}
+                      inUse={source.inUse}
+                      onEdit={() => {
+                        setDialog({ source });
+                      }}
+                      onToggle={() => {
+                        update.mutate({
+                          id: source.id,
+                          data: {
+                            name: source.name,
+                            thirdParty: source.thirdParty,
+                            active: !source.active,
+                            version: source.version,
+                          },
+                        });
+                      }}
+                      onDelete={() => {
+                        remove.mutate({ id: source.id });
+                      }}
+                    />
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
       {sources.data && (
         <SettingsPagination page={page} total={sources.data.total} onChange={setPage} />

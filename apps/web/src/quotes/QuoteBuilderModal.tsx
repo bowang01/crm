@@ -227,67 +227,69 @@ export function QuoteBuilderModal({ lead, onClose }: { lead: LeadResponse; onClo
                 ` ${t("quote.hiddenServices", { count: replacedBy.hidden })}`}
             </Text>
           )}
-          <Table verticalSpacing={4} withRowBorders={false}>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t("quote.description")}</Table.Th>
-                <Table.Th w={100}>{t("quote.quantity")}</Table.Th>
-                <Table.Th w={140}>{t("quote.price")}</Table.Th>
-                <Table.Th w={110} ta="right">
-                  {t("quote.sum")}
-                </Table.Th>
-                <Table.Th w={36} />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {form.values.lines.map((line, index) => (
-                <Table.Tr key={line.key}>
-                  <Table.Td>
-                    <TextInput
-                      aria-label={t("quote.description")}
-                      maxLength={500}
-                      {...form.getInputProps(`lines.${index}.description`)}
-                    />
-                  </Table.Td>
-                  <Table.Td>
-                    <NumberInput
-                      aria-label={t("quote.quantity")}
-                      min={0}
-                      decimalScale={3}
-                      hideControls
-                      {...form.getInputProps(`lines.${index}.quantity`)}
-                    />
-                  </Table.Td>
-                  <Table.Td>
-                    <NumberInput
-                      aria-label={t("quote.price")}
-                      min={0}
-                      decimalScale={2}
-                      hideControls
-                      {...moneyInput}
-                      {...form.getInputProps(`lines.${index}.unitPrice`)}
-                    />
-                  </Table.Td>
-                  <Table.Td ta="right">
-                    <Text size="sm">{formatMoney(amounts.lineTotals[index] ?? 0)}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      aria-label={t("quote.removeLine")}
-                      disabled={form.values.lines.length === 1}
-                      onClick={() => {
-                        form.removeListItem("lines", index);
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </ActionIcon>
-                  </Table.Td>
+          <Table.ScrollContainer minWidth={560} type="native">
+            <Table verticalSpacing={4} withRowBorders={false}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>{t("quote.description")}</Table.Th>
+                  <Table.Th w={100}>{t("quote.quantity")}</Table.Th>
+                  <Table.Th w={140}>{t("quote.price")}</Table.Th>
+                  <Table.Th w={110} ta="right">
+                    {t("quote.sum")}
+                  </Table.Th>
+                  <Table.Th w={36} />
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+              </Table.Thead>
+              <Table.Tbody>
+                {form.values.lines.map((line, index) => (
+                  <Table.Tr key={line.key}>
+                    <Table.Td>
+                      <TextInput
+                        aria-label={t("quote.description")}
+                        maxLength={500}
+                        {...form.getInputProps(`lines.${index}.description`)}
+                      />
+                    </Table.Td>
+                    <Table.Td>
+                      <NumberInput
+                        aria-label={t("quote.quantity")}
+                        min={0}
+                        decimalScale={3}
+                        hideControls
+                        {...form.getInputProps(`lines.${index}.quantity`)}
+                      />
+                    </Table.Td>
+                    <Table.Td>
+                      <NumberInput
+                        aria-label={t("quote.price")}
+                        min={0}
+                        decimalScale={2}
+                        hideControls
+                        {...moneyInput}
+                        {...form.getInputProps(`lines.${index}.unitPrice`)}
+                      />
+                    </Table.Td>
+                    <Table.Td ta="right">
+                      <Text size="sm">{formatMoney(amounts.lineTotals[index] ?? 0)}</Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        aria-label={t("quote.removeLine")}
+                        disabled={form.values.lines.length === 1}
+                        onClick={() => {
+                          form.removeListItem("lines", index);
+                        }}
+                      >
+                        <Trash2 size={16} />
+                      </ActionIcon>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
           <Group justify="space-between" align="flex-start">
             <Group gap="xs" align="flex-start">
               <Button

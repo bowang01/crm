@@ -96,48 +96,50 @@ export function EnquiryTypeSettings() {
       ) : types.data.items.length === 0 ? (
         <Text c="dimmed">{t("common.empty")}</Text>
       ) : (
-        <Table verticalSpacing="sm">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t("common.name")}</Table.Th>
-              <Table.Th>{t("settings.used")}</Table.Th>
-              <Table.Th>{t("common.status")}</Table.Th>
-              <Table.Th w={48} />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {types.data.items.map((type) => (
-              <Table.Tr key={type.id} opacity={type.active ? undefined : 0.6}>
-                <Table.Td fw={600}>{type.name}</Table.Td>
-                <Table.Td>
-                  <UsedBy count={type.recordCount} />
-                </Table.Td>
-                <Table.Td>
-                  <ActiveBadge active={type.active} />
-                </Table.Td>
-                <Table.Td>
-                  <RowMenu
-                    name={type.name}
-                    active={type.active}
-                    inUse={type.inUse}
-                    onEdit={() => {
-                      setDialog({ type });
-                    }}
-                    onToggle={() => {
-                      update.mutate({
-                        id: type.id,
-                        data: { name: type.name, active: !type.active, version: type.version },
-                      });
-                    }}
-                    onDelete={() => {
-                      remove.mutate({ id: type.id });
-                    }}
-                  />
-                </Table.Td>
+        <Table.ScrollContainer minWidth={400} type="native">
+          <Table verticalSpacing="sm">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>{t("common.name")}</Table.Th>
+                <Table.Th>{t("settings.used")}</Table.Th>
+                <Table.Th>{t("common.status")}</Table.Th>
+                <Table.Th w={48} />
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+            </Table.Thead>
+            <Table.Tbody>
+              {types.data.items.map((type) => (
+                <Table.Tr key={type.id} opacity={type.active ? undefined : 0.6}>
+                  <Table.Td fw={600}>{type.name}</Table.Td>
+                  <Table.Td>
+                    <UsedBy count={type.recordCount} />
+                  </Table.Td>
+                  <Table.Td>
+                    <ActiveBadge active={type.active} />
+                  </Table.Td>
+                  <Table.Td>
+                    <RowMenu
+                      name={type.name}
+                      active={type.active}
+                      inUse={type.inUse}
+                      onEdit={() => {
+                        setDialog({ type });
+                      }}
+                      onToggle={() => {
+                        update.mutate({
+                          id: type.id,
+                          data: { name: type.name, active: !type.active, version: type.version },
+                        });
+                      }}
+                      onDelete={() => {
+                        remove.mutate({ id: type.id });
+                      }}
+                    />
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
       {types.data && <SettingsPagination page={page} total={types.data.total} onChange={setPage} />}
       {types.data?.items.some((type) => type.inUse) && (

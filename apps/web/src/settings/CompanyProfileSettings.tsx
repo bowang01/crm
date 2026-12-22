@@ -102,18 +102,20 @@ function ProfileDetails({ profile }: { profile: CompanyProfileResponse }) {
     [t("business.currency"), profile.currency],
   ];
   return (
-    <Table layout="fixed" maw={720}>
-      <Table.Tbody>
-        {rows.map(([label, value]) => (
-          <Table.Tr key={label}>
-            <Table.Th w={220} fw={500} c="dimmed">
-              {label}
-            </Table.Th>
-            <Table.Td>{value ?? <Text c="dimmed">{t("common.notSet")}</Text>}</Table.Td>
-          </Table.Tr>
-        ))}
-      </Table.Tbody>
-    </Table>
+    <Table.ScrollContainer minWidth={400} type="native">
+      <Table layout="fixed" maw={720}>
+        <Table.Tbody>
+          {rows.map(([label, value]) => (
+            <Table.Tr key={label}>
+              <Table.Th w={220} fw={500} c="dimmed">
+                {label}
+              </Table.Th>
+              <Table.Td>{value ?? <Text c="dimmed">{t("common.notSet")}</Text>}</Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
   );
 }
 
@@ -190,7 +192,7 @@ function ProfileModal(props: { profile: CompanyProfileResponse; onClose: () => v
         })}
       >
         <Stack>
-          <SimpleGrid cols={2}>
+          <SimpleGrid cols={{ base: 1, xs: 2 }}>
             <TextInput
               label={t("business.name")}
               required
@@ -210,7 +212,7 @@ function ProfileModal(props: { profile: CompanyProfileResponse; onClose: () => v
             description={t("business.gstHint")}
             {...form.getInputProps("gstRegistered", { type: "checkbox" })}
           />
-          <SimpleGrid cols={2}>
+          <SimpleGrid cols={{ base: 1, xs: 2 }}>
             {form.values.gstRegistered && (
               <TextInput
                 label={t("business.gstNumber")}

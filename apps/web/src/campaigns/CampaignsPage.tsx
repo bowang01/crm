@@ -4,6 +4,7 @@ import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { DataTable } from "mantine-datatable";
+import { fromLaptop, fromTablet } from "../shared/responsive";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
@@ -115,7 +116,7 @@ function SegmentsPanel() {
       ) : (
         <DataTable<SegmentResponse>
           withTableBorder
-          borderRadius="md"
+          borderRadius="lg"
           minHeight={segments.data?.items.length ? undefined : 180}
           fetching={segments.isFetching}
           loadingText={t("common.loading")}
@@ -129,16 +130,19 @@ function SegmentsPanel() {
             { accessor: "name", title: t("segment.name") },
             {
               accessor: "rule",
+              visibleMediaQuery: fromLaptop,
               title: t("segment.rules"),
               render: (segment) => ruleText(segment.rule),
             },
             {
               accessor: "audience.matched",
+              visibleMediaQuery: fromTablet,
               title: t("segment.matches"),
               render: (segment) => segment.audience.matched,
             },
             {
               accessor: "audience.receiving",
+              visibleMediaQuery: fromTablet,
               title: t("segment.byEmail"),
               render: (segment) => segment.audience.receiving,
             },

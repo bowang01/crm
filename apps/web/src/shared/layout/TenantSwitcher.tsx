@@ -1,4 +1,5 @@
-import { Button, Menu, Text, Tooltip } from "@mantine/core";
+import { Box, Menu, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import clsx from "clsx";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { Building2, Check, ChevronsUpDown } from "lucide-react";
@@ -10,6 +11,7 @@ import {
 } from "../../api/generated/endpoints/session-controller/session-controller";
 import { apiErrorKey } from "../../api/http";
 import { startNewSession } from "../../session/sessionCache";
+import classes from "./AppLayout.module.css";
 
 /** The current business at the top of the side menu; opens the list to switch to another one. */
 export function TenantSwitcher({ folded }: { folded: boolean }) {
@@ -39,30 +41,39 @@ export function TenantSwitcher({ folded }: { folded: boolean }) {
     return null;
   }
 
-  const target = folded ? (
-    <Tooltip label={current.name} position="right">
-      <Button variant="subtle" color="gray" px={8} aria-label={t("nav.switchBusiness")}>
-        <Building2 size={18} />
-      </Button>
-    </Tooltip>
-  ) : (
-    <Button
-      variant="subtle"
-      color="gray"
-      fullWidth
-      justify="space-between"
-      leftSection={<Building2 size={18} />}
-      rightSection={<ChevronsUpDown size={14} />}
+  const button = (
+    <UnstyledButton
+      className={clsx(classes.tenant, folded && classes.tenantFolded)}
       aria-label={t("nav.switchBusiness")}
     >
-      <Text inherit truncate fw={600}>
-        {current.name}
-      </Text>
-    </Button>
+      <span className={classes.tenantIcon}>
+        <Building2 size={16} strokeWidth={1.75} />
+      </span>
+      {!folded && (
+        <>
+          <Box style={{ flex: 1, minWidth: 0 }}>
+            <Text truncate className={classes.tenantName}>
+              {current.name}
+            </Text>
+            <Text truncate className={classes.tenantRole}>
+              {current.role.name}
+            </Text>
+          </Box>
+          <ChevronsUpDown size={14} className={classes.tenantRole} />
+        </>
+      )}
+    </UnstyledButton>
+  );
+  const target = folded ? (
+    <Tooltip label={current.name} position="right">
+      {button}
+    </Tooltip>
+  ) : (
+    button
   );
 
   return (
-    <Menu width={240} position="bottom-start">
+    <Menu width={240} position="top-start">
       <Menu.Target>{target}</Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>{t("nav.switchBusiness")}</Menu.Label>
