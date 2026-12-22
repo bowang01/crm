@@ -27,10 +27,7 @@ import {
 import { useListEnquiryTypes } from "../api/generated/endpoints/enquiry-type-controller/enquiry-type-controller";
 import { useCreateLead } from "../api/generated/endpoints/lead-controller/lead-controller";
 import { useListLeadSources } from "../api/generated/endpoints/lead-source-controller/lead-source-controller";
-import {
-  useGetInboxMessage,
-  useSaveInboxMessage,
-} from "../api/generated/endpoints/inbox-controller/inbox-controller";
+import { useGetConversation } from "../api/generated/endpoints/inbox-controller/inbox-controller";
 import { refreshInbox } from "../inbox/inboxCache";
 import {
   getGetPoolSummaryQueryKey,
@@ -93,10 +90,9 @@ export function NewLeadPage() {
   // An enquiry of the pool (?pool=id) fills the form once; saving the lead takes it out of the pool
   const poolId = params.get("pool");
   const poolEnquiry = useGetPoolEnquiry(poolId ?? "", { query: { enabled: poolId !== null } });
-  // A received email (?mail=id) fills the person once; after the lead is saved the email is saved to it
-  const mailId = params.get("mail");
-  const mail = useGetInboxMessage(mailId ?? "", { query: { enabled: mailId !== null } });
-  const saveMail = useSaveInboxMessage();
+  // An inbox conversation (?conversation=id) fills the person once; the new lead takes it over
+  const mailId = params.get("conversation");
+  const mail = useGetConversation(mailId ?? "", { query: { enabled: mailId !== null } });
   const mailPrefilled = useRef(false);
   const prefilled = useRef(false);
 
@@ -120,8 +116,6 @@ export function NewLeadPage() {
     },
     validate: {
       name: (value) => (value.trim() === "" ? t("lead.nameRequired") : null),
-      enquiryTypeId: (value) => (value === null ? t("lead.enquiryTypeRequired") : null),
-      sourceId: (value) => (value === null ? t("lead.sourceRequired") : null),
       ownerId: (value) => (value === null ? t("common.notSet") : null),
       // The fields of a new person are checked only while they are shown
       personName: (value, values) =>
@@ -158,11 +152,12 @@ export function NewLeadPage() {
       return;
     }
     mailPrefilled.current = true;
+    const first = received.messages.find((message) => message.direction === "RECEIVED");
     form.setValues({
       name: received.subject ?? "",
-      personName: received.fromName ?? "",
-      email: received.fromEmail,
-      description: (received.body ?? "").slice(0, 4000),
+      personName: received.outsideName ?? "",
+      email: received.outsideEmail,
+      description: (first?.body ?? "").slice(0, 4000),
     });
   }, [received, form]);
   const sourceOptions = (sources.data?.items ?? []).map((source) => ({
@@ -198,18 +193,8 @@ export function NewLeadPage() {
       onSuccess: (lead) => {
         void refreshLeads(queryClient);
         if (mailId !== null) {
-          // Saving the email to the new lead is a second request; when it fails the email stays unsaved in the inbox
-          saveMail.mutate(
-            { id: mailId, data: { leadId: lead.id } },
-            {
-              onSettled: () => {
-                void refreshInbox(queryClient);
-              },
-              onError: () => {
-                notifications.show({ color: "yellow", message: t("inbox.saveFailed") });
-              },
-            },
-          );
+          // The lead took the conversation over in the same request
+          void refreshInbox(queryClient);
         }
         if (poolId !== null) {
           // The enquiry left the pool
@@ -243,20 +228,22 @@ export function NewLeadPage() {
   });
 
   const submit = form.onSubmit((values) => {
-    if (values.enquiryTypeId === null || values.sourceId === null || values.ownerId === null) {
+    if (values.ownerId === null) {
       return;
     }
     const data: CreateLeadRequest = {
       name: values.name.trim(),
-      enquiryTypeId: values.enquiryTypeId,
+      // Enquiry type and source are optional
+      ...(values.enquiryTypeId === null ? {} : { enquiryTypeId: values.enquiryTypeId }),
       description: optional(values.description),
       siteAddress: optional(values.siteAddress),
       wantedDate: values.wantedDate ?? undefined,
       expectedCloseDate: values.expectedCloseDate ?? undefined,
-      sourceId: values.sourceId,
+      ...(values.sourceId === null ? {} : { sourceId: values.sourceId }),
       sourceDetail: optional(values.sourceDetail),
       ownerId: values.ownerId,
       ...(poolId !== null ? { poolEnquiryId: poolId } : {}),
+      ...(mailId !== null ? { conversationId: mailId } : {}),
       ...(values.customerId !== null
         ? { customerId: values.customerId }
         : {
@@ -315,7 +302,7 @@ export function NewLeadPage() {
                 <SimpleGrid cols={{ base: 1, sm: 2 }}>
                   <Select
                     label={t("lead.enquiryType")}
-                    required
+                    clearable
                     data={(enquiryTypes.data?.items ?? []).map((type) => ({
                       value: type.id,
                       label: type.name,
@@ -421,7 +408,7 @@ export function NewLeadPage() {
               <Stack gap="sm">
                 <Select
                   label={t("lead.source")}
-                  required
+                  clearable={poolId === null}
                   // An enquiry from the pool keeps its source
                   disabled={poolId !== null}
                   description={poolId !== null ? t("pool.sourceFixed") : undefined}

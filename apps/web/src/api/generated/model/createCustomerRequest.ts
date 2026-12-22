@@ -23,6 +23,6 @@ export interface CreateCustomerRequest {
   postcode?: string;
   remark?: string;
   sourceDetail?: string;
-  sourceId: string;
+  sourceId?: string;
   suburb?: string;
 }

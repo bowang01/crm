@@ -11,9 +11,10 @@ import org.springframework.stereotype.Service;
 
 /**
  * Runs work that a customer started on a public page as an active member of the business, so the rules
- * written for members (scope, locks, listeners) apply unchanged (docs/adr/0010-delivery-wrap-up.md). Used only
- * by the reviewed public entry points of sales.quote; the member is the owner of the lead the quote is on.
- * The work runs in its own new transaction for the tenant.
+ * written for members (scope, locks, listeners) apply unchanged (docs/adr/0010-delivery-wrap-up.md). Used only by
+ * the reviewed entry points ArchitectureTests lists: the public quote answer (the owner of the quote's lead), the
+ * review request job, and automatic pool assignment (the member the source assigns to, docs/adr/0011). The work runs
+ * in its own new transaction for the tenant.
  */
 @Service
 public class ActingMemberService {

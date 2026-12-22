@@ -32,7 +32,8 @@ record LeadRow(
         String closedReason,
         UUID sourceId,
         String sourceName,
-        boolean sourceThirdParty,
+        // Null with the source: a lead may have none
+        Boolean sourceThirdParty,
         String sourceDetail,
         PrivacyNoticeStatus privacyNoticeStatus,
         Instant privacyNotifiedAt,

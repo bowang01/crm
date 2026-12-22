@@ -3,10 +3,12 @@ package nz.co.fernwork.crm.pool;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.persistence.PagedQuery;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -26,7 +28,7 @@ class PoolEnquiryQueries {
                 enquiry.id, source.id, source.name, enquiry.sourceDetail, enquiryType.id, enquiryType.name,
                 enquiry.name, enquiry.companyName, enquiry.phone, enquiry.email, enquiry.message,
                 enquiry.privacyNoticeStatus, enquiry.status, enquiry.createdAt, enquiry.version,
-                enquiry.consentEmail, enquiry.consentSms)
+                enquiry.consentEmail, enquiry.consentSms, enquiry.conversationId)
             """;
 
     /** Inner join on the source: one in use cannot be deleted, so every enquiry has its source row. */
@@ -93,6 +95,19 @@ class PoolEnquiryQueries {
                 .setParameter("id", id)
                 .getResultStream()
                 .findFirst();
+    }
+
+    /** Which of these conversations have an open enquiry. */
+    @Transactional(readOnly = true)
+    Set<UUID> openConversations(Collection<UUID> conversationIds) {
+        return Set.copyOf(entityManager
+                .createQuery(
+                        "select enquiry.conversationId from PoolEnquiry enquiry"
+                                + " where enquiry.status = :status and enquiry.conversationId in :ids",
+                        UUID.class)
+                .setParameter("status", PoolEnquiryStatus.OPEN)
+                .setParameter("ids", conversationIds)
+                .getResultList());
     }
 
     @Transactional(readOnly = true)

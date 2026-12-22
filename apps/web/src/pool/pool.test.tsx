@@ -101,7 +101,27 @@ describe("pool page", () => {
     expect(await screen.findByText("The pool is empty")).toBeInTheDocument();
   });
 
-  it("opens the new lead page for an enquiry", async () => {
+  it("claims any enquiry in one click, also one without an enquiry type", async () => {
+    let claimed = false;
+    mockApi({
+      ...common,
+      "GET /api/v1/pool?page=1&pageSize=20": { body: page([enquiry({ enquiryType: undefined })]) },
+      "POST /api/v1/leads/from-pool/p-1": () => {
+        claimed = true;
+        return { status: 409, body: { code: "CONFLICT", message: "taken" } };
+      },
+    });
+    renderApp("/pool");
+
+    expect(await screen.findByRole("button", { name: "Convert to lead" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Claim" }));
+
+    await waitFor(() => {
+      expect(claimed).toBe(true);
+    });
+  });
+
+  it("opens the new lead page filled from the enquiry", async () => {
     mockApi({
       ...common,
       "GET /api/v1/pool?page=1&pageSize=20": { body: page([enquiry()]) },
@@ -109,7 +129,7 @@ describe("pool page", () => {
     });
     renderApp("/pool");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Create lead" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Convert to lead" }));
 
     expect(await screen.findByRole("heading", { name: "New lead" })).toBeInTheDocument();
     // The form is filled from the enquiry, and the source cannot change
@@ -209,6 +229,7 @@ describe("source settings", () => {
     name: "Our website",
     kind: "WEBSITE",
     thirdParty: false,
+    assignMode: "MANUAL",
     active: true,
     inUse: false,
     recordCount: 0,

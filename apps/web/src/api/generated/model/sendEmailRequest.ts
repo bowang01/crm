@@ -11,6 +11,7 @@ export interface SendEmailRequest {
      * @maxLength 5000
      */
   body: string;
+  conversationId?: string;
   customerId?: string;
   leadId?: string;
   projectId?: string;

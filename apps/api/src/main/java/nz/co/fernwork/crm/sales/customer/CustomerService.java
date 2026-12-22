@@ -132,13 +132,14 @@ public class CustomerService {
                 request.remark());
         checkEmailFree(member, details, Optional.empty());
 
-        LinkedSource source = settingsLinkService
-                .lockSource(request.sourceId())
-                .filter(LinkedSource::active)
-                .orElseThrow(() -> new CrmException(ErrorCode.VALIDATION_FAILED, "Not a shown source of the tenant"));
+        Optional<UUID> sourceId = Objects.requireNonNullElse(request.sourceId(), Optional.empty());
+        Optional<LinkedSource> source = sourceId.map(this::lockShownSource);
         details.enquiryTypeId().ifPresent(this::lockShownEnquiryType);
-        Customer customer =
-                Customer.create(details, request.sourceId(), clean(request.sourceDetail()), source.thirdParty());
+        Customer customer = Customer.create(
+                details,
+                sourceId,
+                clean(request.sourceDetail()),
+                source.map(LinkedSource::thirdParty).orElse(false));
         owner.ifPresent(chosen ->
                 customer.takeFirstOwner(chosen.userId(), chosen.teamId(), settingsLinkService.lockNewCustomerStage()));
         customerRepository.save(customer);
@@ -244,7 +245,11 @@ public class CustomerService {
                             .orElseThrow(() -> new CrmException(ErrorCode.CONCURRENCY_CONFLICT)));
         }
         ActiveMember owner = lockOwner(member, request.ownerId());
-        LinkedSource source = lockShownSource(request.sourceId());
+        // Without a source the data counts as given by the person: no privacy notice
+        boolean thirdParty = request.sourceId()
+                .map(this::lockShownSource)
+                .map(LinkedSource::thirdParty)
+                .orElse(false);
         request.enquiryTypeId().ifPresent(this::lockShownEnquiryType);
 
         Customer customer;
@@ -254,7 +259,7 @@ public class CustomerService {
                     owner.userId(),
                     owner.teamId(),
                     person.companyName(),
-                    source.thirdParty(),
+                    thirdParty,
                     settingsLinkService::lockNewCustomerStage);
         } else {
             CustomerDetails details = new CustomerDetails(
@@ -270,12 +275,12 @@ public class CustomerService {
                     Optional.empty(),
                     request.enquiryTypeId(),
                     Optional.empty());
-            customer = Customer.create(details, request.sourceId(), request.sourceDetail(), source.thirdParty());
+            customer = Customer.create(details, request.sourceId(), request.sourceDetail(), thirdParty);
             customer.takeFirstOwner(owner.userId(), owner.teamId(), settingsLinkService.lockNewCustomerStage());
             customerRepository.save(customer);
         }
         customerRepository.flush();
-        return new LeadCustomer(customer.getId(), person, owner.userId(), owner.teamId(), source.thirdParty());
+        return new LeadCustomer(customer.getId(), person, owner.userId(), owner.teamId(), thirdParty);
     }
 
     /**

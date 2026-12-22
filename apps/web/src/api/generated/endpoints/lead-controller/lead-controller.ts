@@ -351,7 +351,74 @@ export function useGetLeadBoard<TData = Awaited<ReturnType<typeof getLeadBoard>>
 
 
 
-export const getGetLeadSummaryUrl = () => {
+export const getClaimPoolEnquiryUrl = (enquiryId: string,) => {
+
+
+
+
+  return `/api/v1/leads/from-pool/${enquiryId}`
+}
+
+export const claimPoolEnquiry = async (enquiryId: string, options?: Parameters<typeof apiFetch>[1]): Promise<LeadResponse> => {
+
+  return apiFetch<LeadResponse>(getClaimPoolEnquiryUrl(enquiryId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getClaimPoolEnquiryMutationKey = () => ['claimPoolEnquiry'] as const;
+
+export const getClaimPoolEnquiryMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimPoolEnquiry>>, TError,ClaimPoolEnquiryMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof claimPoolEnquiry>>, TError,ClaimPoolEnquiryMutationVariables, TContext> => {
+
+const mutationKey = getClaimPoolEnquiryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof claimPoolEnquiry>>, ClaimPoolEnquiryMutationVariables> = (props) => {
+          const {enquiryId} = props ?? {};
+
+          return  claimPoolEnquiry(enquiryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClaimPoolEnquiryMutationResult = NonNullable<Awaited<ReturnType<typeof claimPoolEnquiry>>>
+
+    export type ClaimPoolEnquiryMutationError = unknown
+    export type ClaimPoolEnquiryMutationVariables = {enquiryId: string}
+
+    export const useClaimPoolEnquiry = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimPoolEnquiry>>, TError,ClaimPoolEnquiryMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof claimPoolEnquiry>>,
+        TError,
+        ClaimPoolEnquiryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getClaimPoolEnquiryMutationOptions(options), queryClient);
+    }
+    export const getGetLeadSummaryUrl = () => {
 
 
 

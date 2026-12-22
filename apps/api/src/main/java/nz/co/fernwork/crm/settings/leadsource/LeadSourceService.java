@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.settings.enquirytype.EnquiryTypeService;
+import nz.co.fernwork.crm.settings.leadsource.dto.ChangeAssignmentRequest;
 import nz.co.fernwork.crm.settings.leadsource.dto.CreateLeadSourceRequest;
 import nz.co.fernwork.crm.settings.leadsource.dto.LeadSourceResponse;
 import nz.co.fernwork.crm.settings.leadsource.dto.UpdateLeadSourceRequest;
@@ -16,6 +18,7 @@ import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
+import nz.co.fernwork.crm.tenancy.spi.MemberLookupService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,12 +29,15 @@ public class LeadSourceService {
 
     private static final String SELECT_ROW = """
             select new nz.co.fernwork.crm.settings.leadsource.LeadSourceRow(
-                source.id, source.name, source.kind, source.thirdParty, source.active, source.intakeKey, source.intakeMailKey, source.version)
+                source.id, source.name, source.kind, source.thirdParty, source.active, source.intakeKey, source.intakeMailKey,
+                source.assignMode, source.assignToUserId, source.defaultEnquiryTypeId, source.version)
             from LeadSource source""";
 
     private final LeadSourceRepository leadSourceRepository;
     private final LeadSourceUsage leadSourceUsage;
     private final EntityManager entityManager;
+    private final EnquiryTypeService enquiryTypeService;
+    private final MemberLookupService memberLookupService;
     private final CurrentUser currentUser;
     private final Clock clock;
 
@@ -39,11 +45,15 @@ public class LeadSourceService {
             LeadSourceRepository leadSourceRepository,
             LeadSourceUsage leadSourceUsage,
             EntityManager entityManager,
+            EnquiryTypeService enquiryTypeService,
+            MemberLookupService memberLookupService,
             CurrentUser currentUser,
             Clock clock) {
         this.leadSourceRepository = leadSourceRepository;
         this.leadSourceUsage = leadSourceUsage;
         this.entityManager = entityManager;
+        this.enquiryTypeService = enquiryTypeService;
+        this.memberLookupService = memberLookupService;
         this.currentUser = currentUser;
         this.clock = clock;
     }
@@ -118,6 +128,32 @@ public class LeadSourceService {
         return toResponse(findRow(id), used, member);
     }
 
+    /**
+     * How the source's pool enquiries are assigned. The member must be active and the enquiry type shown; both are
+     * locked for share, so neither changes before this is written. Changes only enquiries that arrive later.
+     */
+    @Transactional
+    public LeadSourceResponse changeAssignment(UUID id, ChangeAssignmentRequest request) {
+        CurrentMember member = currentUser.requireSettingsManager();
+        LeadSource existing =
+                leadSourceRepository.findAndLockById(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+        existing.checkVersion(request.version());
+        Optional<UUID> toUserId = orEmpty(request.assignToUserId());
+        Optional<UUID> enquiryTypeId = orEmpty(request.defaultEnquiryTypeId());
+        if (request.assignMode() == AssignMode.AUTO
+                && toUserId.flatMap(memberLookupService::lockActiveMember).isEmpty()) {
+            throw new CrmException(ErrorCode.VALIDATION_FAILED, "The member is not active");
+        }
+        if (enquiryTypeId.isPresent()
+                && !enquiryTypeService.lockForLink(enquiryTypeId.get()).orElse(false)) {
+            throw new CrmException(ErrorCode.VALIDATION_FAILED, "The enquiry type is hidden or gone");
+        }
+        existing.assign(request.assignMode(), toUserId, enquiryTypeId);
+        leadSourceRepository.flush();
+        long used = leadSourceUsage.countRecords(member.tenantId(), List.of(id)).getOrDefault(id, 0L);
+        return toResponse(findRow(id), used, member);
+    }
+
     /** One in use can only be hidden. The row is locked first, so no record can link to it meanwhile. */
     @Transactional
     public void delete(UUID id) {
@@ -138,11 +174,24 @@ public class LeadSourceService {
     public Optional<SourceLink> lockForLink(UUID id) {
         return leadSourceRepository
                 .findAndLockSharedById(id)
-                .map(source -> new SourceLink(source.isThirdParty(), source.isActive()));
+                .map(source -> new SourceLink(
+                        source.isThirdParty(),
+                        source.isActive(),
+                        source.getAssignMode() == AssignMode.AUTO ? source.getAssignToUserId() : Optional.empty(),
+                        source.getDefaultEnquiryTypeId()));
     }
 
-    /** What a record linking to a source needs to know: whether it needs a privacy notice, and whether it is shown. */
-    public record SourceLink(boolean thirdParty, boolean active) {}
+    /**
+     * What a record linking to a source needs to know: whether it needs a privacy notice, whether it is shown, the
+     * member its pool enquiries go to automatically (empty for MANUAL) and the enquiry type a lead made from an
+     * enquiry that names none gets.
+     */
+    public record SourceLink(
+            boolean thirdParty, boolean active, Optional<UUID> autoAssignTo, Optional<UUID> defaultEnquiryTypeId) {}
+
+    private static <T> Optional<T> orEmpty(Optional<T> value) {
+        return value == null ? Optional.empty() : value;
+    }
 
     /** The sources a new tenant starts with (docs/database-schema.md, lead_sources). */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -177,6 +226,9 @@ public class LeadSourceService {
                 manager ? Optional.of(count) : Optional.empty(),
                 manager ? Optional.ofNullable(row.intakeKey()) : Optional.empty(),
                 manager ? Optional.ofNullable(row.intakeMailKey()) : Optional.empty(),
+                row.assignMode(),
+                Optional.ofNullable(row.assignToUserId()),
+                Optional.ofNullable(row.defaultEnquiryTypeId()),
                 row.version());
     }
 }

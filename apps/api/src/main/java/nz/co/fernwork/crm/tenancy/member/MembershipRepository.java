@@ -21,6 +21,13 @@ interface MembershipRepository extends Repository<TenantMembership, UUID> {
     @Query("select m from TenantMembership m where m.userId = :userId and m.status = :status")
     Optional<TenantMembership> findAndLockSharedByUserId(UUID userId, MembershipStatus status);
 
+    /** The membership of the user in this status, locked for a change. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from TenantMembership m where m.userId = :userId and m.status = :status")
+    Optional<TenantMembership> findAndLockByUserId(UUID userId, MembershipStatus status);
+
+    void flush();
+
     /** Without the version, so a sign-in never conflicts with an admin editing the membership. */
     @Modifying(flushAutomatically = true)
     @Query("update TenantMembership m set m.lastAccessedAt = :now where m.userId = :userId and m.tenantId = :tenantId")

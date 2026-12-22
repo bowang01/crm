@@ -7,7 +7,7 @@
 
 export interface UpdateLeadRequest {
   description?: string;
-  enquiryTypeId: string;
+  enquiryTypeId?: string;
   expectedCloseDate?: string;
   /**
      * @minLength 0

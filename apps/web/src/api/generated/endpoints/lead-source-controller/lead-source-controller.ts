@@ -24,6 +24,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ChangeAssignmentRequest,
   CreateLeadSourceRequest,
   LeadSourceResponse,
   ListLeadSourcesParams,
@@ -376,6 +377,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getUpdateLeadSourceMutationOptions(options), queryClient);
+    }
+    export const getChangeLeadSourceAssignmentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/lead-sources/${id}/assignment`
+}
+
+export const changeLeadSourceAssignment = async (id: string,
+    changeAssignmentRequest: ChangeAssignmentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<LeadSourceResponse> => {
+
+  return apiFetch<LeadSourceResponse>(getChangeLeadSourceAssignmentUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(changeAssignmentRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeLeadSourceAssignmentMutationKey = () => ['changeLeadSourceAssignment'] as const;
+
+export const getChangeLeadSourceAssignmentMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeLeadSourceAssignment>>, TError,ChangeLeadSourceAssignmentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeLeadSourceAssignment>>, TError,ChangeLeadSourceAssignmentMutationVariables, TContext> => {
+
+const mutationKey = getChangeLeadSourceAssignmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeLeadSourceAssignment>>, ChangeLeadSourceAssignmentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  changeLeadSourceAssignment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeLeadSourceAssignmentMutationResult = NonNullable<Awaited<ReturnType<typeof changeLeadSourceAssignment>>>
+    export type ChangeLeadSourceAssignmentMutationBody = ChangeAssignmentRequest
+    export type ChangeLeadSourceAssignmentMutationError = unknown
+    export type ChangeLeadSourceAssignmentMutationVariables = {id: string;data: ChangeAssignmentRequest}
+
+    export const useChangeLeadSourceAssignment = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeLeadSourceAssignment>>, TError,ChangeLeadSourceAssignmentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeLeadSourceAssignment>>,
+        TError,
+        ChangeLeadSourceAssignmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeLeadSourceAssignmentMutationOptions(options), queryClient);
     }
     export const getReplaceIntakeKeyUrl = (id: string,) => {
 

@@ -62,6 +62,7 @@ const email: LeadSourceResponse = {
   name: "Email",
   kind: "MANUAL",
   thirdParty: false,
+  assignMode: "MANUAL",
   active: true,
   version: 0,
 };
@@ -294,7 +295,6 @@ describe("leads", () => {
     await userEvent.click(create);
     expect(await screen.findByText("Enter a name for the job")).toBeInTheDocument();
     expect(screen.getByText("Enter the person's name")).toBeInTheDocument();
-    expect(screen.getByText("Choose a source")).toBeInTheDocument();
 
     await userEvent.type(screen.getByRole("textbox", { name: /^Job name/ }), "Fence");
     await userEvent.click(screen.getByRole("combobox", { name: /^Enquiry type/ }));

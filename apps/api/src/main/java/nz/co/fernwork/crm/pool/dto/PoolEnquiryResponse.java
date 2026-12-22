@@ -9,7 +9,10 @@ import java.util.UUID;
 import nz.co.fernwork.crm.pool.PoolEnquiryStatus;
 import nz.co.fernwork.crm.pool.PoolPrivacyNotice;
 
-/** An enquiry in the pool, as it was sent. receivedAt is when it arrived. */
+/**
+ * An enquiry in the pool, as it was sent. receivedAt is when it arrived. conversationId is the shared-inbox
+ * conversation of platform mail.
+ */
 public record PoolEnquiryResponse(
         @Schema(requiredMode = REQUIRED) UUID id,
         @Schema(requiredMode = REQUIRED) PoolRefResponse source,
@@ -25,7 +28,8 @@ public record PoolEnquiryResponse(
         @Schema(requiredMode = REQUIRED) Instant receivedAt,
         @Schema(requiredMode = REQUIRED) int version,
         @Schema(requiredMode = REQUIRED) boolean consentEmail,
-        @Schema(requiredMode = REQUIRED) boolean consentSms) {
+        @Schema(requiredMode = REQUIRED) boolean consentSms,
+        Optional<UUID> conversationId) {
 
     /** A source or enquiry type by id and name. */
     public record PoolRefResponse(

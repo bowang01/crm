@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What the inbox needs from the pool: an enquiry that arrived as mail to the address of a platform source. */
+/** What the inbox needs from the pool: enquiries that arrived as mail to the address of a platform source. */
 @Service
 public class PoolMailIntakeService {
 
@@ -16,10 +16,14 @@ public class PoolMailIntakeService {
         this.poolIntakeService = poolIntakeService;
     }
 
-    /** Stores the enquiry; false when the source is hidden or gone. */
-    /* Stores the enquiry in the tenant's transaction that the caller runs (docs/adr/0007-email-sms-and-inbox.md). */
+    /**
+     * Stores the enquiry, linked to the shared conversation the mail was kept in, in the tenant's transaction that
+     * the caller runs (docs/adr/0011-conversations-mailboxes-and-pool-assignment.md). False when the source is hidden
+     * or gone.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean accept(UUID sourceId, String name, String email, String detail, String message) {
-        return poolIntakeService.storeFromMail(sourceId, name, email, detail, message);
+    public boolean accept(
+            UUID sourceId, String name, String email, String detail, String message, UUID conversationId) {
+        return poolIntakeService.storeFromMail(sourceId, name, email, detail, message, conversationId);
     }
 }

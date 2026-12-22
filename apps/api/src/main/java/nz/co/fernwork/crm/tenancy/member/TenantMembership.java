@@ -31,7 +31,20 @@ public class TenantMembership extends BaseEntity {
     @Column(name = "last_accessed_at")
     private Instant lastAccessedAt;
 
+    /** False pauses automatic pool assignments to the member; nothing else changes. */
+    @Column(name = "accepting_work", nullable = false)
+    private boolean acceptingWork = true;
+
     protected TenantMembership() {}
+
+    boolean isAcceptingWork() {
+        return acceptingWork;
+    }
+
+    /** Pauses or resumes automatic pool assignments; enquiries assigned before stay. */
+    void acceptWork(boolean accepting) {
+        this.acceptingWork = accepting;
+    }
 
     public UUID getUserId() {
         return userId;

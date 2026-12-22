@@ -11,6 +11,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import nz.co.fernwork.crm.pool.spi.PoolTakeService;
+import nz.co.fernwork.crm.pool.spi.PoolTakeService.EnquiryForLead;
+import nz.co.fernwork.crm.pool.spi.PoolTakeService.Taken;
 import nz.co.fernwork.crm.sales.customer.CustomerService;
 import nz.co.fernwork.crm.sales.customer.LeadCustomer;
 import nz.co.fernwork.crm.sales.customer.LeadPerson;
@@ -31,6 +33,9 @@ import nz.co.fernwork.crm.sales.lead.dto.WinLeadRequest;
 import nz.co.fernwork.crm.sales.project.ProjectService;
 import nz.co.fernwork.crm.sales.spi.HandOverListener;
 import nz.co.fernwork.crm.sales.spi.LeadDeletionListener;
+import nz.co.fernwork.crm.sales.spi.LeadFromConversationListener;
+import nz.co.fernwork.crm.sales.spi.LeadFromPoolListener;
+import nz.co.fernwork.crm.sales.spi.LeadFromPoolListener.NewLead;
 import nz.co.fernwork.crm.sales.spi.LeadWonListener;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService.ComebackLabels;
@@ -69,6 +74,8 @@ public class LeadService {
     private final List<LeadDeletionListener> leadDeletionListeners;
     private final List<LeadWonListener> leadWonListeners;
     private final List<HandOverListener> handOverListeners;
+    private final List<LeadFromPoolListener> leadFromPoolListeners;
+    private final List<LeadFromConversationListener> leadFromConversationListeners;
     private final ProjectService projectService;
     private final PoolTakeService poolTakeService;
     private final AuditLogService auditLogService;
@@ -86,6 +93,8 @@ public class LeadService {
             List<LeadDeletionListener> leadDeletionListeners,
             List<LeadWonListener> leadWonListeners,
             List<HandOverListener> handOverListeners,
+            List<LeadFromPoolListener> leadFromPoolListeners,
+            List<LeadFromConversationListener> leadFromConversationListeners,
             ProjectService projectService,
             PoolTakeService poolTakeService,
             AuditLogService auditLogService,
@@ -101,6 +110,8 @@ public class LeadService {
         this.leadDeletionListeners = leadDeletionListeners;
         this.leadWonListeners = leadWonListeners;
         this.handOverListeners = handOverListeners;
+        this.leadFromPoolListeners = leadFromPoolListeners;
+        this.leadFromConversationListeners = leadFromConversationListeners;
         this.projectService = projectService;
         this.poolTakeService = poolTakeService;
         this.auditLogService = auditLogService;
@@ -143,10 +154,72 @@ public class LeadService {
     @Transactional
     public LeadResponse create(CreateLeadRequest request) {
         currentUser.requireMember();
+        return createLead(request, false);
+    }
+
+    /**
+     * Claims an open pool enquiry in one click (docs/domain-model.md, "Pool"): a lead of the member, for the person
+     * matched to a known customer or added, named after the enquiry's detail, with the enquiry's or the source's
+     * enquiry type, or none when neither names one. CONFLICT when a colleague was first.
+     */
+    @Transactional
+    public LeadResponse claimFromPool(UUID enquiryId) {
+        return createLead(fromPool(enquiryId, false), false);
+    }
+
+    /**
+     * Automatic assignment, run as the member the source assigns to (sales.lead.AutoAssignPoolEnquiryArrivedListener).
+     * Empty, and nothing written, when the member has paused new enquiries.
+     */
+    @Transactional
+    public Optional<UUID> assignFromPool(UUID enquiryId) {
+        CurrentMember member = currentUser.requireMember();
+        boolean accepting = memberLookupService
+                .lockActiveMember(member.userId())
+                .map(ActiveMember::acceptingWork)
+                .orElse(false);
+        if (!accepting) {
+            return Optional.empty();
+        }
+        UUID leadId = createLead(fromPool(enquiryId, true), true).id();
+        // Written now: the acting member is unbound before the commit (tenancy.spi.ActingMemberService)
+        leadRepository.flush();
+        return Optional.of(leadId);
+    }
+
+    private CreateLeadRequest fromPool(UUID enquiryId, boolean automatic) {
+        CurrentMember member = currentUser.requireMember();
+        EnquiryForLead enquiry = poolTakeService.forLead(enquiryId, automatic);
+        LeadPersonRequest person = new LeadPersonRequest(
+                enquiry.personName(), enquiry.companyName(), Optional.empty(), enquiry.phone(), enquiry.email());
+        return new CreateLeadRequest(
+                enquiry.leadName(),
+                enquiry.enquiryTypeId(),
+                enquiry.message().map(text -> text.length() > 4000 ? text.substring(0, 4000) : text),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.of(person),
+                Optional.of(enquiry.sourceId()),
+                enquiry.sourceDetail(),
+                member.userId(),
+                Optional.of(enquiryId),
+                Optional.empty());
+    }
+
+    private LeadResponse createLead(CreateLeadRequest request, boolean automatic) {
         if (isPresent(request.customerId()) == isPresent(request.person())) {
             throw new CrmException(ErrorCode.VALIDATION_FAILED, "Send either customerId or person");
         }
-        Optional<UUID> enquiryTypeId = Optional.of(request.enquiryTypeId());
+        Optional<UUID> conversationId = Objects.requireNonNullElse(request.conversationId(), Optional.empty());
+        if (conversationId.isPresent() && isPresent(request.poolEnquiryId())) {
+            throw new CrmException(
+                    ErrorCode.VALIDATION_FAILED, "A pool enquiry brings its own conversation; send one of the two");
+        }
+        // Both optional (docs/adr/0012-optional-source-and-enquiry-type.md)
+        Optional<UUID> enquiryTypeId = Objects.requireNonNullElse(request.enquiryTypeId(), Optional.empty());
+        Optional<UUID> sourceId = Objects.requireNonNullElse(request.sourceId(), Optional.empty());
         Optional<String> sourceDetail = clean(request.sourceDetail());
         Optional<LeadPerson> person = Objects.requireNonNullElse(request.person(), Optional.<LeadPersonRequest>empty())
                 .map(given -> new LeadPerson(
@@ -158,7 +231,7 @@ public class LeadService {
         LeadCustomer customer = customerService.customerForNewLead(new NewLeadCustomer(
                 Objects.requireNonNullElse(request.customerId(), Optional.empty()),
                 person,
-                request.sourceId(),
+                sourceId,
                 sourceDetail,
                 enquiryTypeId,
                 request.ownerId()));
@@ -173,7 +246,7 @@ public class LeadService {
                         request.wantedDate(),
                         request.expectedCloseDate()),
                 customer.person(),
-                request.sourceId(),
+                sourceId,
                 sourceDetail,
                 customer.thirdPartySource(),
                 customer.ownerId(),
@@ -182,30 +255,49 @@ public class LeadService {
         leadRepository.save(lead);
         leadStageHistoryRepository.save(lead.creationHistory(clock.instant()));
         leadRepository.flush();
+        NewLead newLead = new NewLead(
+                customer.customerId(),
+                lead.getId(),
+                request.name().strip(),
+                customer.ownerId(),
+                customer.ownerTeamId());
         // The pool row is locked after the lead is written (docs/architecture.md, "Records of one customer")
         Objects.requireNonNullElse(request.poolEnquiryId(), Optional.<UUID>empty())
                 .ifPresent(enquiryId -> {
-                    var consent = poolTakeService.take(enquiryId, request.sourceId(), lead.getId());
-                    customerService.recordFormConsent(customer.customerId(), consent.email(), consent.sms());
+                    UUID enquirySource = sourceId.orElseThrow(() -> new CrmException(
+                            ErrorCode.VALIDATION_FAILED, "A lead from the pool keeps the source of the enquiry"));
+                    Taken taken = poolTakeService.take(enquiryId, enquirySource, lead.getId(), automatic);
+                    customerService.recordFormConsent(customer.customerId(), taken.consentEmail(), taken.consentSms());
+                    // The conversation of platform mail is linked after the enquiry, like every row added to a lead
+                    leadFromPoolListeners.forEach(
+                            listener -> listener.leadFromPool(newLead, taken.conversationId(), automatic));
                 });
+        conversationId.ifPresent(
+                id -> leadFromConversationListeners.forEach(listener -> listener.leadFromConversation(newLead, id)));
         // The creator may give the lead to a colleague outside their own scope
         return response(leadQueries.findAfterOwnerChange(lead.getId()));
     }
 
-    /** The job details of an open lead. A hidden enquiry type may stay, but cannot be chosen anew. */
+    /**
+     * The job details of an open lead. A hidden enquiry type may stay, but cannot be chosen anew; without one the
+     * lead has no type.
+     */
     @Transactional
     public LeadResponse update(UUID id, UpdateLeadRequest request) {
         currentUser.requireMember();
         Lead lead = findAndLock(id);
         lead.checkVersion(request.version());
-        Optional<Boolean> shown = settingsLinkService.lockEnquiryType(request.enquiryTypeId());
-        boolean kept = lead.getEnquiryTypeId().equals(Optional.of(request.enquiryTypeId()));
-        if (shown.isEmpty() || (!shown.get() && !kept)) {
-            throw new CrmException(ErrorCode.VALIDATION_FAILED, "Not a shown enquiry type of the tenant");
+        Optional<UUID> enquiryTypeId = Objects.requireNonNullElse(request.enquiryTypeId(), Optional.empty());
+        if (enquiryTypeId.isPresent()) {
+            Optional<Boolean> shown = settingsLinkService.lockEnquiryType(enquiryTypeId.get());
+            boolean kept = lead.getEnquiryTypeId().equals(enquiryTypeId);
+            if (shown.isEmpty() || (!shown.get() && !kept)) {
+                throw new CrmException(ErrorCode.VALIDATION_FAILED, "Not a shown enquiry type of the tenant");
+            }
         }
         lead.change(job(
                 request.name(),
-                Optional.of(request.enquiryTypeId()),
+                enquiryTypeId,
                 request.description(),
                 request.siteAddress(),
                 request.wantedDate(),

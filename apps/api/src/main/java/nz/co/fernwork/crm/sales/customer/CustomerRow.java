@@ -24,7 +24,8 @@ record CustomerRow(
         String enquiryTypeName,
         UUID sourceId,
         String sourceName,
-        boolean sourceThirdParty,
+        // Null with the source: a customer may have none
+        Boolean sourceThirdParty,
         String sourceDetail,
         PrivacyNoticeStatus privacyNoticeStatus,
         Instant privacyNotifiedAt,

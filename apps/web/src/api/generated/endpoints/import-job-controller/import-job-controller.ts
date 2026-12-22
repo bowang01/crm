@@ -154,7 +154,7 @@ export function useListImports<TData = Awaited<ReturnType<typeof listImports>>, 
 
 
 
-export const getImportCustomersUrl = (params: ImportCustomersParams,) => {
+export const getImportCustomersUrl = (params?: ImportCustomersParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -170,7 +170,7 @@ export const getImportCustomersUrl = (params: ImportCustomersParams,) => {
 }
 
 export const importCustomers = async (importCustomersBody: ImportCustomersBody,
-    params: ImportCustomersParams, options?: Parameters<typeof apiFetch>[1]): Promise<ImportJobResponse> => {
+    params?: ImportCustomersParams, options?: Parameters<typeof apiFetch>[1]): Promise<ImportJobResponse> => {
     const formData = new FormData();
 formData.append(`file`, importCustomersBody.file);
 
@@ -219,7 +219,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ImportCustomersMutationResult = NonNullable<Awaited<ReturnType<typeof importCustomers>>>
     export type ImportCustomersMutationBody = ImportCustomersBody
     export type ImportCustomersMutationError = unknown
-    export type ImportCustomersMutationVariables = {data: ImportCustomersBody;params: ImportCustomersParams}
+    export type ImportCustomersMutationVariables = {data: ImportCustomersBody;params?: ImportCustomersParams}
 
     export const useImportCustomers = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCustomers>>, TError,ImportCustomersMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}

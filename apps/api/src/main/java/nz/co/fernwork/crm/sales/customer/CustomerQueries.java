@@ -40,10 +40,10 @@ class CustomerQueries {
                 customer.createdAt, customer.updatedAt, customer.version)
             """;
 
-    /** Inner join: a source in use cannot be deleted (only hidden), so every customer has its source row. */
+    /** The source is optional; one in use cannot be deleted (only hidden). */
     private static final String FROM = """
             from Customer customer
-            join LeadSource source on source.id = customer.sourceId
+            left join LeadSource source on source.id = customer.sourceId
             left join LifecycleStage stage on stage.id = customer.stageId
             left join EnquiryType enquiryType on enquiryType.id = customer.enquiryTypeId
             left join UserAccount owner on owner.id = customer.ownerId
@@ -216,8 +216,9 @@ class CustomerQueries {
                 .map(id -> new CustomerStageResponse(id, row.stageName(), row.stageColor()));
     }
 
-    private static CustomerSourceResponse source(CustomerRow row) {
-        return new CustomerSourceResponse(row.sourceId(), row.sourceName(), row.sourceThirdParty());
+    private static Optional<CustomerSourceResponse> source(CustomerRow row) {
+        return Optional.ofNullable(row.sourceId())
+                .map(id -> new CustomerSourceResponse(id, row.sourceName(), row.sourceThirdParty()));
     }
 
     /** A link whose row is not visible (e.g. a deleted team) has an id but no name, and is left out. */

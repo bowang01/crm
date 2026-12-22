@@ -14,6 +14,8 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { notifications } from "@mantine/notifications";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Contact,
   FolderKanban,
@@ -30,10 +32,14 @@ import {
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
 import { useMayUseCampaigns } from "../../campaigns/useMayUseCampaigns";
-import { useGetSession } from "../../api/generated/endpoints/session-controller/session-controller";
+import {
+  getGetSessionQueryKey,
+  useGetSession,
+} from "../../api/generated/endpoints/session-controller/session-controller";
+import { useChangeAcceptingWork } from "../../api/generated/endpoints/member-controller/member-controller";
+import { apiErrorKey } from "../../api/http";
 import { CustomerSpotlight } from "../../customers/CustomerSpotlight";
 import { useGetInboxSummary } from "../../api/generated/endpoints/inbox-controller/inbox-controller";
-import { useMayUseInbox } from "../../inbox/useMayUseInbox";
 import { useMayUsePool } from "../../pool/useMayUsePool";
 import { useSignOut } from "../../session/useSignOut";
 import { useMayManageSettings } from "../../settings/useMayManageSettings";
@@ -70,17 +76,14 @@ function useNavGroups(): NavGroup[] {
   const mayManageSettings = useMayManageSettings();
   const mayUsePool = useMayUsePool();
   const mayUseCampaigns = useMayUseCampaigns();
-  const mayUseInbox = useMayUseInbox();
-  const unread = useGetInboxSummary({ query: { enabled: mayUseInbox, refetchInterval: 60_000 } })
-    .data?.unread;
+  // Every member has Assigned to me; the unread count adds the shared mailbox for roles with the switch
+  const unread = useGetInboxSummary({ query: { refetchInterval: 60_000 } }).data?.unread;
   const groups: NavGroup[] = [
     {
       labelKey: "nav.groups.work",
       items: [
         { to: "/", labelKey: "nav.home", icon: House },
-        ...(mayUseInbox
-          ? [{ to: "/inbox", labelKey: "nav.inbox" as const, icon: Inbox, badge: unread ?? 0 }]
-          : []),
+        { to: "/inbox", labelKey: "nav.inbox", icon: Inbox, badge: unread ?? 0 },
         { to: "/tasks", labelKey: "nav.tasks", icon: SquareCheckBig },
       ],
     },
@@ -227,10 +230,27 @@ function UserMenu() {
   const { signOut } = useSignOut();
   const [calendarOpened, { open: openCalendar, close: closeCalendar }] = useDisclosure();
   useCalendarReturn();
+  const queryClient = useQueryClient();
+  // Pausing stops only automatic pool assignments to the member
+  const changeAcceptingWork = useChangeAcceptingWork({
+    mutation: {
+      onSuccess: (_, { data }) => {
+        notifications.show({
+          color: "green",
+          message: t(data.acceptingWork ? "nav.enquiriesResumed" : "nav.enquiriesPaused"),
+        });
+        void queryClient.invalidateQueries({ queryKey: getGetSessionQueryKey() });
+      },
+      onError: (error) => {
+        notifications.show({ color: "red", message: t(apiErrorKey(error)) });
+      },
+    },
+  });
   const user = session.data?.user;
   if (user === undefined) {
     return null;
   }
+  const accepting = session.data?.currentTenant?.acceptingWork;
   return (
     <>
       <Menu position="bottom-end" width={220}>
@@ -247,6 +267,15 @@ function UserMenu() {
         <Menu.Dropdown>
           <Menu.Label>{user.email}</Menu.Label>
           <Menu.Item onClick={openCalendar}>{t("nav.outlook")}</Menu.Item>
+          {accepting !== undefined && (
+            <Menu.Item
+              onClick={() => {
+                changeAcceptingWork.mutate({ id: user.id, data: { acceptingWork: !accepting } });
+              }}
+            >
+              {t(accepting ? "nav.pauseEnquiries" : "nav.resumeEnquiries")}
+            </Menu.Item>
+          )}
           <Menu.Item onClick={signOut}>{t("nav.signOut")}</Menu.Item>
         </Menu.Dropdown>
       </Menu>

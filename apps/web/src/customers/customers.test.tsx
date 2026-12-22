@@ -32,6 +32,7 @@ const email: LeadSourceResponse = {
   name: "Email",
   kind: "MANUAL",
   thirdParty: false,
+  assignMode: "MANUAL",
   active: true,
   version: 0,
 };
@@ -134,8 +135,8 @@ describe("customers", () => {
     await userEvent.click(screen.getByRole("button", { name: "New customer" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    // Only the name is required; the source is optional
     expect(await within(dialog).findByText("Enter the person's name")).toBeInTheDocument();
-    expect(within(dialog).getByText("Choose where this customer came from")).toBeInTheDocument();
 
     await userEvent.type(within(dialog).getByRole("textbox", { name: /^Name/ }), " Mere Tane ");
     await userEvent.click(within(dialog).getByRole("combobox", { name: /^Source/ }));

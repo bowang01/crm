@@ -166,6 +166,7 @@ public class PrivacyRequestService {
         sections.putAll(activityPersonDataService.export(customerId, person.emails()));
         sections.putAll(poolPersonDataService.export(customerId, person.emails(), person.phones()));
         sections.put("sentMessages", messagingPersonDataService.export(customerId));
+        sections.put("conversations", messagingPersonDataService.exportConversations(customerId, person.emails()));
         sections.put("invoices", invoicePersonDataService.export(customerId));
         sections.put("delivery", deliveryPersonDataService.export(customerId));
         sections.put("inboxMessages", inboxPersonDataService.export(customerId, person.emails()));
@@ -228,6 +229,7 @@ public class PrivacyRequestService {
         newEmail.map(String::toLowerCase).ifPresent(oldEmails::remove);
         activityPersonDataService.replaceInvitedEmail(oldEmails, newEmail);
         newEmail.ifPresent(email -> inboxPersonDataService.correct(oldEmails, email));
+        newEmail.ifPresent(email -> messagingPersonDataService.correct(oldEmails, email));
         auditLogService.recordCorrection(member.userId(), "customers", customerId, changed);
         request.complete(member.userId(), clock.instant(), "Details corrected");
         return response(member, id);
@@ -250,8 +252,9 @@ public class PrivacyRequestService {
         // answers
         inboxPersonDataService.purge(customerId, person.emails());
         campaignPersonDataService.purge(customerId);
-        // Before the activities purge: a sent message points at its activity
-        messagingPersonDataService.purge(customerId);
+        // Before the activities purge: a sent message points at its activity. After the inbox purge: the
+        // conversations go last, once no message points at them
+        messagingPersonDataService.purge(customerId, person.emails());
         // Before the sales purge: an invoice points at its customer, project and quote
         invoicePersonDataService.purge(customerId);
         // Before the sales purge: a review points at its project and customer

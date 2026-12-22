@@ -170,10 +170,16 @@ class ArchitectureTests {
                             "sales",
                             "activities",
                             "pool",
+                            "messaging",
+                            "inbox",
                             "campaigns",
                             "calendar",
                             "invoicing",
                             "delivery")),
+            Map.entry("messaging", List.of("shared", "tenancy", "settings", "sales", "activities", "calendar")),
+            Map.entry(
+                    "inbox",
+                    List.of("shared", "tenancy", "settings", "sales", "activities", "pool", "messaging", "calendar")),
             Map.entry("imports", List.of("shared", "tenancy", "settings", "sales")),
             Map.entry("campaigns", List.of("shared", "tenancy", "settings", "sales", "messaging")),
             Map.entry("calendar", List.of("shared", "tenancy", "settings", "sales", "activities")),
@@ -255,6 +261,23 @@ class ArchitectureTests {
             .because("TenantWorkService binds a tenant that came from an intake key, not from the session;"
                     + " only the reviewed pool, inbox, campaign, quote answer and review answer entry points may do that"
                     + " (docs/adr/0006-pool-intake.md, 0007, 0008, 0010)");
+
+    @ArchTest
+    static final ArchRule onlyReviewedWorkActsAsAMember = noClasses()
+            .that()
+            .resideOutsideOfPackage(ROOT + ".tenancy..")
+            .and()
+            .doNotHaveFullyQualifiedName(ROOT + ".sales.quote.QuoteAnswerService")
+            .and()
+            .doNotHaveFullyQualifiedName(ROOT + ".delivery.review.ReviewRequestJob")
+            .and()
+            .doNotHaveFullyQualifiedName(ROOT + ".sales.lead.AutoAssignPoolEnquiryArrivedListener")
+            .should()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName(ROOT + ".tenancy.spi.ActingMemberService")
+            .because("ActingMemberService runs work as a member who did not sign in; only the reviewed quote answer,"
+                    + " review request and automatic pool assignment may do that (docs/adr/0010-delivery-wrap-up.md,"
+                    + " 0011)");
 
     /**
      * Fails when a class implements one of our interfaces ending in Listener but its name does not end

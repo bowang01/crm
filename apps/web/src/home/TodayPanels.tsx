@@ -1,15 +1,4 @@
-import {
-  Alert,
-  Anchor,
-  Button,
-  Card,
-  Group,
-  Loader,
-  SimpleGrid,
-  Stack,
-  Text,
-  Title,
-} from "@mantine/core";
+import { Alert, Anchor, Button, Card, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -39,13 +28,13 @@ function useNow(): number {
   return now;
 }
 
-/** What is due now: the meetings of today (and those still waiting for their result) and the tasks due. */
+/** What is due now, one under the other: the meetings of today (and those still waiting for their result) and the tasks due. */
 export function TodayPanels() {
   return (
-    <SimpleGrid cols={{ base: 1, md: 2 }}>
+    <Stack gap="md">
       <MeetingsPanel />
       <TasksPanel />
-    </SimpleGrid>
+    </Stack>
   );
 }
 

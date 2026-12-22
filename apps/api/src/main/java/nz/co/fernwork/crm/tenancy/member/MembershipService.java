@@ -3,6 +3,10 @@ package nz.co.fernwork.crm.tenancy.member;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.shared.security.CurrentMember;
+import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,11 +16,31 @@ import org.springframework.transaction.annotation.Transactional;
 public class MembershipService {
 
     private final MembershipRepository membershipRepository;
+    private final CurrentUser currentUser;
     private final Clock clock;
 
-    MembershipService(MembershipRepository membershipRepository, Clock clock) {
+    MembershipService(MembershipRepository membershipRepository, CurrentUser currentUser, Clock clock) {
         this.membershipRepository = membershipRepository;
+        this.currentUser = currentUser;
         this.clock = clock;
+    }
+
+    /**
+     * Pauses or resumes automatic pool assignments to an active member
+     * (docs/adr/0011-conversations-mailboxes-and-pool-assignment.md). Every member may do it for themselves; members
+     * who manage members for anybody. Nothing already assigned changes.
+     */
+    @Transactional
+    public void changeAcceptingWork(UUID userId, boolean accepting) {
+        CurrentMember member = currentUser.requireMember();
+        if (!userId.equals(member.userId()) && !member.mayManageMembers()) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        TenantMembership membership = membershipRepository
+                .findAndLockByUserId(userId, MembershipStatus.ACTIVE)
+                .orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+        membership.acceptWork(accepting);
+        membershipRepository.flush();
     }
 
     @Transactional

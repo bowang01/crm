@@ -26,7 +26,7 @@ public record CustomerResponse(
         @Schema(requiredMode = REQUIRED) boolean enquiryOnly,
         Optional<CustomerStageResponse> stage,
         Optional<CustomerRefResponse> enquiryType,
-        @Schema(requiredMode = REQUIRED) CustomerSourceResponse source,
+        Optional<CustomerSourceResponse> source,
         Optional<String> sourceDetail,
         @Schema(requiredMode = REQUIRED) PrivacyNoticeStatus privacyNoticeStatus,
         Optional<Instant> privacyNotifiedAt,
@@ -50,7 +50,7 @@ public record CustomerResponse(
             @Schema(requiredMode = REQUIRED) UUID id,
             @Schema(requiredMode = REQUIRED) String name) {}
 
-    /** Where the customer came from; a third-party source needs a privacy notice. */
+    /** Where the customer came from, when recorded; a third-party source needs a privacy notice. */
     public record CustomerSourceResponse(
             @Schema(requiredMode = REQUIRED) UUID id,
             @Schema(requiredMode = REQUIRED) String name,

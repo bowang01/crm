@@ -67,6 +67,10 @@ public class PoolEnquiry extends BaseEntity {
     @Column(name = "consent_sms", nullable = false, updatable = false)
     private boolean consentSms;
 
+    /** The shared-inbox conversation of platform mail; null for website forms. */
+    @Column(name = "conversation_id", updatable = false)
+    private UUID conversationId;
+
     protected PoolEnquiry() {}
 
     /** The details of what was sent, already trimmed and cut to length; empty values are null. */
@@ -81,7 +85,8 @@ public class PoolEnquiry extends BaseEntity {
             String message,
             PoolPrivacyNotice privacyNotice,
             boolean consentEmail,
-            boolean consentSms) {}
+            boolean consentSms,
+            UUID conversationId) {}
 
     PoolEnquiry(Received received) {
         if (received.email() == null && received.phone() == null) {
@@ -99,10 +104,15 @@ public class PoolEnquiry extends BaseEntity {
         this.status = PoolEnquiryStatus.OPEN;
         this.consentEmail = received.consentEmail() && received.email() != null;
         this.consentSms = received.consentSms() && received.phone() != null;
+        this.conversationId = received.conversationId();
     }
 
     UUID getSourceId() {
         return sourceId;
+    }
+
+    Optional<UUID> getConversationId() {
+        return Optional.ofNullable(conversationId);
     }
 
     boolean isConsentEmail() {

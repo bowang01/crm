@@ -7,9 +7,10 @@
 import type { LeadPersonRequest } from './leadPersonRequest';
 
 export interface CreateLeadRequest {
+  conversationId?: string;
   customerId?: string;
   description?: string;
-  enquiryTypeId: string;
+  enquiryTypeId?: string;
   expectedCloseDate?: string;
   /**
      * @minLength 0
@@ -21,6 +22,6 @@ export interface CreateLeadRequest {
   poolEnquiryId?: string;
   siteAddress?: string;
   sourceDetail?: string;
-  sourceId: string;
+  sourceId?: string;
   wantedDate?: string;
 }

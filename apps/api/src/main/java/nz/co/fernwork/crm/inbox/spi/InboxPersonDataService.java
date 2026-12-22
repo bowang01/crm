@@ -19,7 +19,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * What the privacy requests (compliance module) need from the inbox: the received mail of one person, found by
- * the sender's email (case ignored) or by having been saved to one of the customer's records. Admins only, and a
+ * the sender's email (case ignored), by having been saved to one of the customer's records, or by being in a
+ * conversation with the person. Admins only, and a
  * reviewed exception to the query filters (docs/architecture.md): plain SQL that ignores the soft-delete
  * condition, with the tenant condition always there. The purge runs before the messaging and activities
  * purges, because a received message points at its activity and at the message it answers.
@@ -28,6 +29,13 @@ import tools.jackson.databind.node.ObjectNode;
 public class InboxPersonDataService {
 
     private static final List<String> HIDDEN_COLUMNS = List.of("tenant_id", "version");
+
+    /**
+     * Mail in a conversation of the person: on the customer's records, or with their address outside. Platform mail
+     * comes from the platform's address, so only its conversation (the Reply-To address) names the person.
+     */
+    private static final String CONVERSATION_OF_PERSON = " or conversation_id in (select id from conversations"
+            + " where tenant_id = ? and (customer_id = ? or lower(outside_email) = any (?)))";
 
     private final JdbcClient jdbcClient;
     private final JsonMapper jsonMapper;
@@ -49,9 +57,18 @@ public class InboxPersonDataService {
         for (String json : jdbcClient
                 .sql("select to_jsonb(t)::text from inbox_messages t where tenant_id = ?"
                         + " and (lower(from_email) = any (?) or customer_id = ?"
-                        + " or reply_to_sent_id in (select id from sent_messages where tenant_id = ? and customer_id = ?))"
-                        + " order by id")
-                .params(tenantId, emails.toArray(new String[0]), customerId, tenantId, customerId)
+                        + " or reply_to_sent_id in (select id from sent_messages where tenant_id = ? and customer_id = ?)"
+                        + CONVERSATION_OF_PERSON
+                        + ") order by id")
+                .params(
+                        tenantId,
+                        emails.toArray(new String[0]),
+                        customerId,
+                        tenantId,
+                        customerId,
+                        tenantId,
+                        customerId,
+                        emails.toArray(new String[0]))
                 .query(String.class)
                 .list()) {
             ObjectNode row = (ObjectNode) jsonMapper.readTree(json);
@@ -82,8 +99,18 @@ public class InboxPersonDataService {
         jdbcClient
                 .sql(
                         "delete from inbox_messages where tenant_id = ? and (lower(from_email) = any (?) or customer_id = ?"
-                                + " or reply_to_sent_id in (select id from sent_messages where tenant_id = ? and customer_id = ?))")
-                .params(tenantId, emails.toArray(new String[0]), customerId, tenantId, customerId)
+                                + " or reply_to_sent_id in (select id from sent_messages where tenant_id = ? and customer_id = ?)"
+                                + CONVERSATION_OF_PERSON
+                                + ")")
+                .params(
+                        tenantId,
+                        emails.toArray(new String[0]),
+                        customerId,
+                        tenantId,
+                        customerId,
+                        tenantId,
+                        customerId,
+                        emails.toArray(new String[0]))
                 .update();
     }
 

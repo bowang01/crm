@@ -34,7 +34,7 @@ export interface LeadResponse {
   privacyNotifiedAt?: string;
   project?: LeadRefResponse;
   siteAddress?: string;
-  source: LeadSourceLinkResponse;
+  source?: LeadSourceLinkResponse;
   sourceDetail?: string;
   stage: LeadStageResponse;
   team?: LeadRefResponse;

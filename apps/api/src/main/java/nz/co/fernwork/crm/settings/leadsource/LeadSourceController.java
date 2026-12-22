@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.settings.leadsource.dto.ChangeAssignmentRequest;
 import nz.co.fernwork.crm.settings.leadsource.dto.CreateLeadSourceRequest;
 import nz.co.fernwork.crm.settings.leadsource.dto.LeadSourceResponse;
 import nz.co.fernwork.crm.settings.leadsource.dto.ReplaceIntakeKeyRequest;
@@ -58,6 +59,16 @@ class LeadSourceController {
     @PostMapping("/{id}/intake-key")
     LeadSourceResponse replaceIntakeKey(@PathVariable UUID id, @Valid @RequestBody ReplaceIntakeKeyRequest body) {
         return leadSourceService.replaceIntakeKey(id, body.version());
+    }
+
+    /**
+     * How the pool enquiries of a website or platform source are assigned: left in the pool, or given to one member
+     * at once (docs/adr/0011-conversations-mailboxes-and-pool-assignment.md).
+     */
+    @PutMapping("/{id}/assignment")
+    LeadSourceResponse changeLeadSourceAssignment(
+            @PathVariable UUID id, @Valid @RequestBody ChangeAssignmentRequest body) {
+        return leadSourceService.changeAssignment(id, body);
     }
 
     @DeleteMapping("/{id}")

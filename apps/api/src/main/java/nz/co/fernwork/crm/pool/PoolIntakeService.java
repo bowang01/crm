@@ -1,18 +1,23 @@
 package nz.co.fernwork.crm.pool;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.pool.dto.PublicEnquiryRequest;
+import nz.co.fernwork.crm.pool.spi.PoolEnquiryArrivedListener;
 import nz.co.fernwork.crm.settings.spi.LeadSourceIntakeService;
 import nz.co.fernwork.crm.settings.spi.LeadSourceIntakeService.IntakeSource;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LinkedSource;
+import nz.co.fernwork.crm.shared.persistence.TenantContext;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.spi.TenantWorkService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Puts an enquiry sent to a public intake address into the pool of the tenant the key belongs to
@@ -27,18 +32,21 @@ public class PoolIntakeService {
     private final SettingsLinkService settingsLinkService;
     private final PoolEnquiryRepository poolEnquiryRepository;
     private final IntakeRateLimiter intakeRateLimiter;
+    private final List<PoolEnquiryArrivedListener> poolEnquiryArrivedListeners;
 
     PoolIntakeService(
             LeadSourceIntakeService leadSourceIntakeService,
             TenantWorkService tenantWorkService,
             SettingsLinkService settingsLinkService,
             PoolEnquiryRepository poolEnquiryRepository,
-            IntakeRateLimiter intakeRateLimiter) {
+            IntakeRateLimiter intakeRateLimiter,
+            List<PoolEnquiryArrivedListener> poolEnquiryArrivedListeners) {
         this.leadSourceIntakeService = leadSourceIntakeService;
         this.tenantWorkService = tenantWorkService;
         this.settingsLinkService = settingsLinkService;
         this.poolEnquiryRepository = poolEnquiryRepository;
         this.intakeRateLimiter = intakeRateLimiter;
+        this.poolEnquiryArrivedListeners = poolEnquiryArrivedListeners;
     }
 
     /**
@@ -69,7 +77,7 @@ public class PoolIntakeService {
             throw new CrmException(ErrorCode.VALIDATION_FAILED, "The email is not valid");
         }
         tenantWorkService.inTenant(source.tenantId(), () -> {
-            store(source.sourceId(), name, email, phone, request);
+            store(source.sourceId(), name, email, phone, request, Optional.empty());
             return null;
         });
     }
@@ -79,7 +87,8 @@ public class PoolIntakeService {
      * written in the tenant's transaction that the caller runs. False, and nothing stored, when the source is hidden or gone.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean storeFromMail(UUID sourceId, String name, String email, String detail, String message) {
+    public boolean storeFromMail(
+            UUID sourceId, String name, String email, String detail, String message, UUID conversationId) {
         // No exception for a source that is gone: it would mark the caller's transaction rollback-only
         if (settingsLinkService
                 .lockSource(sourceId)
@@ -89,7 +98,7 @@ public class PoolIntakeService {
         }
         PublicEnquiryRequest request = new PublicEnquiryRequest(
                 name, email, null, null, trimTo(message, 5000), null, trimTo(detail, 300), null, null, null);
-        store(sourceId, name, Optional.of(email), Optional.empty(), request);
+        store(sourceId, name, Optional.of(email), Optional.empty(), request, Optional.of(conversationId));
         return true;
     }
 
@@ -115,15 +124,23 @@ public class PoolIntakeService {
         return value != null && value.length() > max;
     }
 
-    /** In the tenant's transaction: the source is locked for share, so it is not deleted meanwhile. */
+    /**
+     * In the tenant's transaction: the source is locked for share, so it is not deleted meanwhile. When the source
+     * assigns automatically, the listeners are told after the commit, so the enquiry is stored whatever happens then.
+     */
     private void store(
-            UUID sourceId, String name, Optional<String> email, Optional<String> phone, PublicEnquiryRequest request) {
+            UUID sourceId,
+            String name,
+            Optional<String> email,
+            Optional<String> phone,
+            PublicEnquiryRequest request,
+            Optional<UUID> conversationId) {
         LinkedSource source = settingsLinkService
                 .lockSource(sourceId)
                 .filter(LinkedSource::active)
                 .orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         Optional<UUID> enquiryTypeId = clean(request.type()).flatMap(settingsLinkService::lockShownEnquiryTypeByName);
-        poolEnquiryRepository.save(new PoolEnquiry(new PoolEnquiry.Received(
+        PoolEnquiry enquiry = poolEnquiryRepository.save(new PoolEnquiry(new PoolEnquiry.Received(
                 sourceId,
                 clean(request.detail()).orElse(null),
                 enquiryTypeId.orElse(null),
@@ -134,8 +151,20 @@ public class PoolIntakeService {
                 clean(request.message()).orElse(null),
                 source.thirdParty() ? PoolPrivacyNotice.PENDING : PoolPrivacyNotice.NOT_REQUIRED,
                 Boolean.TRUE.equals(request.consentEmail()),
-                Boolean.TRUE.equals(request.consentSms()))));
+                Boolean.TRUE.equals(request.consentSms()),
+                conversationId.orElse(null))));
         poolEnquiryRepository.flush();
+        source.autoAssignTo().ifPresent(assignTo -> afterCommit(enquiry.getId(), assignTo));
+    }
+
+    private void afterCommit(UUID enquiryId, UUID assignTo) {
+        UUID tenantId = TenantContext.currentTenant().orElseThrow();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                poolEnquiryArrivedListeners.forEach(listener -> listener.enquiryArrived(tenantId, enquiryId, assignTo));
+            }
+        });
     }
 
     /** Trimmed, empty becomes absent. */

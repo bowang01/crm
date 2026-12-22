@@ -42,13 +42,13 @@ class ImportJobController {
 
     /**
      * Adds the customers of a CSV file (UTF-8, comma separated, at most 2000 rows and 2 MB). The first line
-     * names the columns; "name" is required. Rows that fail are reported and skipped.
+     * names the columns; "name" is required. Rows that fail are reported and skipped. The source is optional.
      */
     @PostMapping(value = "/customers", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     ImportJobResponse importCustomers(
             @RequestPart("file") @NotNull MultipartFile file,
-            @RequestParam @NotNull UUID sourceId,
+            @RequestParam Optional<UUID> sourceId,
             @RequestParam Optional<@Size(max = 300) String> sourceDetail,
             @RequestParam Optional<UUID> ownerId) {
         return importJobService.importCustomers(file, sourceId, sourceDetail, ownerId);

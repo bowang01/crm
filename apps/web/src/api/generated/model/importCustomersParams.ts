@@ -6,7 +6,7 @@
  */
 
 export type ImportCustomersParams = {
-  sourceId: string;
+  sourceId?: string;
   /**
    * @minLength 0
    * @maxLength 300

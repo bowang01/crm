@@ -11,7 +11,8 @@ import java.util.UUID;
 
 /**
  * An email to one person, from exactly one of a customer, a lead and a project. A quote of that customer
- * can be attached as a PDF.
+ * can be attached as a PDF. With conversationId it is a reply in that conversation: the conversation must be
+ * linked to this record and the address must be the conversation's; without, it starts a new conversation.
  */
 public record SendEmailRequest(
         Optional<UUID> customerId,
@@ -30,4 +31,5 @@ public record SendEmailRequest(
         @Schema(requiredMode = REQUIRED) @NotBlank @Size(max = 5000)
         String body,
 
-        Optional<UUID> quoteId) {}
+        Optional<UUID> quoteId,
+        Optional<UUID> conversationId) {}

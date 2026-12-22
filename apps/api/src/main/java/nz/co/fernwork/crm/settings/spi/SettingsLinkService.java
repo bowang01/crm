@@ -49,7 +49,10 @@ public class SettingsLinkService {
     /** Empty when the source does not exist in the tenant. */
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<LinkedSource> lockSource(UUID id) {
-        return leadSourceService.lockForLink(id).map(link -> new LinkedSource(link.thirdParty(), link.active()));
+        return leadSourceService
+                .lockForLink(id)
+                .map(link -> new LinkedSource(
+                        link.thirdParty(), link.active(), link.autoAssignTo(), link.defaultEnquiryTypeId()));
     }
 
     /** Empty when the enquiry type does not exist in the tenant; otherwise whether it is shown. */
@@ -173,8 +176,13 @@ public class SettingsLinkService {
     /** A quote number just taken, and whether the business adds GST to it. */
     public record QuoteNumber(String number, boolean gstRegistered) {}
 
-    /** Whether records from the source need a privacy notice (IPP3A), and whether it can still be chosen. */
-    public record LinkedSource(boolean thirdParty, boolean active) {}
+    /**
+     * Whether records from the source need a privacy notice (IPP3A), whether it can still be chosen, the member its
+     * pool enquiries go to at once (empty when they wait in the pool) and the enquiry type of a lead made from an
+     * enquiry that names none.
+     */
+    public record LinkedSource(
+            boolean thirdParty, boolean active, Optional<UUID> autoAssignTo, Optional<UUID> defaultEnquiryTypeId) {}
 
     /** A lead stage; open stages have no outcome. */
     public record LinkedLeadStage(UUID id, int position, Optional<LeadOutcome> outcome, boolean needsQuote) {}

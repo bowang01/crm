@@ -61,7 +61,7 @@ public class Customer extends OwnedEntity {
     @Column(name = "enquiry_type_id")
     private UUID enquiryTypeId;
 
-    @Column(name = "source_id", nullable = false, updatable = false)
+    @Column(name = "source_id", updatable = false)
     private UUID sourceId;
 
     @Column(name = "source_detail", length = 300, updatable = false)
@@ -87,12 +87,15 @@ public class Customer extends OwnedEntity {
 
     protected Customer() {}
 
-    /** A customer added by hand. Data from a third-party source needs a privacy notice. */
+    /**
+     * A customer added by hand. Data from a third-party source needs a privacy notice; without a source the data
+     * counts as given by the person.
+     */
     static Customer create(
-            CustomerDetails details, UUID sourceId, Optional<String> sourceDetail, boolean thirdPartySource) {
+            CustomerDetails details, Optional<UUID> sourceId, Optional<String> sourceDetail, boolean thirdPartySource) {
         Customer customer = new Customer();
         customer.countryCode = "NZ";
-        customer.sourceId = sourceId;
+        customer.sourceId = sourceId.orElse(null);
         customer.sourceDetail = sourceDetail.orElse(null);
         customer.privacyNoticeStatus =
                 thirdPartySource ? PrivacyNoticeStatus.PENDING : PrivacyNoticeStatus.NOT_REQUIRED;

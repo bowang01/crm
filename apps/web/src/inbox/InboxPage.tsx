@@ -1,113 +1,167 @@
 import {
   Alert,
+  Anchor,
   Badge,
+  Box,
   Button,
   Card,
   Group,
   Loader,
   Menu,
+  Paper,
   SegmentedControl,
   Stack,
   Text,
+  Textarea,
   Title,
 } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, MailOpen, Reply, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronDown, Link2, MailOpen, Send, SlidersHorizontal, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
-  useDeleteInboxMessage,
-  useGetInboxMessage,
-  useListInboxMessages,
-  useMarkInboxMessageRead,
-  useSaveInboxMessage,
+  useDeleteConversation,
+  useGetConversation,
+  useLinkConversation,
+  useListConversations,
+  useMarkConversationRead,
 } from "../api/generated/endpoints/inbox-controller/inbox-controller";
-import type { InboxMessageResponse } from "../api/generated/model";
+import { useSendEmail } from "../api/generated/endpoints/sent-message-controller/sent-message-controller";
+import type {
+  ConversationResponse,
+  ListConversationsFilter,
+  ListConversationsList,
+  ThreadMessage,
+} from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
-import { useFormatDateTime } from "../shared/format";
 import { SendMessageModal } from "../messaging/SendMessageModal";
+import { useFormatDateTime } from "../shared/format";
+import { refreshWork } from "../work/workCache";
 import { refreshInbox } from "./inboxCache";
+import { recordPath, replyRecord, replySubject } from "./thread";
 import { useMayUseInbox } from "./useMayUseInbox";
 
-type Filter = "ALL" | "UNREAD" | "UNKNOWN";
-const FILTERS: Filter[] = ["ALL", "UNREAD", "UNKNOWN"];
+const FILTERS: ListConversationsFilter[] = ["ALL", "UNREAD", "UNKNOWN"];
+const REPLY_MAX = 5000;
 
-/** Mail that reached the business's inbox address: read it, save it to a record, start a lead, reply. */
+/**
+ * Email conversations: Assigned to me holds the conversations of the member's own records; the shared mailbox
+ * holds everything that reached the business's inbox address, for roles with the switch. A conversation reads as a
+ * chat and is answered in place once it is linked to a record.
+ */
 export function InboxPage() {
   const { t } = useTranslation();
   const { id } = useParams();
-  const mayUse = useMayUseInbox();
-  const [filter, setFilter] = useState<Filter>("ALL");
-  const messages = useListInboxMessages({ filter, pageSize: 50 }, { query: { enabled: mayUse } });
+  const [params, setParams] = useSearchParams();
+  const mayUseShared = useMayUseInbox();
+  const list: ListConversationsList =
+    mayUseShared && params.get("list") === "SHARED" ? "SHARED" : "ASSIGNED";
+  const [filter, setFilter] = useState<ListConversationsFilter>("ALL");
+  const conversations = useListConversations({ list, filter, pageSize: 50 });
   const formatDateTime = useFormatDateTime();
+  const query = list === "SHARED" ? "?list=SHARED" : "";
 
-  if (!mayUse) {
-    return <Alert color="gray">{t("inbox.noAccess")}</Alert>;
-  }
-  const items = messages.data?.items ?? [];
+  const items = conversations.data?.items ?? [];
   return (
     <Stack gap="md">
       <Title order={2}>{t("inbox.title")}</Title>
       <Group align="flex-start" gap="lg" wrap="nowrap">
         <Stack gap="sm" style={{ width: 380, flexShrink: 0 }}>
+          {mayUseShared && (
+            <SegmentedControl
+              fullWidth
+              value={list}
+              onChange={(value) => {
+                setParams(value === "SHARED" ? { list: "SHARED" } : {});
+              }}
+              data={[
+                { value: "ASSIGNED", label: t("inbox.lists.ASSIGNED") },
+                { value: "SHARED", label: t("inbox.lists.SHARED") },
+              ]}
+            />
+          )}
           <SegmentedControl
             fullWidth
+            size="xs"
             value={filter}
             onChange={(value) => {
-              if (FILTERS.includes(value)) setFilter(value);
+              const chosen = FILTERS.find((option) => option === value);
+              if (chosen) setFilter(chosen);
             }}
             data={FILTERS.map((value) => ({ value, label: t(`inbox.filters.${value}`) }))}
           />
-          {messages.isPending ? (
+          {conversations.isPending ? (
             <Loader size="sm" aria-label={t("common.loading")} />
-          ) : messages.isError ? (
+          ) : conversations.isError ? (
             <Alert color="red">
               <Group justify="space-between">
-                {t(apiErrorKey(messages.error))}
-                <Button size="xs" variant="default" onClick={() => void messages.refetch()}>
+                {t(apiErrorKey(conversations.error))}
+                <Button size="xs" variant="default" onClick={() => void conversations.refetch()}>
                   {t("common.retry")}
                 </Button>
               </Group>
             </Alert>
           ) : items.length === 0 ? (
             <Card withBorder>
-              <Text c="dimmed">{t("inbox.empty")}</Text>
+              <Text c="dimmed">{t(`inbox.empty.${list}`)}</Text>
             </Card>
           ) : (
             <Card withBorder padding={0}>
-              {items.map((message) => (
-                <Link
-                  key={message.id}
-                  to={`/inbox/${message.id}`}
-                  style={{
-                    display: "block",
-                    padding: "var(--mantine-spacing-sm)",
-                    textDecoration: "none",
-                    color: "inherit",
-                    background:
-                      message.id === id ? "var(--mantine-primary-color-light)" : undefined,
-                    borderBottom: "1px solid var(--mantine-color-default-border)",
-                  }}
-                >
-                  <Group justify="space-between" wrap="nowrap" gap="xs">
-                    <Text size="sm" fw={message.read ? 400 : 700} truncate>
-                      {message.fromName ?? message.fromEmail}
-                    </Text>
-                    <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
-                      {formatDateTime(message.receivedAt)}
-                    </Text>
-                  </Group>
-                  <Text size="sm" fw={message.read ? 400 : 600} truncate>
-                    {message.subject ?? t("inbox.noSubject")}
-                  </Text>
-                  <Text size="xs" c="dimmed" lineClamp={1}>
-                    {message.snippet}
-                  </Text>
-                </Link>
-              ))}
+              {items.map((conversation) => {
+                const unread = conversation.unreadCount > 0;
+                return (
+                  <Link
+                    key={conversation.id}
+                    to={`/inbox/${conversation.id}${query}`}
+                    style={{
+                      display: "block",
+                      padding: "var(--mantine-spacing-sm)",
+                      textDecoration: "none",
+                      color: "inherit",
+                      background:
+                        conversation.id === id ? "var(--mantine-primary-color-light)" : undefined,
+                      borderBottom: "1px solid var(--mantine-color-default-border)",
+                    }}
+                  >
+                    <Group justify="space-between" wrap="nowrap" gap="xs">
+                      <Text size="sm" fw={unread ? 700 : 400} truncate>
+                        {conversation.outsideName ?? conversation.outsideEmail}
+                      </Text>
+                      <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
+                        {unread && (
+                          <Badge size="xs" circle>
+                            {conversation.unreadCount}
+                          </Badge>
+                        )}
+                        <Text size="xs" c="dimmed">
+                          {formatDateTime(conversation.lastMessageAt)}
+                        </Text>
+                      </Group>
+                    </Group>
+                    <Group gap={6} wrap="nowrap">
+                      {conversation.linkedTo && (
+                        <Link2 size={12} aria-label={t("inbox.linked")} style={{ flexShrink: 0 }} />
+                      )}
+                      <Text size="sm" fw={unread ? 600 : 400} truncate>
+                        {conversation.subject ?? t("inbox.noSubject")}
+                      </Text>
+                      {conversation.inPool && (
+                        <Badge size="xs" variant="light" color="orange" style={{ flexShrink: 0 }}>
+                          {t("inbox.inPool")}
+                        </Badge>
+                      )}
+                    </Group>
+                    {conversation.snippet !== undefined && (
+                      <Text size="xs" c="dimmed" lineClamp={1}>
+                        {conversation.snippet}
+                      </Text>
+                    )}
+                  </Link>
+                );
+              })}
             </Card>
           )}
         </Stack>
@@ -120,7 +174,7 @@ export function InboxPage() {
               </Group>
             </Card>
           ) : (
-            <MessageView key={id} id={id} />
+            <ConversationView key={id} id={id} back={`/inbox${query}`} />
           )}
         </div>
       </Group>
@@ -128,69 +182,71 @@ export function InboxPage() {
   );
 }
 
-function MessageView({ id }: { id: string }) {
+function ConversationView({ id, back }: { id: string; back: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const formatDateTime = useFormatDateTime();
-  const message = useGetInboxMessage(id);
-  const [replying, setReplying] = useState(false);
-  const markRead = useMarkInboxMessageRead({
+  const mayUseShared = useMayUseInbox();
+  const conversation = useGetConversation(id);
+  const failed = (error: unknown) => {
+    notifications.show({ color: "red", message: t(apiErrorKey(error)) });
+  };
+  const markRead = useMarkConversationRead({
     mutation: {
       onSuccess: () => {
         void refreshInbox(queryClient);
       },
     },
   });
-  const failed = (error: unknown) => {
-    notifications.show({ color: "red", message: t(apiErrorKey(error)) });
-  };
-  const save = useSaveInboxMessage({
+  const link = useLinkConversation({
     mutation: {
       onSuccess: () => {
         notifications.show({ color: "green", message: t("inbox.saved") });
         void refreshInbox(queryClient);
+        void refreshWork(queryClient);
       },
       onError: failed,
     },
   });
-  const remove = useDeleteInboxMessage({
+  const remove = useDeleteConversation({
     mutation: {
       onSuccess: () => {
         notifications.show({ color: "green", message: t("common.deleted") });
         void refreshInbox(queryClient);
-        void navigate("/inbox", { replace: true });
+        void navigate(back, { replace: true });
       },
       onError: failed,
     },
   });
-  const data = message.data;
-  const unread = data !== undefined && !data.read;
+  const data = conversation.data;
+  const unread = data?.messages.some((message) => !message.read) ?? false;
   useEffect(() => {
     if (unread) markRead.mutate({ id });
-    // Marking is done once per opened message
+    // Marking is done once per opened conversation
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unread, id]);
 
-  if (message.isPending) return <Loader size="sm" aria-label={t("common.loading")} />;
-  if (message.isError) return <Alert color="red">{t(apiErrorKey(message.error))}</Alert>;
-  const { sender, savedTo } = message.data;
+  if (conversation.isPending) return <Loader size="sm" aria-label={t("common.loading")} />;
+  if (conversation.isError) {
+    return <Alert color="red">{t(apiErrorKey(conversation.error))}</Alert>;
+  }
+  const { sender, linkedTo } = conversation.data;
   const targets = [
-    ...(sender?.leads ?? [])
+    ...sender.leads
       .filter((lead) => !lead.closed)
       .map((lead) => ({
         key: lead.id,
         label: t("inbox.toLead", { name: lead.name }),
         body: { leadId: lead.id },
       })),
-    ...(sender?.projects ?? [])
+    ...sender.projects
       .filter((project) => !project.closed)
       .map((project) => ({
         key: project.id,
         label: t("inbox.toProject", { name: project.name }),
         body: { projectId: project.id },
       })),
-    ...(sender?.customer
+    ...(sender.customer
       ? [
           {
             key: sender.customer.id,
@@ -200,106 +256,45 @@ function MessageView({ id }: { id: string }) {
         ]
       : []),
   ];
-  const replySubject = savedTo?.leadId
-    ? { leadId: savedTo.leadId }
-    : savedTo?.projectId
-      ? { projectId: savedTo.projectId }
-      : savedTo
-        ? { customerId: savedTo.customerId }
-        : undefined;
 
   return (
-    <Card withBorder component="article">
-      <Group justify="space-between" mb="md" align="flex-start">
-        <Title order={3} fz="lg" style={{ flex: 1 }}>
-          {message.data.subject ?? t("inbox.noSubject")}
-        </Title>
-        <Group gap="xs">
-          <Button
-            variant="default"
-            leftSection={<Reply size={16} />}
-            disabled={replySubject === undefined}
-            title={replySubject === undefined ? t("inbox.replyNeedsRecord") : undefined}
-            onClick={() => {
-              setReplying(true);
-            }}
-          >
-            {t("inbox.reply")}
-          </Button>
-          <Button
-            variant="default"
-            color="red"
-            leftSection={<Trash2 size={16} />}
-            onClick={() => {
-              modals.openConfirmModal({
-                title: t("inbox.deleteTitle"),
-                children: <Text size="sm">{t("common.deleteText")}</Text>,
-                labels: { confirm: t("common.delete"), cancel: t("common.cancel") },
-                confirmProps: { color: "red" },
-                onConfirm: () => {
-                  remove.mutate({ id });
-                },
-              });
-            }}
-          >
-            {t("common.delete")}
-          </Button>
-        </Group>
-      </Group>
-      <Group justify="space-between" mb="sm">
-        <div>
-          <Text fw={600}>{message.data.fromName ?? message.data.fromEmail}</Text>
-          <Text size="sm" c="dimmed">
-            {message.data.fromEmail}
-          </Text>
-        </div>
-        <Text size="sm" c="dimmed">
-          {formatDateTime(message.data.receivedAt)}
-        </Text>
-      </Group>
-      <Card bg="var(--mantine-primary-color-light)" padding="sm" radius="md" mb="md">
-        <Group justify="space-between" gap="xs">
-          <Text size="sm">
-            {sender?.customer
-              ? t("inbox.isCustomer", { name: sender.customer.name })
-              : sender && sender.leads.length > 0
-                ? t("inbox.isLead", { name: sender.leads[0]?.name ?? "" })
-                : sender?.known
-                  ? t("inbox.hidden")
-                  : t("inbox.stranger")}
-          </Text>
+    <Card withBorder component="article" padding={0}>
+      <Box p="md" style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
+        <Group justify="space-between" align="flex-start" gap="sm">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Title order={3} fz="lg">
+              {conversation.data.subject ?? t("inbox.noSubject")}
+            </Title>
+            <Text size="sm" c="dimmed">
+              {conversation.data.outsideName
+                ? `${conversation.data.outsideName} · ${conversation.data.outsideEmail}`
+                : conversation.data.outsideEmail}
+            </Text>
+          </div>
           <Group gap="xs">
-            {sender?.customer && (
+            {linkedTo ? (
               <Button
                 size="xs"
-                variant="default"
+                variant="light"
+                color="green"
+                leftSection={<Link2 size={14} />}
                 component={Link}
-                to={`/customers/${sender.customer.id}`}
+                to={recordPath(linkedTo)}
               >
-                {t("inbox.openCustomer")}
+                {t("inbox.openRecord")}
               </Button>
-            )}
-            {sender?.leads[0] && (
-              <Button
-                size="xs"
-                variant="default"
-                component={Link}
-                to={`/leads/${sender.leads[0].id}`}
-              >
-                {t("inbox.openLead")}
+            ) : conversation.data.inPool ? (
+              // A pool enquiry came from it: the lead made in the pool takes it over
+              <Button size="xs" variant="light" component={Link} to="/pool">
+                {t("inbox.openInPool")}
               </Button>
-            )}
-            {savedTo ? (
-              <Badge variant="light" color="green">
-                {t("inbox.alreadySaved")}
-              </Badge>
             ) : (
               <>
                 <Button
                   size="xs"
-                  variant={sender?.known ? "default" : "filled"}
+                  variant={sender.known ? "default" : "filled"}
                   component={Link}
-                  to={`/leads/new?mail=${id}`}
+                  to={`/leads/new?conversation=${id}`}
                 >
                   {t("inbox.createLead")}
                 </Button>
@@ -310,7 +305,7 @@ function MessageView({ id }: { id: string }) {
                         size="xs"
                         variant="default"
                         rightSection={<ChevronDown size={14} />}
-                        loading={save.isPending}
+                        loading={link.isPending}
                       >
                         {t("inbox.saveTo")}
                       </Button>
@@ -320,7 +315,7 @@ function MessageView({ id }: { id: string }) {
                         <Menu.Item
                           key={target.key}
                           onClick={() => {
-                            save.mutate({ id, data: target.body });
+                            link.mutate({ id, data: target.body });
                           }}
                         >
                           {target.label}
@@ -329,41 +324,227 @@ function MessageView({ id }: { id: string }) {
                     </Menu.Dropdown>
                   </Menu>
                 )}
+                {mayUseShared && (
+                  <Button
+                    size="xs"
+                    variant="default"
+                    color="red"
+                    leftSection={<Trash2 size={14} />}
+                    onClick={() => {
+                      modals.openConfirmModal({
+                        title: t("inbox.deleteTitle"),
+                        children: <Text size="sm">{t("common.deleteText")}</Text>,
+                        labels: { confirm: t("common.delete"), cancel: t("common.cancel") },
+                        confirmProps: { color: "red" },
+                        onConfirm: () => {
+                          remove.mutate({ id });
+                        },
+                      });
+                    }}
+                  >
+                    {t("common.delete")}
+                  </Button>
+                )}
               </>
             )}
           </Group>
         </Group>
-      </Card>
-      {message.data.body === undefined ? (
-        <Alert color="gray">{t("inbox.recordNotOpen")}</Alert>
+        {!linkedTo && (
+          <Text size="sm" mt="xs">
+            {conversation.data.inPool
+              ? t("inbox.inPoolHint")
+              : sender.customer
+                ? t("inbox.isCustomer", { name: sender.customer.name })
+                : sender.leads[0]
+                  ? t("inbox.isLead", { name: sender.leads[0].name })
+                  : sender.known
+                    ? t("inbox.hidden")
+                    : t("inbox.stranger")}
+          </Text>
+        )}
+      </Box>
+      {conversation.data.mayRead ? (
+        <Thread conversation={conversation.data} />
       ) : (
-        <Text style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{message.data.body}</Text>
+        <Box p="md">
+          <Alert color="gray">{t("inbox.recordNotOpen")}</Alert>
+        </Box>
       )}
-      {message.data.attachmentNames.length > 0 && (
-        <Text size="sm" c="dimmed" mt="md">
-          {t("inbox.attachmentsNotKept", { count: message.data.attachmentNames.length })}
-          {": "}
-          {message.data.attachmentNames.join(", ")}
-        </Text>
-      )}
-      {replying && replySubject !== undefined && (
-        <SendMessageModal
-          subject={replySubject}
-          channel="EMAIL"
-          defaults={{
-            to: message.data.fromEmail,
-            subject: reply(message.data),
-          }}
-          onClose={() => {
-            setReplying(false);
-          }}
-        />
-      )}
+      {conversation.data.mayRead && <ReplyBox conversation={conversation.data} />}
     </Card>
   );
 }
 
-function reply(message: InboxMessageResponse): string {
-  const subject = message.subject ?? "";
-  return /^re:/i.test(subject) ? subject : `Re: ${subject}`.trim();
+function Thread({ conversation }: { conversation: ConversationResponse }) {
+  const { t } = useTranslation();
+  const end = useRef<HTMLDivElement>(null);
+  const count = conversation.messages.length;
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [count]);
+  return (
+    <Stack
+      gap="sm"
+      p="md"
+      style={{ maxHeight: "60vh", overflowY: "auto", background: "var(--mantine-color-body)" }}
+    >
+      {conversation.messageTotal > count && (
+        <Text size="xs" c="dimmed" ta="center">
+          {t("inbox.olderOnRecord", { count: conversation.messageTotal - count })}
+        </Text>
+      )}
+      {conversation.messages.map((message) => (
+        <Bubble key={message.id} message={message} />
+      ))}
+      <div ref={end} />
+    </Stack>
+  );
+}
+
+function Bubble({ message }: { message: ThreadMessage }) {
+  const { t } = useTranslation();
+  const formatDateTime = useFormatDateTime();
+  const sent = message.direction === "SENT";
+  const failed = message.status === "FAILED" || message.status === "BOUNCED";
+  return (
+    <Group justify={sent ? "flex-end" : "flex-start"} wrap="nowrap">
+      <Paper
+        p="sm"
+        radius="md"
+        withBorder={!sent}
+        maw="80%"
+        bg={sent ? "var(--mantine-primary-color-light)" : undefined}
+        style={failed ? { outline: "1px solid var(--mantine-color-red-6)" } : undefined}
+      >
+        <Group justify="space-between" gap="md" mb={4} wrap="nowrap">
+          <Text size="xs" fw={600}>
+            {sent ? (message.senderName ?? t("inbox.us")) : t("inbox.them")}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {formatDateTime(message.at)}
+          </Text>
+        </Group>
+        <Text size="sm" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+          {message.body}
+        </Text>
+        {message.attachmentNames.length > 0 && (
+          <Text size="xs" c="dimmed" mt={4}>
+            {t("inbox.attachmentsNotKept", { count: message.attachmentNames.length })}
+            {": "}
+            {message.attachmentNames.join(", ")}
+          </Text>
+        )}
+        {sent && message.status !== undefined && message.status !== "DELIVERED" && (
+          <Badge size="xs" mt={4} variant="light" color={failed ? "red" : "gray"}>
+            {t(`messaging.status.${message.status}`)}
+          </Badge>
+        )}
+      </Paper>
+    </Group>
+  );
+}
+
+function ReplyBox({ conversation }: { conversation: ConversationResponse }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [body, setBody] = useState("");
+  const [moreOptions, setMoreOptions] = useState(false);
+  const record = conversation.mayReply ? replyRecord(conversation.linkedTo) : undefined;
+  const subject = replySubject(conversation.subject);
+  const send = useSendEmail({
+    mutation: {
+      onSuccess: () => {
+        setBody("");
+        notifications.show({ color: "green", message: t("messaging.queued") });
+        void refreshInbox(queryClient);
+        void refreshWork(queryClient);
+      },
+      onError: (error: unknown) => {
+        notifications.show({ color: "red", message: t(apiErrorKey(error)) });
+      },
+    },
+  });
+  if (record === undefined) {
+    return (
+      <Box p="md" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
+        <Text size="sm" c="dimmed">
+          {t("inbox.replyNeedsRecord")}
+        </Text>
+      </Box>
+    );
+  }
+  const text = body.trim();
+  return (
+    <Box p="md" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (text === "") return;
+          send.mutate({
+            data: {
+              ...record,
+              conversationId: conversation.id,
+              to: conversation.outsideEmail,
+              subject,
+              body: text,
+            },
+          });
+        }}
+      >
+        <Textarea
+          aria-label={t("inbox.replyLabel")}
+          placeholder={t("inbox.replyPlaceholder", {
+            name: conversation.outsideName ?? conversation.outsideEmail,
+          })}
+          autosize
+          minRows={2}
+          maxRows={8}
+          maxLength={REPLY_MAX}
+          value={body}
+          onChange={(event) => {
+            setBody(event.currentTarget.value);
+          }}
+        />
+        <Group justify="space-between" mt="xs">
+          <Anchor
+            component="button"
+            type="button"
+            size="sm"
+            onClick={() => {
+              setMoreOptions(true);
+            }}
+          >
+            <Group gap={4}>
+              <SlidersHorizontal size={14} />
+              {t("inbox.moreOptions")}
+            </Group>
+          </Anchor>
+          <Button
+            type="submit"
+            size="sm"
+            leftSection={<Send size={14} />}
+            disabled={text === ""}
+            loading={send.isPending}
+          >
+            {t("inbox.send")}
+          </Button>
+        </Group>
+      </form>
+      {moreOptions && (
+        <SendMessageModal
+          subject={record}
+          channel="EMAIL"
+          conversationId={conversation.id}
+          defaults={{ to: conversation.outsideEmail, subject }}
+          onSent={() => {
+            void refreshInbox(queryClient);
+          }}
+          onClose={() => {
+            setMoreOptions(false);
+          }}
+        />
+      )}
+    </Box>
+  );
 }

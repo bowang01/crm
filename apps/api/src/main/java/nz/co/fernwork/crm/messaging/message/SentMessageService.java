@@ -7,6 +7,7 @@ import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.activities.spi.MessageActivityService;
+import nz.co.fernwork.crm.messaging.conversation.ConversationService;
 import nz.co.fernwork.crm.messaging.message.dto.MessageContextResponse;
 import nz.co.fernwork.crm.messaging.message.dto.SendEmailRequest;
 import nz.co.fernwork.crm.messaging.message.dto.SendSmsRequest;
@@ -47,11 +48,13 @@ public class SentMessageService {
     private final QuoteDocumentService quoteDocumentService;
     private final MessageActivityService messageActivityService;
     private final SendMessageJob sendMessageJob;
+    private final ConversationService conversationService;
     private final CurrentUser currentUser;
     private final Clock clock;
     private final int smsDailyLimit;
     private final int emailDailyLimit;
     private final boolean replyByInbox;
+    private final String messageIdDomain;
 
     SentMessageService(
             SentMessageRepository sentMessageRepository,
@@ -61,11 +64,13 @@ public class SentMessageService {
             QuoteDocumentService quoteDocumentService,
             MessageActivityService messageActivityService,
             SendMessageJob sendMessageJob,
+            ConversationService conversationService,
             CurrentUser currentUser,
             Clock clock,
             @Value("${crm.messaging.sms-daily-limit:100}") int smsDailyLimit,
             @Value("${crm.messaging.email-daily-limit:500}") int emailDailyLimit,
-            @Value("${crm.messaging.inbound-domain:}") String inboundDomain) {
+            @Value("${crm.messaging.inbound-domain:}") String inboundDomain,
+            @Value("${crm.messaging.from-address:}") String fromAddress) {
         this.sentMessageRepository = sentMessageRepository;
         this.sentMessageQueries = sentMessageQueries;
         this.workRecordService = workRecordService;
@@ -73,11 +78,13 @@ public class SentMessageService {
         this.quoteDocumentService = quoteDocumentService;
         this.messageActivityService = messageActivityService;
         this.sendMessageJob = sendMessageJob;
+        this.conversationService = conversationService;
         this.currentUser = currentUser;
         this.clock = clock;
         this.smsDailyLimit = smsDailyLimit;
         this.emailDailyLimit = emailDailyLimit;
         this.replyByInbox = !inboundDomain.isBlank();
+        this.messageIdDomain = MessageIds.domainOf(fromAddress);
     }
 
     /** The messages sent from one record, newest first, for whoever may open it. */
@@ -120,6 +127,10 @@ public class SentMessageService {
         String to = request.to().strip();
         String subjectLine = request.subject().strip();
         String body = request.body().strip();
+        // A reply joins its conversation (locked after the record); any other email starts one on the record
+        Optional<UUID> replyIn = orEmpty(request.conversationId());
+        replyIn.ifPresent(id -> conversationService.replied(id, record, to));
+        UUID conversationId = replyIn.orElseGet(() -> conversationService.startForSent(record, to, subjectLine));
         UUID activityId = messageActivityService.recordEmail(record, subjectLine + "\n\n" + body);
         SentMessage message = sentMessageRepository.save(SentMessage.queue(
                 record.customerId(),
@@ -133,7 +144,9 @@ public class SentMessageService {
                 body,
                 quoteId,
                 activityId,
-                replyByInbox ? Optional.of(newToken()) : Optional.empty()));
+                replyByInbox ? Optional.of(newToken()) : Optional.empty(),
+                Optional.of(conversationId),
+                Optional.of(MessageIds.newMessageId(messageIdDomain))));
         return queued(message, member);
     }
 
@@ -166,6 +179,8 @@ public class SentMessageService {
                 body,
                 Optional.empty(),
                 activityId,
+                Optional.empty(),
+                Optional.empty(),
                 Optional.empty()));
         return queued(message, member);
     }

@@ -73,7 +73,8 @@ class PoolEnquiryTests {
                 null,
                 PoolPrivacyNotice.NOT_REQUIRED,
                 true,
-                true));
+                true,
+                null));
 
         assertThat(enquiry.isConsentEmail()).isFalse();
         assertThat(enquiry.isConsentSms()).isTrue();
@@ -91,6 +92,15 @@ class PoolEnquiryTests {
                 null,
                 PoolPrivacyNotice.NOT_REQUIRED,
                 false,
-                false));
+                false,
+                null));
+    }
+
+    @Test
+    void aLeadFromTheEnquiryIsNamedAfterItsDetailElseThePerson() {
+        assertThat(PoolLeadNames.of("  Deck 4 x 6 m  ", "Aroha")).isEqualTo("Deck 4 x 6 m");
+        assertThat(PoolLeadNames.of(null, " Aroha Ngata ")).isEqualTo("Enquiry from Aroha Ngata");
+        assertThat(PoolLeadNames.of("   ", "Aroha")).isEqualTo("Enquiry from Aroha");
+        assertThat(PoolLeadNames.of("x".repeat(250), "Aroha")).hasSize(PoolLeadNames.MAX_LENGTH);
     }
 }
