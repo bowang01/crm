@@ -127,7 +127,11 @@ public class QuoteService {
                     QuoteQueries.owner(row),
                     quoteQueries.lines(row.id()),
                     row.createdAt(),
-                    row.version());
+                    row.version(),
+                    row.answerToken(),
+                    Optional.ofNullable(row.answeredAt()),
+                    Optional.ofNullable(row.answeredByName()),
+                    Optional.ofNullable(row.answerNote()));
             byte[] content = quotePdfWriter.write(
                     quote, quote.customer().map(QuoteCustomerResponse::name), quoteLetterheadService.current());
             return new QuotePdf(quote.number(), content);
@@ -251,7 +255,11 @@ public class QuoteService {
                 QuoteQueries.owner(row),
                 quoteQueries.lines(row.id()),
                 row.createdAt(),
-                row.version());
+                row.version(),
+                row.answerToken(),
+                Optional.ofNullable(row.answeredAt()),
+                Optional.ofNullable(row.answeredByName()),
+                Optional.ofNullable(row.answerNote()));
     }
 
     /** Stripped; blank or left out is empty. */

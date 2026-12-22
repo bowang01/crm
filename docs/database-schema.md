@@ -47,8 +47,11 @@ Status: the phase 1 tables are created by apps/api/src/main/resources/db/migrati
 | 39  | xero_connections          | A business's Xero organisation connection              | Shared   | 2     |
 | 40  | xero_contacts             | Which Xero contact stands for which customer           | Child    | 2     |
 | 41  | invoices                  | Invoices made in Xero from a project                   | Owned    | 2     |
+| 42  | reviews                   | A customer's review of a finished project              | Owned    | 2     |
+| 43  | project_checklists        | The checklist of a project and its sign-off            | Child    | 2     |
+| 44  | project_checklist_items   | Items of a project checklist                           | Child    | 2     |
 
-- Phase 2, not designed in detail yet: project checklists, reviews, billing (Stripe), custom fields, two-factor sign-in.
+- Phase 2, not designed in detail yet: billing (Stripe), custom fields, two-factor sign-in.
 - Spring Session and JobRunr bring their own tables. They go in separate `session` and `jobs` schemas and are not described here.
 
 ## Common columns
@@ -185,29 +188,31 @@ Index: (tenant_id, occurred_at desc).
 
 One row per tenant. Shown on quotes and invoices; no personal information.
 
-| Column                 | Type         | Null | Notes                                                                                                                                                          |
-| ---------------------- | ------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| legal_name             | varchar(200) | yes  |                                                                                                                                                                |
-| nzbn                   | varchar(13)  | yes  | New Zealand Business Number                                                                                                                                    |
-| gst_registered         | boolean      | no   | Default true. False means no GST on quotes                                                                                                                     |
-| gst_number             | varchar(20)  | yes  |                                                                                                                                                                |
-| address                | varchar(500) | yes  |                                                                                                                                                                |
-| phone                  | varchar(30)  | yes  |                                                                                                                                                                |
-| email                  | varchar(256) | yes  |                                                                                                                                                                |
-| website                | varchar(300) | yes  |                                                                                                                                                                |
-| bank_account           | varchar(30)  | yes  | Shown on invoices                                                                                                                                              |
-| quote_prefix           | varchar(10)  | no   | e.g. Q-                                                                                                                                                        |
-| next_quote_number      | integer      | no   | Taken and increased in the same transaction as the quote, with the row locked. May be set lower than a number in use: taking a number skips the numbers in use |
-| quote_valid_days       | integer      | no   | Default 30                                                                                                                                                     |
-| quote_terms            | text         | yes  |                                                                                                                                                                |
-| invoice_prefix         | varchar(10)  | no   | Used from phase 2                                                                                                                                              |
-| next_invoice_number    | integer      | no   |                                                                                                                                                                |
-| payment_days           | integer      | no   | Default 20                                                                                                                                                     |
-| invoice_note           | text         | yes  |                                                                                                                                                                |
-| new_customer_stage_id  | uuid         | no   | FK to lifecycle_stages (CUSTOMER): status of a new customer                                                                                                    |
-| won_customer_stage_id  | uuid         | no   | FK to lifecycle_stages (CUSTOMER): status after a won lead                                                                                                     |
-| show_returned_label    | boolean      | no   | Default true                                                                                                                                                   |
-| show_resurrected_label | boolean      | no   | Default true                                                                                                                                                   |
+| Column                  | Type         | Null | Notes                                                                                                                                                          |
+| ----------------------- | ------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| legal_name              | varchar(200) | yes  |                                                                                                                                                                |
+| nzbn                    | varchar(13)  | yes  | New Zealand Business Number                                                                                                                                    |
+| gst_registered          | boolean      | no   | Default true. False means no GST on quotes                                                                                                                     |
+| gst_number              | varchar(20)  | yes  |                                                                                                                                                                |
+| address                 | varchar(500) | yes  |                                                                                                                                                                |
+| phone                   | varchar(30)  | yes  |                                                                                                                                                                |
+| email                   | varchar(256) | yes  |                                                                                                                                                                |
+| website                 | varchar(300) | yes  |                                                                                                                                                                |
+| bank_account            | varchar(30)  | yes  | Shown on invoices                                                                                                                                              |
+| quote_prefix            | varchar(10)  | no   | e.g. Q-                                                                                                                                                        |
+| next_quote_number       | integer      | no   | Taken and increased in the same transaction as the quote, with the row locked. May be set lower than a number in use: taking a number skips the numbers in use |
+| quote_valid_days        | integer      | no   | Default 30                                                                                                                                                     |
+| quote_terms             | text         | yes  |                                                                                                                                                                |
+| invoice_prefix          | varchar(10)  | no   | Used from phase 2                                                                                                                                              |
+| next_invoice_number     | integer      | no   |                                                                                                                                                                |
+| payment_days            | integer      | no   | Default 20                                                                                                                                                     |
+| invoice_note            | text         | yes  |                                                                                                                                                                |
+| new_customer_stage_id   | uuid         | no   | FK to lifecycle_stages (CUSTOMER): status of a new customer                                                                                                    |
+| won_customer_stage_id   | uuid         | no   | FK to lifecycle_stages (CUSTOMER): status after a won lead                                                                                                     |
+| show_returned_label     | boolean      | no   | Default true                                                                                                                                                   |
+| show_resurrected_label  | boolean      | no   | Default true                                                                                                                                                   |
+| review_auto_request     | boolean      | no   | Default false. Ask the customer for a review when a project first becomes Completed (ADR 0010, V14)                                                            |
+| default_checklist_items | jsonb        | no   | Default `[]`. Up to 30 texts of 200 characters copied into a project's checklist when it is made (ADR 0010, V15). The migration fills the five default items   |
 
 Unique: (tenant_id).
 
@@ -433,20 +438,25 @@ The user who made the change is created_by_id. Index: (tenant_id, lead_id, chang
 
 ### quotes
 
-| Column                                        | Type          | Null | Notes                                                                                |
-| --------------------------------------------- | ------------- | ---- | ------------------------------------------------------------------------------------ |
-| customer_id                                   | uuid          | no   | FK to customers                                                                      |
-| lead_id                                       | uuid          | yes  | FK to leads                                                                          |
-| project_id                                    | uuid          | yes  | FK to projects                                                                       |
-| quote_number                                  | varchar(30)   | no   | Unique per tenant, including deleted rows                                            |
-| title                                         | varchar(300)  | no   |                                                                                      |
-| status                                        | varchar(30)   | no   | SENT, ACCEPTED, DECLINED                                                             |
-| issue_date, valid_until                       | date          | no   |                                                                                      |
-| gst_rate                                      | numeric(5,4)  | no   | 0.1500, or 0 when the tenant is not registered; stored so old quotes keep their rate |
-| subtotal_excl_gst, gst_amount, total_incl_gst | numeric(18,2) | no   |                                                                                      |
-| note                                          | text          | yes  |                                                                                      |
+| Column                                        | Type          | Null | Notes                                                                                                                                        |
+| --------------------------------------------- | ------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| customer_id                                   | uuid          | no   | FK to customers                                                                                                                              |
+| lead_id                                       | uuid          | yes  | FK to leads                                                                                                                                  |
+| project_id                                    | uuid          | yes  | FK to projects                                                                                                                               |
+| quote_number                                  | varchar(30)   | no   | Unique per tenant, including deleted rows                                                                                                    |
+| title                                         | varchar(300)  | no   |                                                                                                                                              |
+| status                                        | varchar(30)   | no   | SENT, ACCEPTED, DECLINED                                                                                                                     |
+| issue_date, valid_until                       | date          | no   |                                                                                                                                              |
+| gst_rate                                      | numeric(5,4)  | no   | 0.1500, or 0 when the tenant is not registered; stored so old quotes keep their rate                                                         |
+| subtotal_excl_gst, gst_amount, total_incl_gst | numeric(18,2) | no   |                                                                                                                                              |
+| note                                          | text          | yes  |                                                                                                                                              |
+| answer_token                                  | varchar(43)   | no   | Random, base64url; the customer link. Unique across tenants, because it is looked up before a tenant is known (ADR 0010, V14). Never changes |
+| answered_at                                   | timestamptz   | yes  | When the customer answered online; null when answered by hand or not at all                                                                  |
+| answered_by_name                              | varchar(200)  | yes  | The name the customer typed when accepting; personal information                                                                             |
+| answer_note                                   | varchar(1000) | yes  | The reason the customer gave when declining; personal information                                                                            |
 
 - CHECK: lead_id or project_id is set.
+- A status put back by hand clears answered_at, answered_by_name and answer_note.
 - owner_id and team_id record who made the quote; access follows its lead or project, not the owner (docs/architecture.md, "Query filters").
 - Indexes: (tenant_id, customer_id), (tenant_id, lead_id), (tenant_id, project_id), (tenant_id, owner_id).
 
@@ -516,8 +526,8 @@ Index: (tenant_id, customer_id, occurred_at desc), and the same for lead_id and 
 | calendar_event_id   | varchar(300) | yes  | Outlook event (ADR 0009)                                                                      |
 | join_url            | varchar(500) | yes  | Teams link (ADR 0009)                                                                         |
 | calendar_user_id    | uuid         | yes  | Member whose calendar holds the event; FK (tenant_id, calendar_user_id) to tenant_memberships |
-| calendar_sync_state | varchar(30)  | no   | NONE, PENDING, SYNCING, SYNCED, FAILED; default NONE |
-| calendar_attempts | integer | no | Failed tries of the current change; default 0 |
+| calendar_sync_state | varchar(30)  | no   | NONE, PENDING, SYNCING, SYNCED, FAILED; default NONE                                          |
+| calendar_attempts   | integer      | no   | Failed tries of the current change; default 0                                                 |
 | calendar_error      | varchar(50)  | yes  | Error code of the last failed sync; never a message from Microsoft                            |
 
 Indexes: (tenant_id, owner_id, starts_at), (tenant_id, team_id), (tenant_id, calendar_user_id) and a partial index on calendar_sync_state = PENDING.
@@ -765,42 +775,91 @@ Child of customers: access follows the customer.
 
 Owned: the owner is the project's owner at the time; access follows the project, like quotes follow their lead.
 
-| Column              | Type          | Null | Notes                                                                 |
-| ------------------- | ------------- | ---- | --------------------------------------------------------------------- |
-| customer_id         | uuid          | no   | FK to customers                                                       |
-| project_id          | uuid          | no   | FK to projects                                                        |
-| quote_id            | uuid          | no   | FK to quotes: the quote it was made from                              |
-| share_percent       | numeric(5,2)  | no   | 0.01 to 100.00                                                        |
-| status              | varchar(30)   | no   | CREATING, FAILED, DRAFT, SUBMITTED, AUTHORISED, PAID, VOIDED, DELETED |
-| xero_invoice_id     | varchar(40)   | yes  | Set when Xero accepted it. Unique per tenant where not null           |
-| invoice_number      | varchar(50)   | yes  | Given by Xero                                                         |
-| issue_date          | date          | no   |                                                                       |
-| due_date            | date          | no   | Copied from Xero on every sync                                        |
-| gst_rate            | numeric(5,4)  | no   | From the quote                                                        |
-| subtotal_excl_gst   | numeric(18,2) | no   | The CRM's amounts at creation; Xero's are used from the first sync    |
-| gst_amount          | numeric(18,2) | no   |                                                                       |
-| total_incl_gst      | numeric(18,2) | no   |                                                                       |
-| amount_due          | numeric(18,2) | no   | Total at creation, then from Xero                                     |
-| amount_paid         | numeric(18,2) | no   | Default 0                                                             |
-| error_code          | varchar(50)   | yes  | Why it Failed; never a message from Xero                              |
-| last_synced_at      | timestamptz   | yes  |                                                                       |
-| overdue_notified_at | timestamptz   | yes  | Cleared when the due date moves to a day that is not overdue          |
-| lines | jsonb | no | The invoice lines sent to Xero: description, quantity, unitPrice. Written once |
-| contact | jsonb | no | Name, email and phone of the customer when the invoice was made, to make the Xero contact. Written once; personal information |
+| Column              | Type          | Null | Notes                                                                                                                         |
+| ------------------- | ------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------- |
+| customer_id         | uuid          | no   | FK to customers                                                                                                               |
+| project_id          | uuid          | no   | FK to projects                                                                                                                |
+| quote_id            | uuid          | no   | FK to quotes: the quote it was made from                                                                                      |
+| share_percent       | numeric(5,2)  | no   | 0.01 to 100.00                                                                                                                |
+| status              | varchar(30)   | no   | CREATING, FAILED, DRAFT, SUBMITTED, AUTHORISED, PAID, VOIDED, DELETED                                                         |
+| xero_invoice_id     | varchar(40)   | yes  | Set when Xero accepted it. Unique per tenant where not null                                                                   |
+| invoice_number      | varchar(50)   | yes  | Given by Xero                                                                                                                 |
+| issue_date          | date          | no   |                                                                                                                               |
+| due_date            | date          | no   | Copied from Xero on every sync                                                                                                |
+| gst_rate            | numeric(5,4)  | no   | From the quote                                                                                                                |
+| subtotal_excl_gst   | numeric(18,2) | no   | The CRM's amounts at creation; Xero's are used from the first sync                                                            |
+| gst_amount          | numeric(18,2) | no   |                                                                                                                               |
+| total_incl_gst      | numeric(18,2) | no   |                                                                                                                               |
+| amount_due          | numeric(18,2) | no   | Total at creation, then from Xero                                                                                             |
+| amount_paid         | numeric(18,2) | no   | Default 0                                                                                                                     |
+| error_code          | varchar(50)   | yes  | Why it Failed; never a message from Xero                                                                                      |
+| last_synced_at      | timestamptz   | yes  |                                                                                                                               |
+| overdue_notified_at | timestamptz   | yes  | Cleared when the due date moves to a day that is not overdue                                                                  |
+| lines               | jsonb         | no   | The invoice lines sent to Xero: description, quantity, unitPrice. Written once                                                |
+| contact             | jsonb         | no   | Name, email and phone of the customer when the invoice was made, to make the Xero contact. Written once; personal information |
 
 - Indexes: (tenant_id, project_id), (tenant_id, customer_id), (tenant_id, quote_id), (tenant_id, owner_id), (tenant_id, team_id); a partial index on status in (CREATING, DRAFT, SUBMITTED, AUTHORISED) for the hourly sync.
+
+## Delivery tables (phase 2)
+
+Design: docs/adr/0010-delivery-wrap-up.md. Also in this sprint: quotes.answer_token, answered_at, answered_by_name and answer_note, tenant_settings.review_auto_request and default_checklist_items (see those tables), and the audit_logs actions CHECKLIST_SIGN and CHECKLIST_REOPEN (V15; entity_type PROJECT, no personal values).
+
+### reviews
+
+Owned: the owner is the project's owner at the time; access follows the project, like quotes follow their lead. V14.
+
+| Column          | Type          | Null | Notes                                                                                           |
+| --------------- | ------------- | ---- | ----------------------------------------------------------------------------------------------- |
+| customer_id     | uuid          | no   | FK to customers                                                                                 |
+| project_id      | uuid          | no   | FK to projects                                                                                  |
+| token           | varchar(43)   | no   | Random, base64url; the customer link. Unique across tenants, looked up before a tenant is known |
+| requested_at    | timestamptz   | no   | The last time the email was sent                                                                |
+| requested_by_id | uuid          | yes  | The member who asked; null when asked automatically                                             |
+| rating          | smallint      | yes  | 1 to 5; null until answered                                                                     |
+| comment         | varchar(2000) | yes  | Personal information                                                                            |
+| answered_at     | timestamptz   | yes  |                                                                                                 |
+
+- Unique: (tenant_id, project_id) where deleted_at is null; (token).
+- Indexes: (tenant_id, customer_id), (tenant_id, owner_id), (tenant_id, team_id).
+
+### project_checklists
+
+Child of projects. V15.
+
+| Column                  | Type         | Null | Notes                                       |
+| ----------------------- | ------------ | ---- | ------------------------------------------- |
+| project_id              | uuid         | no   | FK to projects                              |
+| signed_at               | timestamptz  | yes  | Null while not signed off                   |
+| signer_name             | varchar(200) | yes  | Personal information                        |
+| signed_by_id            | uuid         | yes  | The member who collected the signature      |
+| signature_attachment_id | uuid         | yes  | FK to attachments; the PNG of the signature |
+| items_changed_at | timestamptz | no | When the items were last saved; saving always changes it, so the version moves |
+
+- Unique: (tenant_id, project_id) where deleted_at is null.
+- CHECK: signed_at, signer_name, signed_by_id and signature_attachment_id are all set or all null.
+
+### project_checklist_items
+
+Child of project_checklists; replaced as a whole when the list is saved, like quote_package_lines. V15.
+
+| Column       | Type         | Null | Notes                    |
+| ------------ | ------------ | ---- | ------------------------ |
+| checklist_id | uuid         | no   | FK to project_checklists |
+| line_no      | integer      | no   |                          |
+| text         | varchar(200) | no   |                          |
+| is_done      | boolean      | no   |                          |
 
 ## Other tables
 
 ### notifications
 
-| Column      | Type        | Null | Notes                                                               |
-| ----------- | ----------- | ---- | ------------------------------------------------------------------- |
-| user_id     | uuid        | no   | Recipient                                                           |
-| type        | varchar(30) | no   | TASK_DUE, RECORD_ASSIGNED, MENTION, QUOTE_ACCEPTED, INVOICE_OVERDUE |
-| entity_type | varchar(30) | yes  | CUSTOMER, LEAD, PROJECT, TASK, QUOTE                                |
-| entity_id   | uuid        | yes  | The UI builds the text and the link from type and entity            |
-| read_at     | timestamptz | yes  |                                                                     |
+| Column      | Type        | Null | Notes                                                                                                |
+| ----------- | ----------- | ---- | ---------------------------------------------------------------------------------------------------- |
+| user_id     | uuid        | no   | Recipient                                                                                            |
+| type        | varchar(30) | no   | TASK_DUE, RECORD_ASSIGNED, MENTION, QUOTE_ACCEPTED, QUOTE_DECLINED, INVOICE_OVERDUE, REVIEW_RECEIVED |
+| entity_type | varchar(30) | yes  | CUSTOMER, LEAD, PROJECT, TASK, QUOTE                                                                 |
+| entity_id   | uuid        | yes  | The UI builds the text and the link from type and entity                                             |
+| read_at     | timestamptz | yes  |                                                                                                      |
 
 Index: (tenant_id, user_id, read_at, created_at desc).
 

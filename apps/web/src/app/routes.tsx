@@ -2,6 +2,8 @@ import type { RouteObject } from "react-router";
 import { CampaignsPage } from "../campaigns/CampaignsPage";
 import { CampaignEditorPage } from "../campaigns/CampaignEditorPage";
 import { UnsubscribePage } from "../campaigns/UnsubscribePage";
+import { PublicQuotePage } from "../quotes/PublicQuotePage";
+import { PublicReviewPage } from "../reviews/PublicReviewPage";
 import { CustomerDetailPage } from "../customers/CustomerDetailPage";
 import { CustomersPage } from "../customers/CustomersPage";
 import { HomePage } from "../home/HomePage";
@@ -26,6 +28,8 @@ import { SettingsPage } from "../settings/SettingsPage";
 export const routes: RouteObject[] = [
   { path: "/sign-in", element: <SignInPage /> },
   { path: "/unsubscribe", element: <UnsubscribePage /> },
+  { path: "/q/:token", element: <PublicQuotePage /> },
+  { path: "/r/:token", element: <PublicReviewPage /> },
   {
     element: <RequireSession />,
     children: [

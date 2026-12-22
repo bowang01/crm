@@ -14,6 +14,8 @@ import nz.co.fernwork.crm.sales.quote.QuoteStatus;
 /**
  * One quote with its lines. Amounts are as sent: subtotal and line totals exclude GST; gstRate is the rate
  * at the time (0 when the business was not registered). The customer is absent when it was deleted.
+ * answerToken is the secret of the customer link (/q/{token}); the answered fields are set when the customer
+ * answered online.
  */
 public record QuoteResponse(
         @Schema(requiredMode = REQUIRED) UUID id,
@@ -32,7 +34,11 @@ public record QuoteResponse(
         Optional<QuoteRefResponse> owner,
         @Schema(requiredMode = REQUIRED) List<QuoteLineResponse> lines,
         @Schema(requiredMode = REQUIRED) Instant createdAt,
-        @Schema(requiredMode = REQUIRED) int version) {
+        @Schema(requiredMode = REQUIRED) int version,
+        @Schema(requiredMode = REQUIRED) String answerToken,
+        Optional<Instant> answeredAt,
+        Optional<String> answeredByName,
+        Optional<String> answerNote) {
 
     public record QuoteRefResponse(
             @Schema(requiredMode = REQUIRED) UUID id,

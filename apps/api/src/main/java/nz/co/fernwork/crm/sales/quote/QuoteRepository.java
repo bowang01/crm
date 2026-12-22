@@ -43,5 +43,13 @@ interface QuoteRepository extends Repository<Quote, UUID> {
             """, nativeQuery = true)
     int linkToProject(UUID tenantId, UUID leadId, UUID projectId, Instant now);
 
+    /** Whether no quote of the lead was made after this one (the newest has the latest createdAt, then the biggest id). */
+    @Query("""
+            select count(other) = 0 from Quote other
+            where other.leadId = :leadId and other.id <> :id
+              and (other.createdAt > :createdAt or (other.createdAt = :createdAt and other.id > :id))
+            """)
+    boolean isNewestOfLead(UUID leadId, UUID id, Instant createdAt);
+
     void flush();
 }

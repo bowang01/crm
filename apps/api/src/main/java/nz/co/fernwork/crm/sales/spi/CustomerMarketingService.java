@@ -21,6 +21,12 @@ public class CustomerMarketingService {
         return customerService.lockMarketingContact(customerId);
     }
 
+    /** Whether the customer unsubscribed from marketing email (also by a spam complaint). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean emailUnsubscribed(UUID customerId) {
+        return customerService.emailUnsubscribed(customerId);
+    }
+
     /** Called with a tenant resolved from a recipient token or an authenticated provider callback. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void unsubscribe(UUID customerId, boolean complaint) {

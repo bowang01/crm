@@ -34,7 +34,7 @@ import tools.jackson.databind.node.ObjectNode;
 @Service
 public class CustomerPersonDataService {
 
-    private static final List<String> HIDDEN_COLUMNS = List.of("tenant_id", "version");
+    private static final List<String> HIDDEN_COLUMNS = List.of("tenant_id", "version", "answer_token");
 
     private final JdbcClient jdbcClient;
     private final JsonMapper jsonMapper;

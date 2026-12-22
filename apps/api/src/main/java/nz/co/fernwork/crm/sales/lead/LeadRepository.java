@@ -23,5 +23,9 @@ interface LeadRepository extends Repository<Lead, UUID> {
     @Query("select lead from Lead lead where lead.id = :id")
     Optional<Lead> findAndLockById(UUID id);
 
+    /** The owner of a lead, within the access scope (no scope applies without a member). */
+    @Query("select lead.ownerId from Lead lead where lead.id = :id")
+    Optional<UUID> findOwnerId(UUID id);
+
     void flush();
 }

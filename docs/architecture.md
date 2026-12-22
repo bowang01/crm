@@ -59,21 +59,22 @@ nz.co.fernwork.crm
 
 The code is split into business modules, one top-level package each under nz.co.fernwork.crm:
 
-| Module     | Contents                                                                                       | May use                                                                                    |
-| ---------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| shared     | Base classes, errors, paging, transactions                                                     | nothing                                                                                    |
-| tenancy    | Sign-in, tenants, members, teams, roles, invitations                                           | shared                                                                                     |
-| settings   | Tenant settings, lifecycle stages, lead sources, enquiry types, price list and standard quotes | shared, tenancy                                                                            |
-| sales      | Customers, leads, quotes, projects                                                             | shared, tenancy, settings, pool                                                            |
-| pool       | Pool enquiries from website forms and platforms (phase 2, ADR 0006)                            | shared, tenancy, settings                                                                  |
-| activities | Activities, tasks, meetings, files, notifications                                              | shared, tenancy, sales                                                                     |
-| messaging  | Templates, sending email and SMS, delivery news (phase 2, ADR 0007)                            | shared, tenancy, settings, sales, activities                                               |
-| inbox      | Received mail: webhook, matching, saving to records, platform mail to the pool (ADR 0007)      | shared, tenancy, settings, sales, activities, pool, messaging                              |
-| campaigns  | Segments, marketing campaigns, unsubscribe page (phase 2, ADR 0008)                            | shared, tenancy, settings, sales, messaging                                                |
-| calendar   | Outlook connections, meeting sync to Outlook and Teams links (phase 2, ADR 0009)               | shared, tenancy, settings, sales, activities                                               |
-| invoicing  | Xero connection, invoices from projects, hourly sync, overdue notices (phase 2, ADR 0009)      | shared, tenancy, settings, sales, activities                                               |
-| compliance | Privacy requests, audit log                                                                    | shared, tenancy, sales, activities, pool, messaging, inbox, campaigns, calendar, invoicing |
-| imports    | CSV imports                                                                                    | shared, tenancy, settings, sales                                                           |
+| Module     | Contents                                                                                       | May use                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| shared     | Base classes, errors, paging, transactions                                                     | nothing                                                                                              |
+| tenancy    | Sign-in, tenants, members, teams, roles, invitations                                           | shared                                                                                               |
+| settings   | Tenant settings, lifecycle stages, lead sources, enquiry types, price list and standard quotes | shared, tenancy                                                                                      |
+| sales      | Customers, leads, quotes, projects                                                             | shared, tenancy, settings, pool                                                                      |
+| pool       | Pool enquiries from website forms and platforms (phase 2, ADR 0006)                            | shared, tenancy, settings                                                                            |
+| activities | Activities, tasks, meetings, files, notifications                                              | shared, tenancy, sales                                                                               |
+| messaging  | Templates, sending email and SMS, delivery news (phase 2, ADR 0007)                            | shared, tenancy, settings, sales, activities                                                         |
+| inbox      | Received mail: webhook, matching, saving to records, platform mail to the pool (ADR 0007)      | shared, tenancy, settings, sales, activities, pool, messaging                                        |
+| campaigns  | Segments, marketing campaigns, unsubscribe page (phase 2, ADR 0008)                            | shared, tenancy, settings, sales, messaging                                                          |
+| calendar   | Outlook connections, meeting sync to Outlook and Teams links (phase 2, ADR 0009)               | shared, tenancy, settings, sales, activities                                                         |
+| invoicing  | Xero connection, invoices from projects, hourly sync, overdue notices (phase 2, ADR 0009)      | shared, tenancy, settings, sales, activities                                                         |
+| delivery   | Project checklists with sign-off, customer reviews (phase 2, ADR 0010)                         | shared, tenancy, settings, sales, activities, messaging                                              |
+| compliance | Privacy requests, audit log                                                                    | shared, tenancy, sales, activities, pool, messaging, inbox, campaigns, calendar, invoicing, delivery |
+| imports    | CSV imports                                                                                    | shared, tenancy, settings, sales                                                                     |
 
 - Customers, leads, quotes and projects are one module, because winning a lead writes the lead, the project and the customer in one transaction
 - Phase 2 adds its own modules (pool, inbox, messaging, campaigns, invoicing, calendar); their rows go in this table when they are designed
@@ -194,6 +195,13 @@ A lifecycle stage, lead source, enquiry type or service in use cannot be deleted
 - Invoices follow their project for access (`sales.spi.WorkRecordService`, the customer then the project locked, like adding an activity); `sales.spi.ProjectQuoteService` reads the project's quotes and lines with plain SQL (tenant condition written out, after the project is opened through the access scope). Making one or trying again needs the role switch "create invoices"
 - `CreateInvoiceJob` makes one invoice in Xero outside any transaction with the invoice id as the idempotency key; trouble that may pass is tried three times. `InvoiceSyncJob` runs every hour: reviewed exception, it reads tenant ids with open invoices across tenants (plain SQL, ids only); one job per business then copies status, number, due date and amounts and sends one INVOICE_OVERDUE notification through `activities.spi.OverdueInvoiceNotificationService`
 - Reviewed exception: `invoicing.spi.InvoicePersonDataService` exports and purges the invoices and Xero contact links of one customer with plain SQL that ignores soft delete and scope (admins only); it runs before the sales purge. The copies in Xero are not touched
+
+## Delivery: online quote answer, reviews, checklists (Sprint 15, ADR 0010)
+
+- The quote and review pages are public (`/api/v1/public/quotes/{token}`, `/api/v1/public/reviews/{token}`). Reviewed exception: one plain-SQL lookup per token across tenants returns the tenant id and the row id only (`QuoteAnswerLookup`, `ReviewLookup`); the rest runs with `TenantWorkService` like the pool intake. The tenant condition is never bypassed after that. Rate limiting per token and per IP uses the pool's limiter (moved to `shared`)
+- Accepting a quote online writes the quote, the lead and the project in one transaction inside `sales` (`LeadService` win); the notification goes out through `sales.spi.QuoteAnsweredListener` implemented in activities
+- `delivery` reacts to a project becoming Completed through `sales.spi.ProjectCompletedListener`; the review email is a JobRunr job with the tenant id and the project's owner, written as that owner (`tenancy.spi.ActingMemberService`, which binds the member for the work of a public page or job; only the reviewed entry points use it) through `messaging.spi.MemberEmailService`. The signature PNG is stored through `activities.spi.ProjectFileService` (also the hide and the NOTE activity); the PNG magic bytes and the size are checked in `delivery.checklist.SignaturePng`. Checklist writes lock the customer, the project, then the checklist (`ChecklistService`)
+- Reviewed exception: `delivery.spi.DeliveryPersonDataService` exports (section `delivery` of the privacy export) and purges the reviews and checklists of one customer with plain SQL that ignores soft delete and scope (admins only); it runs before the sales purge
 
 ## Logging
 

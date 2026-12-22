@@ -29,6 +29,8 @@ import { useFormatDate, useFormatDay, useFormatMoney } from "../shared/format";
 import { EditProjectModal } from "./ProjectModals";
 import { refreshProjects } from "./projectCache";
 import { InvoicesPanel } from "../invoices/InvoicesPanel";
+import { ChecklistPanel } from "../checklists/ChecklistPanel";
+import { ReviewPanel } from "../reviews/ReviewPanel";
 import { RecordWork } from "../work/RecordWork";
 import { ProjectStageBadge } from "./ProjectStageBadge";
 
@@ -94,7 +96,9 @@ export function ProjectDetailPage() {
       <CompletedBanner project={data} />
       <Details project={data} />
       <CustomerCard project={data} />
+      <ChecklistPanel projectId={data.id} />
       <InvoicesPanel projectId={data.id} />
+      <ReviewPanel projectId={data.id} />
       <RecordWork subject={{ projectId: data.id }} />
       {editing && (
         <EditProjectModal

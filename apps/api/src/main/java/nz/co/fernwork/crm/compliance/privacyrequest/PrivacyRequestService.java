@@ -29,6 +29,7 @@ import nz.co.fernwork.crm.compliance.privacyrequest.dto.CreatePrivacyRequestRequ
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.DeclinePrivacyRequestRequest;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.PersonMatchResponse;
 import nz.co.fernwork.crm.compliance.privacyrequest.dto.PrivacyRequestResponse;
+import nz.co.fernwork.crm.delivery.spi.DeliveryPersonDataService;
 import nz.co.fernwork.crm.inbox.spi.InboxPersonDataService;
 import nz.co.fernwork.crm.invoicing.spi.InvoicePersonDataService;
 import nz.co.fernwork.crm.messaging.spi.MessagingPersonDataService;
@@ -73,6 +74,7 @@ public class PrivacyRequestService {
     private final ActivityPersonDataService activityPersonDataService;
     private final CalendarCleanupService calendarCleanupService;
     private final InvoicePersonDataService invoicePersonDataService;
+    private final DeliveryPersonDataService deliveryPersonDataService;
     private final PoolPersonDataService poolPersonDataService;
     private final MessagingPersonDataService messagingPersonDataService;
     private final InboxPersonDataService inboxPersonDataService;
@@ -90,6 +92,7 @@ public class PrivacyRequestService {
             ActivityPersonDataService activityPersonDataService,
             CalendarCleanupService calendarCleanupService,
             InvoicePersonDataService invoicePersonDataService,
+            DeliveryPersonDataService deliveryPersonDataService,
             PoolPersonDataService poolPersonDataService,
             MessagingPersonDataService messagingPersonDataService,
             InboxPersonDataService inboxPersonDataService,
@@ -105,6 +108,7 @@ public class PrivacyRequestService {
         this.activityPersonDataService = activityPersonDataService;
         this.calendarCleanupService = calendarCleanupService;
         this.invoicePersonDataService = invoicePersonDataService;
+        this.deliveryPersonDataService = deliveryPersonDataService;
         this.poolPersonDataService = poolPersonDataService;
         this.messagingPersonDataService = messagingPersonDataService;
         this.inboxPersonDataService = inboxPersonDataService;
@@ -163,6 +167,7 @@ public class PrivacyRequestService {
         sections.putAll(poolPersonDataService.export(customerId, person.emails(), person.phones()));
         sections.put("sentMessages", messagingPersonDataService.export(customerId));
         sections.put("invoices", invoicePersonDataService.export(customerId));
+        sections.put("delivery", deliveryPersonDataService.export(customerId));
         sections.put("inboxMessages", inboxPersonDataService.export(customerId, person.emails()));
         sections.put("campaignRecipients", campaignPersonDataService.export(customerId));
         ObjectNode root = jsonMapper.createObjectNode();
@@ -249,6 +254,8 @@ public class PrivacyRequestService {
         messagingPersonDataService.purge(customerId);
         // Before the sales purge: an invoice points at its customer, project and quote
         invoicePersonDataService.purge(customerId);
+        // Before the sales purge: a review points at its project and customer
+        deliveryPersonDataService.purge(customerId);
         calendarCleanupService.deleteEventsAfterCommit(
                 activityPersonDataService.purge(customerId, person.emails()).stream()
                         .map(event -> new CalendarCleanupService.EventRef(event.calendarUserId(), event.eventId()))

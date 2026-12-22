@@ -2,6 +2,7 @@ package nz.co.fernwork.crm.settings.tenantsettings;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,9 +14,11 @@ import nz.co.fernwork.crm.settings.tenantsettings.TenantSettings.CompanyProfile;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.BillingSettingsResponse;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.CompanyProfileResponse;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.CustomerLifecycleSettingsResponse;
+import nz.co.fernwork.crm.settings.tenantsettings.dto.DeliverySettingsResponse;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveBillingSettingsRequest;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveCompanyProfileRequest;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveCustomerLifecycleSettingsRequest;
+import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveDeliverySettingsRequest;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
@@ -150,6 +153,41 @@ public class TenantSettingsService {
         // Writes the change now, so the response carries the new version
         tenantSettingsRepository.flush();
         return toLifecycleResponse(settings);
+    }
+
+    @Transactional(readOnly = true)
+    public DeliverySettingsResponse getDelivery() {
+        currentUser.requireMember();
+        return toDeliveryResponse(findCurrent());
+    }
+
+    @Transactional
+    public DeliverySettingsResponse saveDelivery(SaveDeliverySettingsRequest request) {
+        currentUser.requireSettingsManager();
+        TenantSettings settings = findAndLockCurrent();
+        settings.checkVersion(request.version());
+        settings.changeDelivery(
+                request.reviewAutoRequest(),
+                request.defaultChecklistItems().stream().map(String::strip).toList());
+        tenantSettingsRepository.flush();
+        return toDeliveryResponse(settings);
+    }
+
+    /** Whether a finished project asks its customer for a review; for work that has no member, read every time. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public boolean reviewAutoRequest() {
+        return tenantSettingsRepository.findReviewAutoRequest().orElse(false);
+    }
+
+    /** The checks a new project checklist starts from; for work that has no member. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<String> defaultChecklistItems() {
+        return findCurrent().getDefaultChecklistItems();
+    }
+
+    private static DeliverySettingsResponse toDeliveryResponse(TenantSettings settings) {
+        return new DeliverySettingsResponse(
+                settings.isReviewAutoRequest(), settings.getDefaultChecklistItems(), settings.getVersion());
     }
 
     /** The status a customer gets with its first owner, read without locking the settings row. */

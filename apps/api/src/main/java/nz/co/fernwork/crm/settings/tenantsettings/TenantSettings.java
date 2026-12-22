@@ -3,6 +3,7 @@ package nz.co.fernwork.crm.settings.tenantsettings;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -10,6 +11,8 @@ import nz.co.fernwork.crm.shared.mail.MailKeys;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Company profile, GST, numbering and lifecycle choices of one tenant (one row per tenant). */
 @Entity
@@ -79,6 +82,14 @@ public class TenantSettings extends BaseEntity {
     @Column(name = "show_resurrected_label", nullable = false)
     private boolean showResurrectedLabel;
 
+    /** The texts a project checklist starts from (docs/domain-model.md, "Checklist and sign-off"). */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "default_checklist_items", nullable = false)
+    private List<String> defaultChecklistItems;
+
+    @Column(name = "review_auto_request", nullable = false)
+    private boolean reviewAutoRequest;
+
     @Column(name = "inbox_key", nullable = false, length = 40)
     private String inboxKey;
 
@@ -98,6 +109,12 @@ public class TenantSettings extends BaseEntity {
         settings.wonCustomerStageId = wonCustomerStageId;
         settings.showReturnedLabel = true;
         settings.showResurrectedLabel = true;
+        settings.defaultChecklistItems = List.of(
+                "All equipment is on site",
+                "Everything is installed as quoted",
+                "Tested in front of the customer",
+                "Site is left clean",
+                "Use and maintenance explained");
         return settings;
     }
 
@@ -166,6 +183,20 @@ public class TenantSettings extends BaseEntity {
         wonCustomerStageId = wonCustomerStage;
         showReturnedLabel = returnedLabel;
         showResurrectedLabel = resurrectedLabel;
+    }
+
+    /** Whether the customer is asked for a review when a project first becomes Completed, and the checklist start. */
+    void changeDelivery(boolean autoRequest, List<String> checklistItems) {
+        reviewAutoRequest = autoRequest;
+        defaultChecklistItems = List.copyOf(checklistItems);
+    }
+
+    public List<String> getDefaultChecklistItems() {
+        return List.copyOf(defaultChecklistItems);
+    }
+
+    public boolean isReviewAutoRequest() {
+        return reviewAutoRequest;
     }
 
     public UUID getNewCustomerStageId() {

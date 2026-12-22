@@ -40,6 +40,9 @@ class SecurityConfiguration {
 
     private static final String PUBLIC_UNSUBSCRIBE_PATH = "/api/v1/public/unsubscribe";
 
+    /** The pages of a quote link and of a review link (docs/adr/0010-delivery-wrap-up.md); the secret is in the path. */
+    private static final String[] PUBLIC_LINK_PATHS = {"/api/v1/public/quotes/**", "/api/v1/public/reviews/**"};
+
     /**
      * Any website may post to the intake address, without credentials; every other path has no CORS
      * configuration, so browsers keep refusing other origins.
@@ -93,7 +96,8 @@ class SecurityConfiguration {
                                 PUBLIC_MESSAGES_PATH,
                                 PUBLIC_INBOUND_PATH,
                                 PUBLIC_UNSUBSCRIBE_PATH,
-                                PUBLIC_UNSUBSCRIBE_PATH + "/*"))
+                                PUBLIC_UNSUBSCRIBE_PATH + "/*")
+                        .ignoringRequestMatchers(PUBLIC_LINK_PATHS))
                 .cors(cors -> cors.configurationSource(publicIntakeCors()))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
@@ -103,6 +107,8 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, PUBLIC_UNSUBSCRIBE_PATH, PUBLIC_UNSUBSCRIBE_PATH + "/*")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, PUBLIC_UNSUBSCRIBE_PATH, PUBLIC_UNSUBSCRIBE_PATH + "/*")
+                        .permitAll()
+                        .requestMatchers(PUBLIC_LINK_PATHS)
                         .permitAll()
                         // Empty unless the local development seed password is set (DevAccountService)
                         .requestMatchers(HttpMethod.GET, "/api/v1/dev/accounts")

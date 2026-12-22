@@ -202,6 +202,11 @@ public class Lead extends OwnedEntity {
      * GST, which needs no quote. The lead is closed afterwards; its project is written by the caller.
      */
     LeadStageHistory win(LeadPipeline pipeline, BigDecimal agreedAmount, Instant now) {
+        return win(pipeline, agreedAmount, Optional.empty(), now);
+    }
+
+    /** Winning with a note for the stage history, e.g. that the customer accepted a quote online. */
+    LeadStageHistory win(LeadPipeline pipeline, BigDecimal agreedAmount, Optional<String> note, Instant now) {
         requireOpen();
         Stage current = pipeline.stage(stageId);
         Stage won = pipeline.won();
@@ -209,8 +214,7 @@ public class Lead extends OwnedEntity {
         stageId = won.id();
         closedAt = now;
         closedReason = null;
-        return new LeadStageHistory(
-                getId(), Optional.of(current.id()), won.id(), getAmount(), Optional.empty(), false, now);
+        return new LeadStageHistory(getId(), Optional.of(current.id()), won.id(), getAmount(), note, false, now);
     }
 
     /** What the project of this won lead takes over: the job, the amount and the owner with their team. */

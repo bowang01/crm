@@ -73,6 +73,17 @@ public class AuditLogService {
         auditLogRepository.save(new AuditLog(userId, AuditAction.STAGE_CORRECTION, "leads", leadId, clock.instant()));
     }
 
+    /** The checklist of a project signed off or opened again; entityType is the table name. No personal values. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordChecklist(UUID userId, boolean signed, UUID projectId) {
+        auditLogRepository.save(new AuditLog(
+                userId,
+                signed ? AuditAction.CHECKLIST_SIGN : AuditAction.CHECKLIST_REOPEN,
+                "projects",
+                projectId,
+                clock.instant()));
+    }
+
     /** An outside service linked (CONNECT) or unlinked (DISCONNECT); entityType is the table name. No tokens. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordConnection(UUID userId, boolean connected, String entityType, UUID entityId) {

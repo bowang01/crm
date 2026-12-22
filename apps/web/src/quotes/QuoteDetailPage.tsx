@@ -13,7 +13,7 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CircleCheck, CircleX, FileDown, Mail, Undo2 } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleX, FileDown, Link2, Mail, Undo2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -25,12 +25,14 @@ import {
 import type { QuoteResponse, QuoteResponseStatus } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import {
+  useFormatDate,
   useFormatDay,
   useFormatMoney,
   useFormatPercent,
   useFormatQuantity,
 } from "../shared/format";
 import { SendMessageModal } from "../messaging/SendMessageModal";
+import { quoteLink } from "./quoteLink";
 import { refreshQuotes } from "./quoteCache";
 import { QuoteStatusBadge } from "./QuoteStatusBadge";
 
@@ -84,13 +86,57 @@ export function QuoteDetailPage() {
           >
             {t("quote.pdf")}
           </Button>
+          <CopyLinkButton quote={data} />
           {data.lead.mayOpen && <EmailQuoteButton quote={data} />}
           <StatusButtons quote={data} />
         </Group>
       </Group>
+      <OnlineAnswer quote={data} />
       <Facts quote={data} />
       <Lines quote={data} />
     </Stack>
+  );
+}
+
+function CopyLinkButton({ quote }: { quote: QuoteResponse }) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      variant="default"
+      leftSection={<Link2 size={16} />}
+      title={t("quote.linkHint")}
+      onClick={() => {
+        void navigator.clipboard.writeText(quoteLink(quote.answerToken)).then(() => {
+          notifications.show({ color: "green", message: t("quote.linkCopied") });
+        });
+      }}
+    >
+      {t("quote.copyLink")}
+    </Button>
+  );
+}
+
+/** What the customer did on the quote page: accepted with their name, or declined with a reason. */
+function OnlineAnswer({ quote }: { quote: QuoteResponse }) {
+  const { t } = useTranslation();
+  const formatDate = useFormatDate();
+  if (quote.answeredAt === undefined) return null;
+  const date = formatDate(quote.answeredAt);
+  return quote.status === "ACCEPTED" ? (
+    <Alert color="teal" icon={<CircleCheck />}>
+      {t("quote.acceptedOnline", { name: quote.answeredByName ?? "", date })}
+    </Alert>
+  ) : (
+    <Alert color="gray" icon={<CircleX />}>
+      <Stack gap={2}>
+        <Text size="sm">{t("quote.declinedOnline", { date })}</Text>
+        {quote.answerNote && (
+          <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
+            {t("quote.declinedReason", { reason: quote.answerNote })}
+          </Text>
+        )}
+      </Stack>
+    </Alert>
   );
 }
 
@@ -113,7 +159,12 @@ function EmailQuoteButton({ quote }: { quote: QuoteResponse }) {
         <SendMessageModal
           subject={{ leadId: quote.lead.id }}
           channel="EMAIL"
-          quote={{ id: quote.id, number: quote.number, title: quote.title }}
+          quote={{
+            id: quote.id,
+            number: quote.number,
+            title: quote.title,
+            link: quoteLink(quote.answerToken),
+          }}
           onClose={() => {
             setOpen(false);
           }}

@@ -24,6 +24,7 @@ import nz.co.fernwork.crm.sales.project.dto.ProjectListItemResponse;
 import nz.co.fernwork.crm.sales.project.dto.ProjectResponse;
 import nz.co.fernwork.crm.sales.project.dto.ProjectResponse.ProjectCustomerResponse;
 import nz.co.fernwork.crm.sales.project.dto.UpdateProjectRequest;
+import nz.co.fernwork.crm.sales.spi.ProjectCompletedListener;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LinkedProjectStage;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
@@ -51,6 +52,7 @@ public class ProjectService {
     private final ProjectQueries projectQueries;
     private final CustomerService customerService;
     private final SettingsLinkService settingsLinkService;
+    private final List<ProjectCompletedListener> projectCompletedListeners;
     private final CurrentUser currentUser;
     private final Clock clock;
 
@@ -59,12 +61,14 @@ public class ProjectService {
             ProjectQueries projectQueries,
             CustomerService customerService,
             SettingsLinkService settingsLinkService,
+            List<ProjectCompletedListener> projectCompletedListeners,
             CurrentUser currentUser,
             Clock clock) {
         this.projectRepository = projectRepository;
         this.projectQueries = projectQueries;
         this.customerService = customerService;
         this.settingsLinkService = settingsLinkService;
+        this.projectCompletedListeners = projectCompletedListeners;
         this.currentUser = currentUser;
         this.clock = clock;
     }
@@ -208,6 +212,11 @@ public class ProjectService {
         List<LinkedProjectStage> stages = settingsLinkService.lockProjectStages();
         project.moveTo(stages, request.stageId(), clock.instant());
         projectRepository.flush();
+        if (project.getCompletedAt().isPresent()) {
+            project.getOwnerId()
+                    .ifPresent(ownerId ->
+                            projectCompletedListeners.forEach(listener -> listener.projectCompleted(id, ownerId)));
+        }
         return get(id);
     }
 

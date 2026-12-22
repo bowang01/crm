@@ -12,6 +12,7 @@ import {
   Plug,
   Receipt,
   ShieldCheck,
+  Star,
   Upload,
   Tag,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import { Link, useParams } from "react-router";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { BillingSettings } from "./BillingSettings";
 import { CompanyProfileSettings } from "./CompanyProfileSettings";
+import { DeliverySettings } from "./DeliverySettings";
 import { EnquiryTypeSettings } from "./EnquiryTypeSettings";
 import { ImportSettings } from "./ImportSettings";
 import { InboxAddressSettings } from "./InboxAddressSettings";
@@ -43,6 +45,7 @@ interface Section {
     | "messageTemplate.title"
     | "inboxSettings.title"
     | "xero.title"
+    | "deliverySettings.title"
     | "lifecycle.lead"
     | "lifecycle.project"
     | "lifecycle.customer"
@@ -83,6 +86,12 @@ const groups: {
         content: <InboxAddressSettings />,
       },
       { key: "xero", labelKey: "xero.title", icon: Landmark, content: <XeroSettings /> },
+      {
+        key: "reviews",
+        labelKey: "deliverySettings.title",
+        icon: Star,
+        content: <DeliverySettings />,
+      },
       {
         key: "templates",
         labelKey: "messageTemplate.title",

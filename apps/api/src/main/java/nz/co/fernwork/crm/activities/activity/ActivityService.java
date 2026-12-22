@@ -237,6 +237,29 @@ public class ActivityService {
         return activity.getId();
     }
 
+    /**
+     * Writes a NOTE activity dated now, by the signed-in member, for the system's own records such as a signed
+     * checklist (docs/adr/0010-delivery-wrap-up.md). The record is locked by the caller. Returns its id.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID recordNote(WorkRecord record, String content) {
+        CurrentMember member = currentUser.requireMember();
+        Instant now = clock.instant();
+        Activity activity = activityRepository.save(Activity.record(
+                record.customerId(),
+                record.leadId(),
+                record.projectId(),
+                ActivityType.NOTE,
+                content,
+                now,
+                Optional.empty(),
+                now,
+                member.userId(),
+                member.teamId()));
+        activityRepository.flush();
+        return activity.getId();
+    }
+
     /** The colleagues named in a note are told, when each is an active member who may open the record. */
     private void mention(CreateActivityRequest request, WorkRecord record, CurrentMember member) {
         Set<UUID> ids = new LinkedHashSet<>(orEmpty(request.mentionIds()).orElse(List.of()));

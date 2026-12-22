@@ -32,5 +32,12 @@ interface CustomerRepository extends Repository<Customer, UUID> {
             """, nativeQuery = true)
     Optional<Customer> findAndLockIgnoringScope(UUID tenantId, UUID id);
 
+    /** The email consent of a customer, without a lock and ignoring the access scope. Native: the tenant is written here. */
+    @Query(value = """
+            select email_consent from customers
+            where tenant_id = :tenantId and id = :id and deleted_at is null
+            """, nativeQuery = true)
+    Optional<String> findEmailConsentIgnoringScope(UUID tenantId, UUID id);
+
     void flush();
 }
