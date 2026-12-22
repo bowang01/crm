@@ -50,6 +50,7 @@ Status: the phase 1 tables are created by apps/api/src/main/resources/db/migrati
 | 42  | reviews                   | A customer's review of a finished project              | Owned    | 2     |
 | 43  | project_checklists        | The checklist of a project and its sign-off            | Child    | 2     |
 | 44  | project_checklist_items   | Items of a project checklist                           | Child    | 2     |
+| 45  | conversations             | One email exchange with one outside address            | Owned    | 2     |
 
 - Phase 2, not designed in detail yet: billing (Stripe), custom fields, two-factor sign-in.
 - Spring Session and JobRunr bring their own tables. They go in separate `session` and `jobs` schemas and are not described here.
@@ -367,7 +368,7 @@ Everybody the business knows. One row is one person.
 | country_code                 | varchar(2)   | no   | Default NZ                                                 |
 | stage_id                     | uuid         | yes  | FK to lifecycle_stages (CUSTOMER). Null while Enquiry only |
 | enquiry_type_id              | uuid         | yes  | FK to enquiry_types: what they asked about first           |
-| source_id                    | uuid         | no   | FK to lead_sources. Cannot change                          |
+| source_id                    | uuid         | yes  | FK to lead_sources, when known. Cannot change once set     |
 | source_detail                | varchar(300) | yes  | e.g. the name of the event or list                         |
 | privacy_notice_status        | varchar(30)  | no   | NOT_REQUIRED, PENDING, NOTIFIED (IPP3A)                    |
 | privacy_notified_at          | timestamptz  | yes  |                                                            |
@@ -397,7 +398,7 @@ Everybody the business knows. One row is one person.
 | expected_close_date   | date          | yes  |                                                         |
 | closed_at             | timestamptz   | yes  | Set when the stage is an outcome                        |
 | closed_reason         | varchar(500)  | yes  | Required for LOST and DISQUALIFIED                      |
-| source_id             | uuid          | no   | FK to lead_sources. Cannot change                       |
+| source_id             | uuid          | yes  | FK to lead_sources, when known. Cannot change once set  |
 | source_detail         | varchar(300)  | yes  |                                                         |
 | privacy_notice_status | varchar(30)   | no   | NOT_REQUIRED, PENDING, NOTIFIED (IPP3A)                 |
 | privacy_notified_at   | timestamptz   | yes  |                                                         |
@@ -718,6 +719,58 @@ Mail that reached the business's inbox address. Shared group: no owner; the role
 - Indexes: (tenant_id, received_at desc), (tenant_id, lower(from_email)), (tenant_id, read_at) where read_at is null, (tenant_id, reply_to_sent_id).
 - The privacy purge deletes the messages whose sender email is the customer's email, and the messages filed on the customer's records.
 
+## Conversation tables (phase 2)
+
+Design: docs/adr/0011-conversations-mailboxes-and-pool-assignment.md. Sprint 16 part 1 (V16: conversations), Sprint 16 part 2 (V17: pool assignment) and Sprint 17 (V18: personal mailboxes).
+
+### conversations
+
+One email exchange between the business and one outside address. Owned, but not through the access-scope filter alone: an unlinked one has no owner and is seen by the mailbox rules (shared: the switch can_use_inbox; personal: only mailbox_user_id); a linked one follows its record, like activities.
+
+Link columns: customer_id, lead_id, project_id as for activities, all null until linked.
+
+| Column             | Type         | Null | Notes                                                                                         |
+| ------------------ | ------------ | ---- | --------------------------------------------------------------------------------------------- |
+| mailbox            | varchar(30)  | no   | SHARED, PERSONAL                                                                              |
+| mailbox_user_id    | uuid         | yes  | PERSONAL only: whose mailbox (tenant_memberships). Set exactly when mailbox is PERSONAL (V18) |
+| outside_email      | varchar(256) | no   | The customer's side; stored as received, compared in lowercase                                |
+| outside_name       | varchar(200) | yes  |                                                                                               |
+| subject            | varchar(500) | yes  | Of the first message                                                                          |
+| provider_thread_id | varchar(300) | yes  | PERSONAL: Microsoft's conversationId (V18)                                                    |
+| last_message_at    | timestamptz  | no   | Time of the newest message, for the lists                                                     |
+| owner_id           | uuid         | yes  | Owner of the linked record (lead, else project, else customer); null while unlinked           |
+| team_id            | uuid         | yes  | As for other owned rows                                                                       |
+| linked_at          | timestamptz  | yes  | Set exactly when customer_id is                                                               |
+| linked_by_id       | uuid         | yes  | The member who linked it; null for automatic assignment and filed replies                     |
+
+- CHECK: customer_id is null exactly when linked_at is null; lead_id and project_id need customer_id.
+- Indexes (V16): (tenant_id, mailbox, last_message_at desc), (tenant_id, owner_id, last_message_at desc), (tenant_id, lower(outside_email)), and (tenant_id, x) for customer_id, lead_id, project_id, team_id, linked_by_id and created_by_id. V18 adds (tenant_id, mailbox_user_id, last_message_at desc) where mailbox_user_id is not null, and (tenant_id, mailbox_user_id, provider_thread_id) where provider_thread_id is not null.
+- Handing over or winning a record moves owner_id, team_id and the lead and project links, like tasks.
+- The privacy purge deletes the conversations of the customer's records and those whose outside_email is the customer's email, after their messages.
+
+New columns in Sprint 16 part 1 (V16):
+
+- inbox_messages.conversation_id (uuid, null): FK to conversations. CHECK: set on every live row (deleted_at is not null or conversation_id is not null); the deleted marker rows that only remember a Message-ID have none. Index (tenant_id, conversation_id, received_at)
+- inbox_messages.in_reply_to (varchar(300), null) and inbox_messages.reference_ids (jsonb, not null, default []): Message-IDs named by the mail, used only to find its conversation
+- sent_messages.conversation_id (uuid, null): FK to conversations; set for every EMAIL, null for SMS. CHECK: channel EMAIL exactly when it is set. Index (tenant_id, conversation_id, created_at)
+- sent_messages.internet_message_id (varchar(300), null): the Message-ID the CRM sent the email with. Index (tenant_id, internet_message_id) where it is set
+
+The backfill gives each sent email a conversation linked to its record, puts a reply from the same address into the conversation of the sent message it answers, and gives every other live inbox message a SHARED conversation of its own, linked when the message was saved, with the owner of that record.
+
+New columns in Sprint 16 part 2 (V17):
+
+- pool_enquiries.conversation_id (uuid, null): FK to conversations, for platform mail; ON DELETE SET NULL (conversation_id), because the privacy purge may remove the conversation first. Index (tenant_id, conversation_id) where it is set
+- lead_sources.assign_mode (varchar(30), not null, default MANUAL): MANUAL, AUTO. lead_sources.assign_to_user_id (uuid, null, FK (tenant_id, user_id) to tenant_memberships; set only for AUTO) and lead_sources.default_enquiry_type_id (uuid, null, FK to enquiry_types; optional for both modes, given to leads of enquiries that name no type). CHECK: AUTO needs the member and a kind of WEBSITE or PLATFORM. Indexes on both where set
+- customers.source_id and leads.source_id become nullable (ADR 0012): the source is recorded when known
+- tenant_memberships.accepting_work (boolean, not null, default true): false pauses automatic pool assignments
+
+New columns in Sprint 17 (V18):
+
+- conversations.mailbox_user_id and conversations.provider_thread_id (see the table above)
+- calendar_connections.mail_enabled (boolean, not null, default false), mail_delta_link (text, null, Graph's delta link of the Inbox folder; not returned by the API), mail_synced_at (timestamptz, null)
+- inbox_messages.mailbox_user_id (uuid, null): set for personal mail; the unique Message-ID index becomes (tenant_id, coalesce(mailbox_user_id, zero uuid), internet_message_id), so the same mail in two members' mailboxes is kept twice
+- sent_messages.sent_via (varchar(30), not null, default PLATFORM): PLATFORM, MAILBOX
+
 ## Integration tables (phase 2)
 
 Design: docs/adr/0009-outlook-calendar-and-xero-invoices.md. Also in this sprint: roles.can_create_invoices (boolean, not null, default false; the migration sets it true for roles with can_manage_settings, new default Manager and Admin get true).
@@ -826,14 +879,14 @@ Owned: the owner is the project's owner at the time; access follows the project,
 
 Child of projects. V15.
 
-| Column                  | Type         | Null | Notes                                       |
-| ----------------------- | ------------ | ---- | ------------------------------------------- |
-| project_id              | uuid         | no   | FK to projects                              |
-| signed_at               | timestamptz  | yes  | Null while not signed off                   |
-| signer_name             | varchar(200) | yes  | Personal information                        |
-| signed_by_id            | uuid         | yes  | The member who collected the signature      |
-| signature_attachment_id | uuid         | yes  | FK to attachments; the PNG of the signature |
-| items_changed_at | timestamptz | no | When the items were last saved; saving always changes it, so the version moves |
+| Column                  | Type         | Null | Notes                                                                          |
+| ----------------------- | ------------ | ---- | ------------------------------------------------------------------------------ |
+| project_id              | uuid         | no   | FK to projects                                                                 |
+| signed_at               | timestamptz  | yes  | Null while not signed off                                                      |
+| signer_name             | varchar(200) | yes  | Personal information                                                           |
+| signed_by_id            | uuid         | yes  | The member who collected the signature                                         |
+| signature_attachment_id | uuid         | yes  | FK to attachments; the PNG of the signature                                    |
+| items_changed_at        | timestamptz  | no   | When the items were last saved; saving always changes it, so the version moves |
 
 - Unique: (tenant_id, project_id) where deleted_at is null.
 - CHECK: signed_at, signer_name, signed_by_id and signature_attachment_id are all set or all null.

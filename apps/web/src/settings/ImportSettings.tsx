@@ -53,7 +53,7 @@ export function ImportSettings() {
       : code;
 
   const start = async () => {
-    if (file === null || sourceId === null) return;
+    if (file === null) return;
     if (file.size > MAX_BYTES) {
       notifications.show({ color: "red", message: t("import.tooBig") });
       return;
@@ -64,7 +64,8 @@ export function ImportSettings() {
       const job = await importCustomers(
         { file },
         {
-          sourceId,
+          // The source is optional
+          ...(sourceId === null ? {} : { sourceId }),
           ...(sourceDetail.trim() ? { sourceDetail: sourceDetail.trim() } : {}),
           ...(ownerId ? { ownerId } : {}),
         },
@@ -115,6 +116,7 @@ export function ImportSettings() {
         value={sourceId}
         onChange={setSourceId}
         searchable
+        clearable
       />
       <TextInput
         label={t("customer.sourceDetail")}
@@ -136,7 +138,7 @@ export function ImportSettings() {
       <Group>
         <Button
           leftSection={<Upload size={16} />}
-          disabled={file === null || sourceId === null}
+          disabled={file === null}
           loading={busy}
           onClick={() => {
             void start();

@@ -10,7 +10,7 @@ import java.util.UUID;
 public record NewLeadCustomer(
         Optional<UUID> customerId,
         Optional<LeadPerson> person,
-        UUID sourceId,
+        Optional<UUID> sourceId,
         Optional<String> sourceDetail,
         Optional<UUID> enquiryTypeId,
         UUID ownerId) {}

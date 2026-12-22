@@ -29,6 +29,7 @@ import {
 import type { CreateLeadSourceRequestKind, LeadSourceResponse } from "../api/generated/model";
 import { ApiError, apiErrorKey } from "../api/http";
 import { IntakeAddressModal } from "./IntakeAddressModal";
+import { SourceAssignmentModal } from "./SourceAssignmentModal";
 import {
   ActiveBadge,
   RowMenu,
@@ -47,6 +48,7 @@ export function LeadSourceSettings() {
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<{ source?: LeadSourceResponse }>();
   const [address, setAddress] = useState<LeadSourceResponse>();
+  const [assigning, setAssigning] = useState<LeadSourceResponse>();
   const sources = useListLeadSources({ page, pageSize: SETTINGS_PAGE_SIZE });
   const shownPage = previousPageIfEmpty(page, sources.data?.items);
   if (shownPage !== page) setPage(shownPage);
@@ -133,7 +135,22 @@ export function LeadSourceSettings() {
                     </Button>
                   )}
                 </Table.Td>
-                <Table.Td>{t(`sources.kinds.${source.kind}`)}</Table.Td>
+                <Table.Td>
+                  {t(`sources.kinds.${source.kind}`)}
+                  {source.kind !== "MANUAL" && (
+                    <div>
+                      <Button
+                        size="compact-xs"
+                        variant="subtle"
+                        onClick={() => {
+                          setAssigning(source);
+                        }}
+                      >
+                        {t(`sources.assignModes.${source.assignMode}`)}
+                      </Button>
+                    </div>
+                  )}
+                </Table.Td>
                 <Table.Td>
                   {source.thirdParty ? (
                     <Badge color="yellow">{t("sources.noticeNeeded")}</Badge>
@@ -193,6 +210,15 @@ export function LeadSourceSettings() {
             setAddress(undefined);
           }}
           onChanged={() => void refresh()}
+        />
+      )}
+      {assigning && (
+        <SourceAssignmentModal
+          source={assigning}
+          onClose={() => {
+            setAssigning(undefined);
+          }}
+          onSaved={() => void refresh()}
         />
       )}
       {dialog && (

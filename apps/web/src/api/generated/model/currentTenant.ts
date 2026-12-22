@@ -8,6 +8,8 @@ import type { Role } from './role';
 import type { Team } from './team';
 
 export interface CurrentTenant {
+  /** False: the member has paused automatic pool assignments */
+  acceptingWork: boolean;
   currency: string;
   id: string;
   locale: string;

@@ -21,7 +21,7 @@ public record CustomerListItemResponse(
         Optional<String> email,
         @Schema(requiredMode = REQUIRED) boolean enquiryOnly,
         Optional<CustomerStageResponse> stage,
-        @Schema(requiredMode = REQUIRED) CustomerSourceResponse source,
+        Optional<CustomerSourceResponse> source,
         @Schema(requiredMode = REQUIRED) PrivacyNoticeStatus privacyNoticeStatus,
         Optional<CustomerRefResponse> owner,
         @Schema(requiredMode = REQUIRED) Instant createdAt) {}

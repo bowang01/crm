@@ -83,6 +83,7 @@ export function sessionIn(
             timeZone: "Pacific/Auckland",
             currency: "NZD",
             locale: "en-NZ",
+            acceptingWork: true,
             role: {
               id: "r-1",
               name: "Sales rep",

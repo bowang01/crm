@@ -11,4 +11,7 @@ record LeadSourceRow(
         boolean active,
         String intakeKey,
         String intakeMailKey,
+        AssignMode assignMode,
+        UUID assignToUserId,
+        UUID defaultEnquiryTypeId,
         int version) {}

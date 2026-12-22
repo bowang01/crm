@@ -22,7 +22,7 @@ public record LeadListItemResponse(
         Optional<String> email,
         @Schema(requiredMode = REQUIRED) LeadStageResponse stage,
         Optional<LeadRefResponse> enquiryType,
-        @Schema(requiredMode = REQUIRED) LeadRefResponse source,
+        Optional<LeadRefResponse> source,
         Optional<BigDecimal> amount,
         @Schema(requiredMode = REQUIRED) boolean hasQuote,
         Optional<LocalDate> expectedCloseDate,

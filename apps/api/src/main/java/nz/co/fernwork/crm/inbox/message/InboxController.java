@@ -4,9 +4,10 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
-import nz.co.fernwork.crm.inbox.message.dto.InboxMessageResponse;
+import nz.co.fernwork.crm.inbox.message.dto.ConversationResponse;
+import nz.co.fernwork.crm.inbox.message.dto.ConversationSummaryResponse;
 import nz.co.fernwork.crm.inbox.message.dto.InboxSummaryResponse;
-import nz.co.fernwork.crm.inbox.message.dto.SaveInboxMessageRequest;
+import nz.co.fernwork.crm.inbox.message.dto.LinkConversationRequest;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
 import org.springframework.http.HttpStatus;
@@ -20,51 +21,55 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The inbox: needs the role switch "use the inbox". */
+/**
+ * The inbox as conversations. Assigned to me is every member's; the shared mailbox needs the role switch "use the
+ * inbox" (docs/adr/0011-conversations-mailboxes-and-pool-assignment.md).
+ */
 @RestController
 @RequestMapping("/api/v1/inbox")
 class InboxController {
 
-    private final InboxMessageService inboxMessageService;
+    private final InboxThreadService inboxThreadService;
 
-    InboxController(InboxMessageService inboxMessageService) {
-        this.inboxMessageService = inboxMessageService;
+    InboxController(InboxThreadService inboxThreadService) {
+        this.inboxThreadService = inboxThreadService;
     }
 
-    @GetMapping
-    PageResponse<InboxMessageResponse> listInboxMessages(
+    @GetMapping("/conversations")
+    PageResponse<ConversationSummaryResponse> listConversations(
+            @RequestParam(defaultValue = "ASSIGNED") InboxList list,
             @RequestParam(defaultValue = "ALL") InboxFilter filter,
             @RequestParam(defaultValue = PageParams.DEFAULT_PAGE) @Min(1) int page,
             @RequestParam(defaultValue = PageParams.DEFAULT_PAGE_SIZE) @Min(1) @Max(PageParams.MAX_PAGE_SIZE)
                     int pageSize) {
-        return inboxMessageService.list(filter, new PageParams(page, pageSize));
+        return inboxThreadService.list(list, filter, new PageParams(page, pageSize));
     }
 
-    /** How many messages nobody has opened yet, for the menu. */
+    /** How many received messages wait unopened, for the menu. */
     @GetMapping("/summary")
     InboxSummaryResponse getInboxSummary() {
-        return inboxMessageService.summary();
+        return inboxThreadService.summary();
     }
 
-    @GetMapping("/{id}")
-    InboxMessageResponse getInboxMessage(@PathVariable UUID id) {
-        return inboxMessageService.get(id);
+    @GetMapping("/conversations/{id}")
+    ConversationResponse getConversation(@PathVariable UUID id) {
+        return inboxThreadService.get(id);
     }
 
-    @PostMapping("/{id}/read")
-    InboxMessageResponse markInboxMessageRead(@PathVariable UUID id) {
-        return inboxMessageService.markRead(id);
+    @PostMapping("/conversations/{id}/read")
+    ConversationResponse markConversationRead(@PathVariable UUID id) {
+        return inboxThreadService.markRead(id);
     }
 
-    /** Saves the message to one customer, lead or project as an EMAIL activity. */
-    @PostMapping("/{id}/save")
-    InboxMessageResponse saveInboxMessage(@PathVariable UUID id, @Valid @RequestBody SaveInboxMessageRequest body) {
-        return inboxMessageService.saveTo(id, body);
+    /** Links the conversation to one customer, lead or project; its mail becomes EMAIL activities there. */
+    @PostMapping("/conversations/{id}/link")
+    ConversationResponse linkConversation(@PathVariable UUID id, @Valid @RequestBody LinkConversationRequest body) {
+        return inboxThreadService.link(id, body);
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/conversations/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteInboxMessage(@PathVariable UUID id) {
-        inboxMessageService.delete(id);
+    void deleteConversation(@PathVariable UUID id) {
+        inboxThreadService.delete(id);
     }
 }

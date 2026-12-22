@@ -4,10 +4,14 @@
  * Fernwork CRM API
  * OpenAPI spec version: v1
  */
+import type { LeadSourceResponseAssignMode } from './leadSourceResponseAssignMode';
 import type { LeadSourceResponseKind } from './leadSourceResponseKind';
 
 export interface LeadSourceResponse {
   active: boolean;
+  assignMode: LeadSourceResponseAssignMode;
+  assignToUserId?: string;
+  defaultEnquiryTypeId?: string;
   id: string;
   inUse?: boolean;
   intakeKey?: string;

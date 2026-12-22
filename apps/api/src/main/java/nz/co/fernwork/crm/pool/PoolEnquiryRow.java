@@ -21,4 +21,5 @@ record PoolEnquiryRow(
         Instant createdAt,
         int version,
         boolean consentEmail,
-        boolean consentSms) {}
+        boolean consentSms,
+        UUID conversationId) {}

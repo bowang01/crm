@@ -434,7 +434,7 @@ function Details({ lead }: { lead: LeadResponse }) {
     [t("lead.owner"), lead.owner?.name],
     [t("lead.enquiryType"), lead.enquiryType?.name],
     [t("lead.siteAddress"), lead.siteAddress],
-    [t("lead.source"), [lead.source.name, lead.sourceDetail].filter(Boolean).join(", ")],
+    [t("lead.source"), [lead.source?.name, lead.sourceDetail].filter(Boolean).join(", ")],
     [t("lead.created"), formatDate(lead.createdAt)],
   ];
   return (

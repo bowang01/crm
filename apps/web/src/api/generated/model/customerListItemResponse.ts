@@ -20,6 +20,6 @@ export interface CustomerListItemResponse {
   owner?: CustomerRefResponse;
   phone?: string;
   privacyNoticeStatus: CustomerListItemResponsePrivacyNoticeStatus;
-  source: CustomerSourceResponse;
+  source?: CustomerSourceResponse;
   stage?: CustomerStageResponse;
 }

@@ -74,7 +74,6 @@ export function EditLeadModal({ lead, onClose }: ModalProps) {
     },
     validate: {
       name: (value) => (value.trim() === "" ? t("lead.nameRequired") : null),
-      enquiryTypeId: (value) => (value === null ? t("lead.enquiryTypeRequired") : null),
     },
   });
   // A hidden enquiry type stays on a lead that has it
@@ -91,14 +90,12 @@ export function EditLeadModal({ lead, onClose }: ModalProps) {
       <form
         noValidate
         onSubmit={form.onSubmit((values) => {
-          if (values.enquiryTypeId === null) {
-            return;
-          }
           update.mutate({
             id: lead.id,
             data: {
               name: values.name.trim(),
-              enquiryTypeId: values.enquiryTypeId,
+              // Left out: the lead has no enquiry type
+              ...(values.enquiryTypeId === null ? {} : { enquiryTypeId: values.enquiryTypeId }),
               description: values.description.trim() || undefined,
               siteAddress: values.siteAddress.trim() || undefined,
               wantedDate: values.wantedDate ?? undefined,
@@ -119,7 +116,7 @@ export function EditLeadModal({ lead, onClose }: ModalProps) {
           <SimpleGrid cols={{ base: 1, sm: 2 }}>
             <Select
               label={t("lead.enquiryType")}
-              required
+              clearable
               data={typeOptions}
               {...selectState(enquiryTypes)}
               {...form.getInputProps("enquiryTypeId")}

@@ -1,13 +1,18 @@
 package nz.co.fernwork.crm.pool;
 
 import java.time.Clock;
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import nz.co.fernwork.crm.pool.PoolEnquiryQueries.Filter;
 import nz.co.fernwork.crm.pool.dto.PoolEnquiryResponse;
 import nz.co.fernwork.crm.pool.dto.PoolEnquiryResponse.PoolRefResponse;
 import nz.co.fernwork.crm.pool.dto.PoolSummaryResponse;
-import nz.co.fernwork.crm.pool.spi.PoolTakeService.FormConsent;
+import nz.co.fernwork.crm.pool.spi.PoolTakeService.EnquiryForLead;
+import nz.co.fernwork.crm.pool.spi.PoolTakeService.Taken;
+import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
+import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LinkedSource;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
@@ -30,6 +35,7 @@ public class PoolService {
     private final PoolEnquiryRepository poolEnquiryRepository;
     private final PoolEnquiryQueries poolEnquiryQueries;
     private final AuditLogService auditLogService;
+    private final SettingsLinkService settingsLinkService;
     private final CurrentUser currentUser;
     private final Clock clock;
 
@@ -37,11 +43,13 @@ public class PoolService {
             PoolEnquiryRepository poolEnquiryRepository,
             PoolEnquiryQueries poolEnquiryQueries,
             AuditLogService auditLogService,
+            SettingsLinkService settingsLinkService,
             CurrentUser currentUser,
             Clock clock) {
         this.poolEnquiryRepository = poolEnquiryRepository;
         this.poolEnquiryQueries = poolEnquiryQueries;
         this.auditLogService = auditLogService;
+        this.settingsLinkService = settingsLinkService;
         this.currentUser = currentUser;
         this.clock = clock;
     }
@@ -83,15 +91,67 @@ public class PoolService {
      * keep the source of the enquiry. A colleague who was first makes this fail with CONFLICT.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public FormConsent takeForLead(UUID id, UUID sourceId, UUID leadId) {
-        CurrentMember member = currentUser.requirePoolUser();
+    public Taken takeForLead(UUID id, UUID sourceId, UUID leadId, boolean automatic) {
+        CurrentMember member = automatic ? requireAssignee(sourceId) : currentUser.requirePoolUser();
         PoolEnquiry enquiry = findAndLock(id);
         if (!enquiry.getSourceId().equals(sourceId)) {
             throw new CrmException(ErrorCode.VALIDATION_FAILED, "A lead from the pool keeps the source of the enquiry");
         }
         enquiry.take(leadId, member.userId(), clock.instant());
         poolEnquiryRepository.flush();
-        return new FormConsent(enquiry.isConsentEmail(), enquiry.isConsentSms());
+        return new Taken(enquiry.isConsentEmail(), enquiry.isConsentSms(), enquiry.getConversationId());
+    }
+
+    /**
+     * What a lead made from the open enquiry in one step gets (claiming or automatic assignment). Read without a
+     * lock: the lead is written first and takeForLead locks the enquiry after it (docs/architecture.md, "Records of
+     * one customer"). Claiming needs the switch "use the pool"; automatic assignment runs only as the member the
+     * source assigns to. CONFLICT when it was taken or discarded.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public EnquiryForLead forLead(UUID id, boolean automatic) {
+        if (!automatic) {
+            currentUser.requirePoolUser();
+        }
+        PoolEnquiryRow row = poolEnquiryQueries.find(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+        if (automatic) {
+            requireAssignee(row.sourceId());
+        }
+        if (row.status() != PoolEnquiryStatus.OPEN) {
+            throw new CrmException(ErrorCode.CONFLICT, "The enquiry was already taken or discarded");
+        }
+        Optional<UUID> defaultType =
+                settingsLinkService.lockSource(row.sourceId()).flatMap(LinkedSource::defaultEnquiryTypeId);
+        return new EnquiryForLead(
+                row.sourceId(),
+                Optional.ofNullable(row.sourceDetail()),
+                Optional.ofNullable(row.enquiryTypeId()).or(() -> defaultType),
+                PoolLeadNames.of(row.sourceDetail(), row.name()),
+                row.name(),
+                Optional.ofNullable(row.companyName()),
+                Optional.ofNullable(row.phone()),
+                Optional.ofNullable(row.email()),
+                Optional.ofNullable(row.message()));
+    }
+
+    /** The open enquiries of these conversations; the shared inbox marks them "In the pool". */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Set<UUID> conversationsInPool(Collection<UUID> conversationIds) {
+        return conversationIds.isEmpty() ? Set.of() : poolEnquiryQueries.openConversations(conversationIds);
+    }
+
+    /** The member the source gives its enquiries to automatically; FORBIDDEN for anybody else. */
+    private CurrentMember requireAssignee(UUID sourceId) {
+        CurrentMember member = currentUser.requireMember();
+        boolean assignee = settingsLinkService
+                .lockSource(sourceId)
+                .flatMap(LinkedSource::autoAssignTo)
+                .filter(member.userId()::equals)
+                .isPresent();
+        if (!assignee) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        return member;
     }
 
     private PoolEnquiry findAndLock(UUID id) {
@@ -116,6 +176,7 @@ public class PoolService {
                 row.createdAt(),
                 row.version(),
                 row.consentEmail(),
-                row.consentSms());
+                row.consentSms(),
+                Optional.ofNullable(row.conversationId()));
     }
 }

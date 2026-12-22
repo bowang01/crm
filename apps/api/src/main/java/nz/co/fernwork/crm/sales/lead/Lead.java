@@ -76,7 +76,7 @@ public class Lead extends OwnedEntity {
     @Column(name = "closed_reason", length = 500)
     private String closedReason;
 
-    @Column(name = "source_id", nullable = false, updatable = false)
+    @Column(name = "source_id", updatable = false)
     private UUID sourceId;
 
     @Column(name = "source_detail", length = 300, updatable = false)
@@ -92,14 +92,15 @@ public class Lead extends OwnedEntity {
     protected Lead() {}
 
     /**
-     * A new lead at the first open stage. Data from a third-party source needs a privacy notice (IPP3A).
-     * The caller saves the lead, then the returned first history row.
+     * A new lead at the first open stage. Data from a third-party source needs a privacy notice (IPP3A); without
+     * a source the data counts as given by the person. The caller saves the lead, then the returned first history
+     * row.
      */
     static Lead create(
             UUID customerId,
             LeadJob job,
             LeadPerson person,
-            UUID sourceId,
+            Optional<UUID> sourceId,
             Optional<String> sourceDetail,
             boolean thirdPartySource,
             UUID ownerId,
@@ -112,7 +113,7 @@ public class Lead extends OwnedEntity {
         lead.jobTitle = person.jobTitle().orElse(null);
         lead.phone = person.phone().orElse(null);
         lead.email = person.email().orElse(null);
-        lead.sourceId = sourceId;
+        lead.sourceId = sourceId.orElse(null);
         lead.sourceDetail = sourceDetail.orElse(null);
         lead.privacyNoticeStatus = thirdPartySource ? PrivacyNoticeStatus.PENDING : PrivacyNoticeStatus.NOT_REQUIRED;
         Stage first = pipeline.first();

@@ -23,7 +23,7 @@ export interface LeadListItemResponse {
   personName: string;
   phone?: string;
   privacyNoticeStatus: LeadListItemResponsePrivacyNoticeStatus;
-  source: LeadRefResponse;
+  source?: LeadRefResponse;
   stage: LeadStageResponse;
   version: number;
 }

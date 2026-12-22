@@ -18,6 +18,9 @@ import nz.co.fernwork.crm.activities.spi.MessageActivityService;
 import nz.co.fernwork.crm.inbox.message.InboundAddressLookup.SentMessageTarget;
 import nz.co.fernwork.crm.inbox.message.InboundAddressLookup.SourceTarget;
 import nz.co.fernwork.crm.inbox.message.InboxMessage.Received;
+import nz.co.fernwork.crm.messaging.spi.InboxConversationService;
+import nz.co.fernwork.crm.messaging.spi.InboxConversationService.Link;
+import nz.co.fernwork.crm.messaging.spi.InboxConversationService.Summary;
 import nz.co.fernwork.crm.pool.spi.PoolMailIntakeService;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
@@ -42,12 +45,21 @@ public class InboundMailService {
     private static final Logger LOG = LoggerFactory.getLogger(InboundMailService.class);
     private static final int MAX_BODY = 50_000;
     private static final String REPLY_PREFIX = "reply+";
+    private static final int STORE_ATTEMPTS = 3;
+
+    /** The conversation was linked or unlinked while the mail was being stored. */
+    private static final class LinkChangedException extends RuntimeException {
+        LinkChangedException() {
+            super(null, null, false, false);
+        }
+    }
 
     private final InboundAddressLookup inboundAddressLookup;
     private final TenantWorkService tenantWorkService;
     private final InboxMessageRepository inboxMessageRepository;
     private final MessageActivityService messageActivityService;
     private final PoolMailIntakeService poolMailIntakeService;
+    private final InboxConversationService inboxConversationService;
     private final InboundRateLimiter inboundRateLimiter;
     private final JdbcClient jdbcClient;
     private final Clock clock;
@@ -60,6 +72,7 @@ public class InboundMailService {
             InboxMessageRepository inboxMessageRepository,
             MessageActivityService messageActivityService,
             PoolMailIntakeService poolMailIntakeService,
+            InboxConversationService inboxConversationService,
             InboundRateLimiter inboundRateLimiter,
             JdbcClient jdbcClient,
             Clock clock,
@@ -70,6 +83,7 @@ public class InboundMailService {
         this.inboxMessageRepository = inboxMessageRepository;
         this.messageActivityService = messageActivityService;
         this.poolMailIntakeService = poolMailIntakeService;
+        this.inboxConversationService = inboxConversationService;
         this.inboundRateLimiter = inboundRateLimiter;
         this.jdbcClient = jdbcClient;
         this.clock = clock;
@@ -125,32 +139,68 @@ public class InboundMailService {
         return reasons;
     }
 
+    /**
+     * Stores received mail in its conversation (docs/adr/0011-conversations-mailboxes-and-pool-assignment.md): the
+     * one of the sent message it answers, else the one holding a message it names, always with the same outside
+     * address, else a new one. Mail that joins a linked conversation is filed on its record at once, as an activity
+     * of the conversation's owner (or of whoever sent the answered message), who is told about it.
+     */
     private void store(UUID tenantId, JsonNode mail, Optional<SentMessageTarget> reply) {
         inboundRateLimiter.hit(tenantId);
         Received received = received(mail);
+        for (int attempt = 1; ; attempt++) {
+            try {
+                storeOnce(tenantId, received, reply);
+                return;
+            } catch (LinkChangedException e) {
+                if (attempt == STORE_ATTEMPTS) {
+                    throw new IllegalStateException("The conversation kept changing while mail was stored", e);
+                }
+            }
+        }
+    }
+
+    /**
+     * One try at storing: the link is read before the customer is locked, then checked again once the conversation
+     * is locked. A link made in between rolls this back (LinkChangedException) and the next try files the mail.
+     */
+    private void storeOnce(UUID tenantId, Received received, Optional<SentMessageTarget> reply) {
         tenantWorkService.inTenant(tenantId, () -> {
             if (alreadySeen(tenantId, received.internetMessageId())) {
                 return null;
             }
-            InboxMessage message = InboxMessage.receive(received, reply.map(SentMessageTarget::sentMessageId));
-            // Only the person the message was sent to may answer into its record: the token is in the Reply-To address
-            // and travels with a forwarded mail. The customer is locked first, like every row added to a record; a
-            // deleted customer, lead or project leaves the mail unfiled in the inbox.
-            if (reply.isPresent()
-                    && reply.get().toAddress().equalsIgnoreCase(received.fromEmail())
-                    && lockCustomer(tenantId, reply.get().customerId())
-                    && recordsExist(tenantId, reply.get())) {
-                SentMessageTarget target = reply.get();
+            Optional<UUID> found = inboxConversationService.findForReceived(
+                    received.fromEmail(),
+                    reply.map(SentMessageTarget::sentMessageId),
+                    MailHeaders.named(received.inReplyTo(), received.referenceIds()));
+            Optional<Link> link = found.flatMap(inboxConversationService::find).flatMap(Summary::link);
+            // The customer is locked before the conversation, like every row added to a record; a deleted customer,
+            // lead or project leaves the mail unfiled in its conversation
+            Optional<UUID> filedBy = link.flatMap(linked -> linked.ownerId()
+                    .or(() -> reply.map(SentMessageTarget::ownerId))
+                    .filter(owner -> lockCustomer(tenantId, linked.customerId()) && recordsExist(tenantId, linked)));
+            UUID conversationId = inboxConversationService.received(
+                    found, received.fromEmail(), received.fromName(), received.subject(), received.receivedAt());
+            if (!inboxConversationService
+                    .find(conversationId)
+                    .flatMap(Summary::link)
+                    .equals(link)) {
+                throw new LinkChangedException();
+            }
+            InboxMessage message =
+                    InboxMessage.receive(received, reply.map(SentMessageTarget::sentMessageId), conversationId);
+            if (filedBy.isPresent()) {
+                Link linked = link.get();
                 UUID activityId = messageActivityService.recordReply(
-                        target.customerId(),
-                        target.leadId(),
-                        target.projectId(),
-                        target.ownerId(),
-                        target.teamId(),
+                        linked.customerId(),
+                        linked.leadId(),
+                        linked.projectId(),
+                        filedBy.get(),
+                        linked.ownerId().isPresent() ? linked.teamId() : reply.flatMap(SentMessageTarget::teamId),
                         activityText(received),
                         received.receivedAt());
                 message.fileAsReply(
-                        target.customerId(), target.leadId(), target.projectId(), activityId, clock.instant());
+                        linked.customerId(), linked.leadId(), linked.projectId(), activityId, clock.instant());
             }
             inboxMessageRepository.save(message);
             inboxMessageRepository.flush();
@@ -158,7 +208,12 @@ public class InboundMailService {
         });
     }
 
-    /** Mail to the address of a platform source becomes a pool enquiry; without a usable sender it waits in the inbox. */
+    /**
+     * Mail to the address of a platform source is kept in a new conversation of the shared inbox and becomes a pool
+     * enquiry linked to it (docs/adr/0011-conversations-mailboxes-and-pool-assignment.md). Without a sender's name, or
+     * when the source is gone, it only waits in the inbox. A repeated delivery was dropped before (Message-ID), so
+     * one mail gives one enquiry.
+     */
     private void intake(SourceTarget source, JsonNode mail) {
         inboundRateLimiter.hit(source.tenantId());
         Received received = received(mail);
@@ -171,9 +226,16 @@ public class InboundMailService {
             if (alreadySeen(source.tenantId(), received.internetMessageId())) {
                 return null;
             }
+            // A platform often sends from its own address with the customer in Reply-To: answers go to the customer
+            UUID conversationId = inboxConversationService.received(
+                    Optional.empty(),
+                    address.length() > 256 ? address.substring(0, 256) : address,
+                    received.fromName(),
+                    received.subject(),
+                    received.receivedAt());
+            inboxMessageRepository.save(InboxMessage.receive(received, Optional.empty(), conversationId));
+            inboxMessageRepository.flush();
             if (name == null) {
-                inboxMessageRepository.save(InboxMessage.receive(received, Optional.empty()));
-                inboxMessageRepository.flush();
                 return null;
             }
             boolean taken = poolMailIntakeService.accept(
@@ -181,26 +243,11 @@ public class InboundMailService {
                     name.length() > 200 ? name.substring(0, 200) : name,
                     address.length() > 256 ? address.substring(0, 256) : address,
                     received.subject().orElse(null),
-                    received.body());
+                    received.body(),
+                    conversationId);
             if (!taken) {
-                LOG.warn("Mail for a platform source was not taken into the pool: the source is gone");
-                return null;
+                LOG.warn("Mail for a platform source stays in the inbox only: the source is gone");
             }
-            // A deleted row with no personal data remembers the Message-ID, so a repeated delivery makes no second
-            // enquiry
-            InboxMessage marker = InboxMessage.receive(
-                    new Received(
-                            "pool",
-                            Optional.empty(),
-                            Optional.empty(),
-                            "",
-                            List.of(),
-                            received.internetMessageId(),
-                            received.receivedAt()),
-                    Optional.empty());
-            marker.delete(clock.instant());
-            inboxMessageRepository.save(marker);
-            inboxMessageRepository.flush();
             return null;
         });
     }
@@ -215,11 +262,11 @@ public class InboundMailService {
                 .isEmpty();
     }
 
-    /** The lead and the project of the message answered are still there. */
-    private boolean recordsExist(UUID tenantId, SentMessageTarget target) {
-        boolean lead = target.leadId().map(id -> exists("leads", tenantId, id)).orElse(true);
+    /** The lead and the project of the conversation's record are still there. */
+    private boolean recordsExist(UUID tenantId, Link link) {
+        boolean lead = link.leadId().map(id -> exists("leads", tenantId, id)).orElse(true);
         boolean project =
-                target.projectId().map(id -> exists("projects", tenantId, id)).orElse(true);
+                link.projectId().map(id -> exists("projects", tenantId, id)).orElse(true);
         return lead && project;
     }
 
@@ -260,7 +307,19 @@ public class InboundMailService {
                 text,
                 attachments,
                 messageId(mail),
-                receivedAt(mail));
+                receivedAt(mail),
+                MailHeaders.inReplyTo(header(mail, "In-Reply-To")),
+                MailHeaders.references(header(mail, "References")));
+    }
+
+    /** The value of a header, empty when the mail does not have it. */
+    private static String header(JsonNode mail, String name) {
+        for (JsonNode header : mail.path("Headers")) {
+            if (header.path("Name").asString("").equalsIgnoreCase(name)) {
+                return header.path("Value").asString("");
+            }
+        }
+        return "";
     }
 
     private Optional<String> email(JsonNode mail) {

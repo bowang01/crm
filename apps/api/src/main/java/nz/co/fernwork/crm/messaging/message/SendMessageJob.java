@@ -16,6 +16,7 @@ import nz.co.fernwork.crm.shared.mail.DeliveryException;
 import nz.co.fernwork.crm.shared.mail.EmailSender;
 import nz.co.fernwork.crm.shared.mail.EmailSender.Attachment;
 import nz.co.fernwork.crm.shared.mail.EmailSender.OutgoingEmail;
+import nz.co.fernwork.crm.shared.mail.EmailSender.Threading;
 import nz.co.fernwork.crm.shared.persistence.TenantTransactionRunner;
 import org.jobrunr.jobs.annotations.Job;
 import org.jobrunr.scheduling.JobScheduler;
@@ -149,13 +150,50 @@ public class SendMessageJob {
                 .filter(token -> !inboundDomain.isBlank())
                 .map(token -> "reply+" + token + "@" + inboundDomain)
                 .or(() -> Optional.of(sender.email()));
+        List<String> earlier = outgoing.conversationId()
+                .map(conversationId -> earlierMessageIds(tenantId, conversationId, outgoing.internetMessageId()))
+                .orElse(List.of());
+        Threading threading = new Threading(
+                outgoing.internetMessageId(),
+                earlier.isEmpty() ? Optional.empty() : Optional.of(earlier.getLast()),
+                MessageIds.references(earlier));
         return emailSender.send(new OutgoingEmail(
                 sender.name() + " (" + sender.businessName() + ")",
                 outgoing.to(),
                 replyTo,
                 outgoing.subject().orElse(""),
                 outgoing.body(),
-                attachments));
+                attachments,
+                threading));
+    }
+
+    /**
+     * The Message-IDs of the conversation's mail from before this message was queued, received and sent, oldest
+     * first, so a retried send never names a newer mail. Plain SQL with the tenant and soft-delete conditions
+     * written out; the job runs outside the request.
+     */
+    private List<String> earlierMessageIds(UUID tenantId, UUID conversationId, Optional<String> ownId) {
+        return jdbcClient
+                .sql("""
+                        select message_id from (
+                            select internet_message_id as message_id, received_at as at from inbox_messages
+                            where tenant_id = :tenantId and conversation_id = :conversationId and deleted_at is null
+                            union all
+                            select internet_message_id, created_at from sent_messages
+                            where tenant_id = :tenantId and conversation_id = :conversationId and deleted_at is null
+                              and internet_message_id is not null and internet_message_id <> :ownId
+                        ) thread
+                        where at < coalesce(
+                            (select own.created_at from sent_messages own
+                             where own.tenant_id = :tenantId and own.internet_message_id = :ownId),
+                            'infinity'::timestamptz)
+                        order by at, message_id
+                        """)
+                .param("tenantId", tenantId)
+                .param("conversationId", conversationId)
+                .param("ownId", ownId.orElse(""))
+                .query(String.class)
+                .list();
     }
 
     private String sendSms(UUID tenantId, Outgoing outgoing) {

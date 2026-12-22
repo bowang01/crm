@@ -24,11 +24,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  InboxMessageResponse,
+  ConversationResponse,
   InboxSummaryResponse,
-  ListInboxMessagesParams,
-  PageResponseInboxMessageResponse,
-  SaveInboxMessageRequest
+  LinkConversationRequest,
+  ListConversationsParams,
+  PageResponseConversationSummaryResponse
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -73,7 +73,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getListInboxMessagesUrl = (params?: ListInboxMessagesParams,) => {
+export const getListConversationsUrl = (params?: ListConversationsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -85,12 +85,12 @@ export const getListInboxMessagesUrl = (params?: ListInboxMessagesParams,) => {
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/v1/inbox?${stringifiedParams}` : `/api/v1/inbox`
+  return stringifiedParams.length > 0 ? `/api/v1/inbox/conversations?${stringifiedParams}` : `/api/v1/inbox/conversations`
 }
 
-export const listInboxMessages = async (params?: ListInboxMessagesParams, options?: Parameters<typeof apiFetch>[1]): Promise<PageResponseInboxMessageResponse> => {
+export const listConversations = async (params?: ListConversationsParams, options?: Parameters<typeof apiFetch>[1]): Promise<PageResponseConversationSummaryResponse> => {
 
-  return apiFetch<PageResponseInboxMessageResponse>(getListInboxMessagesUrl(params),
+  return apiFetch<PageResponseConversationSummaryResponse>(getListConversationsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -103,68 +103,68 @@ export const listInboxMessages = async (params?: ListInboxMessagesParams, option
 
 
 
-export const getListInboxMessagesQueryKey = (params?: ListInboxMessagesParams,) => {
+export const getListConversationsQueryKey = (params?: ListConversationsParams,) => {
     const queryKey = [
-    `/api/v1/inbox`, ...(params ? [params] : [])
+    `/api/v1/inbox/conversations`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listInboxMessages>>, unknown>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listConversations>>, unknown>;
     }
 
 
-export const getListInboxMessagesQueryOptions = <TData = Awaited<ReturnType<typeof listInboxMessages>>, TError = unknown>(params?: ListInboxMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInboxMessages>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getListConversationsQueryOptions = <TData = Awaited<ReturnType<typeof listConversations>>, TError = unknown>(params?: ListConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListInboxMessagesQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getListConversationsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInboxMessages>>> = ({ signal }) => listInboxMessages(params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listConversations>>> = ({ signal }) => listConversations(params, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInboxMessages>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInboxMessages>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listConversations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConversations>>, TError> }
 }
 
-export type ListInboxMessagesQueryResult = NonNullable<Awaited<ReturnType<typeof listInboxMessages>>>
-export type ListInboxMessagesQueryError = unknown
+export type ListConversationsQueryResult = NonNullable<Awaited<ReturnType<typeof listConversations>>>
+export type ListConversationsQueryError = unknown
 
 
-export function useListInboxMessages<TData = Awaited<ReturnType<typeof listInboxMessages>>, TError = unknown>(
- params: undefined |  ListInboxMessagesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInboxMessages>>, TError, TData>> & Pick<
+export function useListConversations<TData = Awaited<ReturnType<typeof listConversations>>, TError = unknown>(
+ params: undefined |  ListConversationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConversations>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listInboxMessages>>,
+          Awaited<ReturnType<typeof listConversations>>,
           TError,
-          Awaited<ReturnType<typeof listInboxMessages>>
+          Awaited<ReturnType<typeof listConversations>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInboxMessages>>, TError> }
-export function useListInboxMessages<TData = Awaited<ReturnType<typeof listInboxMessages>>, TError = unknown>(
- params?: ListInboxMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInboxMessages>>, TError, TData>> & Pick<
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConversations>>, TError> }
+export function useListConversations<TData = Awaited<ReturnType<typeof listConversations>>, TError = unknown>(
+ params?: ListConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConversations>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listInboxMessages>>,
+          Awaited<ReturnType<typeof listConversations>>,
           TError,
-          Awaited<ReturnType<typeof listInboxMessages>>
+          Awaited<ReturnType<typeof listConversations>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInboxMessages>>, TError> }
-export function useListInboxMessages<TData = Awaited<ReturnType<typeof listInboxMessages>>, TError = unknown>(
- params?: ListInboxMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInboxMessages>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConversations>>, TError> }
+export function useListConversations<TData = Awaited<ReturnType<typeof listConversations>>, TError = unknown>(
+ params?: ListConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInboxMessages>>, TError> }
-export function useListInboxMessages<TData = Awaited<ReturnType<typeof listInboxMessages>>, TError = unknown>(
- params?: ListInboxMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInboxMessages>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConversations>>, TError> }
+export function useListConversations<TData = Awaited<ReturnType<typeof listConversations>>, TError = unknown>(
+ params?: ListConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInboxMessages>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConversations>>, TError> } {
 
-  const queryOptions = getListInboxMessagesQueryOptions(params,options)
+  const queryOptions = getListConversationsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listInboxMessages>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConversations>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -174,7 +174,303 @@ export function useListInboxMessages<TData = Awaited<ReturnType<typeof listInbox
 
 
 
-export const getGetInboxSummaryUrl = () => {
+export const getDeleteConversationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/inbox/conversations/${id}`
+}
+
+export const deleteConversation = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteConversationUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteConversationMutationKey = () => ['deleteConversation'] as const;
+
+export const getDeleteConversationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteConversation>>, TError,DeleteConversationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteConversation>>, TError,DeleteConversationMutationVariables, TContext> => {
+
+const mutationKey = getDeleteConversationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteConversation>>, DeleteConversationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteConversation(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteConversationMutationResult = NonNullable<Awaited<ReturnType<typeof deleteConversation>>>
+
+    export type DeleteConversationMutationError = unknown
+    export type DeleteConversationMutationVariables = {id: string}
+
+    export const useDeleteConversation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteConversation>>, TError,DeleteConversationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteConversation>>,
+        TError,
+        DeleteConversationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteConversationMutationOptions(options), queryClient);
+    }
+    export const getGetConversationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/inbox/conversations/${id}`
+}
+
+export const getConversation = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ConversationResponse> => {
+
+  return apiFetch<ConversationResponse>(getGetConversationUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetConversationQueryKey = (id: string,) => {
+    const queryKey = [
+    `/api/v1/inbox/conversations/${id}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getConversation>>, unknown>;
+    }
+
+
+export const getGetConversationQueryOptions = <TData = Awaited<ReturnType<typeof getConversation>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConversation>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetConversationQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConversation>>> = ({ signal }) => getConversation(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getConversation>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConversation>>, TError> }
+}
+
+export type GetConversationQueryResult = NonNullable<Awaited<ReturnType<typeof getConversation>>>
+export type GetConversationQueryError = unknown
+
+
+export function useGetConversation<TData = Awaited<ReturnType<typeof getConversation>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConversation>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getConversation>>,
+          TError,
+          Awaited<ReturnType<typeof getConversation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConversation>>, TError> }
+export function useGetConversation<TData = Awaited<ReturnType<typeof getConversation>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConversation>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getConversation>>,
+          TError,
+          Awaited<ReturnType<typeof getConversation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConversation>>, TError> }
+export function useGetConversation<TData = Awaited<ReturnType<typeof getConversation>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConversation>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConversation>>, TError> }
+export function useGetConversation<TData = Awaited<ReturnType<typeof getConversation>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConversation>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConversation>>, TError> } {
+
+  const queryOptions = getGetConversationQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getConversation>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getLinkConversationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/inbox/conversations/${id}/link`
+}
+
+export const linkConversation = async (id: string,
+    linkConversationRequest: LinkConversationRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ConversationResponse> => {
+
+  return apiFetch<ConversationResponse>(getLinkConversationUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(linkConversationRequest)
+  }
+);}
+
+
+
+
+
+export const getLinkConversationMutationKey = () => ['linkConversation'] as const;
+
+export const getLinkConversationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkConversation>>, TError,LinkConversationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof linkConversation>>, TError,LinkConversationMutationVariables, TContext> => {
+
+const mutationKey = getLinkConversationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof linkConversation>>, LinkConversationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  linkConversation(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LinkConversationMutationResult = NonNullable<Awaited<ReturnType<typeof linkConversation>>>
+    export type LinkConversationMutationBody = LinkConversationRequest
+    export type LinkConversationMutationError = unknown
+    export type LinkConversationMutationVariables = {id: string;data: LinkConversationRequest}
+
+    export const useLinkConversation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkConversation>>, TError,LinkConversationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof linkConversation>>,
+        TError,
+        LinkConversationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLinkConversationMutationOptions(options), queryClient);
+    }
+    export const getMarkConversationReadUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/inbox/conversations/${id}/read`
+}
+
+export const markConversationRead = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ConversationResponse> => {
+
+  return apiFetch<ConversationResponse>(getMarkConversationReadUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkConversationReadMutationKey = () => ['markConversationRead'] as const;
+
+export const getMarkConversationReadMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markConversationRead>>, TError,MarkConversationReadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markConversationRead>>, TError,MarkConversationReadMutationVariables, TContext> => {
+
+const mutationKey = getMarkConversationReadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markConversationRead>>, MarkConversationReadMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  markConversationRead(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkConversationReadMutationResult = NonNullable<Awaited<ReturnType<typeof markConversationRead>>>
+
+    export type MarkConversationReadMutationError = unknown
+    export type MarkConversationReadMutationVariables = {id: string}
+
+    export const useMarkConversationRead = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markConversationRead>>, TError,MarkConversationReadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markConversationRead>>,
+        TError,
+        MarkConversationReadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkConversationReadMutationOptions(options), queryClient);
+    }
+    export const getGetInboxSummaryUrl = () => {
 
 
 
@@ -268,299 +564,3 @@ export function useGetInboxSummary<TData = Awaited<ReturnType<typeof getInboxSum
 
 
 
-export const getDeleteInboxMessageUrl = (id: string,) => {
-
-
-
-
-  return `/api/v1/inbox/${id}`
-}
-
-export const deleteInboxMessage = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
-
-  return apiFetch<void>(getDeleteInboxMessageUrl(id),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-
-export const getDeleteInboxMessageMutationKey = () => ['deleteInboxMessage'] as const;
-
-export const getDeleteInboxMessageMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteInboxMessage>>, TError,DeleteInboxMessageMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteInboxMessage>>, TError,DeleteInboxMessageMutationVariables, TContext> => {
-
-const mutationKey = getDeleteInboxMessageMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteInboxMessage>>, DeleteInboxMessageMutationVariables> = (props) => {
-          const {id} = props ?? {};
-
-          return  deleteInboxMessage(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DeleteInboxMessageMutationResult = NonNullable<Awaited<ReturnType<typeof deleteInboxMessage>>>
-
-    export type DeleteInboxMessageMutationError = unknown
-    export type DeleteInboxMessageMutationVariables = {id: string}
-
-    export const useDeleteInboxMessage = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteInboxMessage>>, TError,DeleteInboxMessageMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof deleteInboxMessage>>,
-        TError,
-        DeleteInboxMessageMutationVariables,
-        TContext
-      > => {
-      return useMutation(getDeleteInboxMessageMutationOptions(options), queryClient);
-    }
-    export const getGetInboxMessageUrl = (id: string,) => {
-
-
-
-
-  return `/api/v1/inbox/${id}`
-}
-
-export const getInboxMessage = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<InboxMessageResponse> => {
-
-  return apiFetch<InboxMessageResponse>(getGetInboxMessageUrl(id),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetInboxMessageQueryKey = (id: string,) => {
-    const queryKey = [
-    `/api/v1/inbox/${id}`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getInboxMessage>>, unknown>;
-    }
-
-
-export const getGetInboxMessageQueryOptions = <TData = Awaited<ReturnType<typeof getInboxMessage>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInboxMessage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetInboxMessageQueryKey(id);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInboxMessage>>> = ({ signal }) => getInboxMessage(id, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInboxMessage>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInboxMessage>>, TError> }
-}
-
-export type GetInboxMessageQueryResult = NonNullable<Awaited<ReturnType<typeof getInboxMessage>>>
-export type GetInboxMessageQueryError = unknown
-
-
-export function useGetInboxMessage<TData = Awaited<ReturnType<typeof getInboxMessage>>, TError = unknown>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInboxMessage>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getInboxMessage>>,
-          TError,
-          Awaited<ReturnType<typeof getInboxMessage>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInboxMessage>>, TError> }
-export function useGetInboxMessage<TData = Awaited<ReturnType<typeof getInboxMessage>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInboxMessage>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getInboxMessage>>,
-          TError,
-          Awaited<ReturnType<typeof getInboxMessage>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInboxMessage>>, TError> }
-export function useGetInboxMessage<TData = Awaited<ReturnType<typeof getInboxMessage>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInboxMessage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInboxMessage>>, TError> }
-export function useGetInboxMessage<TData = Awaited<ReturnType<typeof getInboxMessage>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInboxMessage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInboxMessage>>, TError> } {
-
-  const queryOptions = getGetInboxMessageQueryOptions(id,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInboxMessage>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export const getMarkInboxMessageReadUrl = (id: string,) => {
-
-
-
-
-  return `/api/v1/inbox/${id}/read`
-}
-
-export const markInboxMessageRead = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<InboxMessageResponse> => {
-
-  return apiFetch<InboxMessageResponse>(getMarkInboxMessageReadUrl(id),
-  {
-    ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
-
-export const getMarkInboxMessageReadMutationKey = () => ['markInboxMessageRead'] as const;
-
-export const getMarkInboxMessageReadMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markInboxMessageRead>>, TError,MarkInboxMessageReadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof markInboxMessageRead>>, TError,MarkInboxMessageReadMutationVariables, TContext> => {
-
-const mutationKey = getMarkInboxMessageReadMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markInboxMessageRead>>, MarkInboxMessageReadMutationVariables> = (props) => {
-          const {id} = props ?? {};
-
-          return  markInboxMessageRead(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type MarkInboxMessageReadMutationResult = NonNullable<Awaited<ReturnType<typeof markInboxMessageRead>>>
-
-    export type MarkInboxMessageReadMutationError = unknown
-    export type MarkInboxMessageReadMutationVariables = {id: string}
-
-    export const useMarkInboxMessageRead = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markInboxMessageRead>>, TError,MarkInboxMessageReadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof markInboxMessageRead>>,
-        TError,
-        MarkInboxMessageReadMutationVariables,
-        TContext
-      > => {
-      return useMutation(getMarkInboxMessageReadMutationOptions(options), queryClient);
-    }
-    export const getSaveInboxMessageUrl = (id: string,) => {
-
-
-
-
-  return `/api/v1/inbox/${id}/save`
-}
-
-export const saveInboxMessage = async (id: string,
-    saveInboxMessageRequest: SaveInboxMessageRequest, options?: Parameters<typeof apiFetch>[1]): Promise<InboxMessageResponse> => {
-
-  return apiFetch<InboxMessageResponse>(getSaveInboxMessageUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(saveInboxMessageRequest)
-  }
-);}
-
-
-
-
-
-export const getSaveInboxMessageMutationKey = () => ['saveInboxMessage'] as const;
-
-export const getSaveInboxMessageMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveInboxMessage>>, TError,SaveInboxMessageMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof saveInboxMessage>>, TError,SaveInboxMessageMutationVariables, TContext> => {
-
-const mutationKey = getSaveInboxMessageMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveInboxMessage>>, SaveInboxMessageMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  saveInboxMessage(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SaveInboxMessageMutationResult = NonNullable<Awaited<ReturnType<typeof saveInboxMessage>>>
-    export type SaveInboxMessageMutationBody = SaveInboxMessageRequest
-    export type SaveInboxMessageMutationError = unknown
-    export type SaveInboxMessageMutationVariables = {id: string;data: SaveInboxMessageRequest}
-
-    export const useSaveInboxMessage = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveInboxMessage>>, TError,SaveInboxMessageMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof saveInboxMessage>>,
-        TError,
-        SaveInboxMessageMutationVariables,
-        TContext
-      > => {
-      return useMutation(getSaveInboxMessageMutationOptions(options), queryClient);
-    }

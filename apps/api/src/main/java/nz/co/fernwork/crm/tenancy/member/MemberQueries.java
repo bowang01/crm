@@ -57,7 +57,7 @@ public class MemberQueries {
         boolean bindsTeam = limit == Limit.TEAM_AND_ME;
         var items = entityManager.createQuery(
                 "select new nz.co.fernwork.crm.tenancy.member.MemberListRow("
-                        + "account.id, account.displayName, team.id, team.name) "
+                        + "account.id, account.displayName, team.id, team.name, membership.acceptingWork) "
                         + FROM + where + " order by lower(account.displayName), account.id",
                 MemberListRow.class);
         var count = entityManager.createQuery("select count(membership) " + FROM + where, Long.class);
@@ -85,14 +85,15 @@ public class MemberQueries {
         return entityManager
                 .createQuery(
                         "select new nz.co.fernwork.crm.tenancy.member.MemberListRow("
-                                + "account.id, account.displayName, membership.teamId, team.name) "
+                                + "account.id, account.displayName, membership.teamId, team.name,"
+                                + " membership.acceptingWork) "
                                 + FROM + " and membership.userId = :userId",
                         MemberListRow.class)
                 .setParameter("active", MembershipStatus.ACTIVE)
                 .setParameter("userId", userId)
                 .getResultStream()
                 .findFirst()
-                .map(row -> new ActiveMember(row.userId(), Optional.ofNullable(row.teamId())));
+                .map(row -> new ActiveMember(row.userId(), Optional.ofNullable(row.teamId()), row.acceptingWork()));
     }
 
     /** An active member with what decides which records they may open. Admins see everything. */
@@ -202,7 +203,8 @@ public class MemberQueries {
         return new MemberResponse(
                 row.userId(),
                 row.name(),
-                Optional.ofNullable(row.teamId()).map(id -> new MemberResponse.MemberTeamResponse(id, row.teamName())));
+                Optional.ofNullable(row.teamId()).map(id -> new MemberResponse.MemberTeamResponse(id, row.teamName())),
+                row.acceptingWork());
     }
 
     /** Makes % and _ in a search term match themselves. */

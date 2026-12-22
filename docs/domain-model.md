@@ -27,15 +27,15 @@ Names are written as a user reads them. Fixed values are upper case in code, API
   - The tenant chooses which of the two labels are shown
 - The same person is matched by email (case ignored), or by phone (digits only) when one of the two has no email. A new lead for a known person uses the existing customer instead of adding one
 - A known customer keeps its details. Only an empty company name is filled from the new lead
-- The source of a customer cannot change after creation
+- The source of a customer is optional (ADR 0012). Without one the data counts as given by the person, so no privacy notice is needed. Once set it cannot change
 
 ## Leads
 
 - A lead is an enquiry for one job, from the first contact to Won, Lost or Disqualified. It always belongs to a customer
 - A lead keeps the person's name, company, phone and email as they were given. Changing the customer does not change its leads
-- A lead names the job (project name), the enquiry type, a description, the site address and the wanted date. These move on to the project when it is won
+- A lead names the job (project name), the enquiry type, a description, the site address and the wanted date. These move on to the project when it is won. Only the name is required: the enquiry type may be added later or stay empty (ADR 0012)
 - The owner is chosen when the lead is created, within the role's "create leads for" reach. Somebody else than the creator gets a notification
-- The source of a lead cannot change after creation
+- The source of a lead is optional, as for customers (ADR 0012). Once set it cannot change. A lead from the pool always has the enquiry's source
 
 ### Stages
 
@@ -72,6 +72,11 @@ Winning a lead does all of this in one transaction:
 - Discarding (spam, wrong number, duplicate) hides the enquiry for good; it goes to the audit log without personal values
 - A hidden field in the form that people never see (honeypot) is filled only by robots: such a submission is answered as accepted and thrown away. Intake is also rate limited per source key and per IP address
 - Every open enquiry counts on the home page for members who may use the pool
+- Claiming and automatic assignment (Sprint 16, docs/adr/0011-conversations-mailboxes-and-pool-assignment.md):
+  - Claim is one click in the pool: the lead is made for the claiming member, the customer matched or added by the rules of leads. Name: the mail's subject or the enquiry's detail, else "Enquiry from" and the person's name. Enquiry type: the enquiry's, else the source's default, else none. Every open enquiry can be claimed; "Convert to lead" opens the new-lead form for a member who wants to change the details first
+  - A Website or Platform source assigns MANUAL (default: the enquiry waits in the pool) or AUTO: to a chosen member, who is required. A default enquiry type is optional for both. On arrival the lead is made for that member at once and they get a RECORD_ASSIGNED notification, unless the member is inactive or has paused new enquiries: then it waits in the pool. It is not tried again later
+  - Both do in one step: create the lead with its owner, mark the enquiry Taken with the lead, link the enquiry's conversation (platform mail) to the lead. An enquiry is taken once; a second claim fails with CONFLICT
+  - The pool shows the text of a platform enquiry's mail in its message; the mail itself stays in the shared inbox, marked "In the pool"
 - An enquiry is personal information of someone who may not be a customer: access, correction and purge of a person (see Privacy requests) include the enquiries with the customer's email (case ignored) or phone (digits only), and the enquiries taken into the customer's leads
 
 ## Email, SMS and the inbox (phase 2, Sprint 12)
@@ -94,7 +99,7 @@ Design: docs/adr/0007-email-sms-and-inbox.md.
 
 - Each business has an inbox address (shown in the settings, replaceable). Mail sent to it appears in the inbox: an enquiry that somebody forwarded, a customer who wrote to the address, a reply that lost its token
 - A reply to a message the CRM sent (it arrives at the address of that message) is saved as an EMAIL activity on the record of the original message at once, and the member who sent the original gets a notification. It shows in the inbox as already saved. Only the person the message was sent to can answer into the record: the token is in the Reply-To address and travels with a forwarded mail, so a reply from any other address, or one for a record that is gone, waits in the inbox unfiled
-- A source of kind Platform also has a mail address. Mail sent to it creates a pool enquiry of that source (same rules as the website form: needs a name and an email or phone; privacy notice status from the source). It is not shown in the inbox. If the name or the address cannot be found, the message goes to the inbox
+- A source of kind Platform also has a mail address. Mail sent to it creates a pool enquiry of that source (same rules as the website form: needs a name and an email or phone; privacy notice status from the source). The mail is kept in the shared inbox, marked "In the pool" until the enquiry is taken (ADR 0011). If the name or the address cannot be found, the message goes to the inbox
 - Members whose role has the switch "use the inbox", and admins, see all inbox messages whatever their access scope, because nobody owns them. Each message shows who the sender is when the sender's email is one of a customer or an open or closed lead the member may open; for a record the member cannot open it says only that the address is known to the business
 - A member can: save the message to a customer, lead or project they may open (it becomes an EMAIL activity there and the message is marked saved, by whom and when); create a lead from it (the new-lead page with the sender prefilled, the message saved to the lead afterwards); reply (the send form of the record it was saved to); delete it. A message is saved once
 - A message saved to a record follows that record: its text is shown only to whoever may open the record (others see that it is saved, not what it says)
@@ -102,6 +107,21 @@ Design: docs/adr/0007-email-sms-and-inbox.md.
 - Read or unread is shared by everybody with the switch; opening a message marks it read. The menu shows the number unread
 - Messages marked as spam by the provider, automatic mail (out-of-office, bounces), mail without a sender and repeated deliveries of the same mail are dropped. Mail to an address that matches nobody is dropped
 - The messages of a person are found by sender email (case ignored); access, correction and purge of that person include them (correction replaces the old email on them; purge deletes them)
+
+### Conversations and personal mailboxes (Sprint 16 and 17)
+
+Design: docs/adr/0011-conversations-mailboxes-and-pool-assignment.md. These rules replace the single-message rules above where they differ.
+
+- A conversation is one exchange of email with one outside address, in one mailbox: Shared (the inbox address and the platform addresses) or Personal (one member's Microsoft 365 mailbox, Sprint 17). Every email, received or sent, is in exactly one conversation; SMS are not
+- Received mail joins a conversation by the reply address of a sent message, then by its In-Reply-To or References header, then (personal mailbox) by Microsoft's conversation id, always with the same outside address; otherwise it starts a new one. Never by subject or sender alone. An email sent from a record page starts a new conversation on that record
+- Mail to a platform address is kept: it starts a Shared conversation, linked to the pool enquiry it made (shown as "In the pool")
+- Linking a conversation to a customer, lead or project they may open (replaces "save"): every received message in it becomes an EMAIL activity there, also later ones. A lead can have several conversations; a conversation is linked once. Creating a lead from a conversation links it to the new lead
+- A linked conversation's owner is the owner of its lead, else project, else customer. It moves with the record when it is handed over or won (to the project)
+- Visibility: an unlinked Shared conversation, everybody with "use the inbox"; an unlinked Personal one, only the mailbox's member (admins included: nobody reads another member's mailbox); a linked one, whoever may open the record (others with the switch see only that it exists and where it is saved)
+- Inbox lists: Assigned to me (linked conversations the member owns), My mailbox (Sprint 17), Shared. Filters unread and unknown sender stay. Read state per message: shared for the Shared mailbox, the member's own for a personal one
+- A conversation is shown as a thread (received on one side, sent on the other, oldest first) with a reply box under it. Replying needs a linked conversation; the subject is "Re: " and the conversation's. The full send form stays available
+- Personal mailbox (Sprint 17): the member turns mail on in their Microsoft connection (new consent for reading and sending mail). Only the Inbox folder is read, from that moment on. Not stored: mail from the member's own mail domain or from any member of the business, automatic mail, mail without a sender. A member with mail on sends from their own address (saved in their Sent Items; status Sent, no delivery news); otherwise the platform address is used. Turning mail off, disconnecting or deactivating deletes the member's unlinked personal conversations; linked ones stay with the record
+- Microsoft 365 only. Gmail, shared mailboxes, attachments and HTML mail are not part of this
 
 ## Marketing and campaigns (phase 2, Sprint 13)
 
@@ -236,6 +256,7 @@ Design: docs/adr/0010-delivery-wrap-up.md.
 
 - A lead, project or customer can be handed over to another member, with a note, within the role's "hand over to" reach
 - The open tasks and planned meetings of the old owner on that record move along. Done work stays with whoever did it
+- The record's email conversations always move to the new owner (Sprint 16)
 - For a customer, the user can choose to move its open leads and unfinished projects of the old owner too
 - A customer's owner and team always move together
 - The new owner gets a notification, and the handover is saved as a note
@@ -246,6 +267,7 @@ Design: docs/adr/0010-delivery-wrap-up.md.
 - Changing a member's team moves the team of all records they own
 - Deactivating a member asks who gets their work: records, open tasks and planned meetings move to that member. Done work stays. A deactivated member can be brought back
 - Nobody can deactivate themselves. The only admin cannot change their own role
+- A member can pause new enquiries for themselves; members who manage members can pause or resume anybody. A paused member gets no automatic pool assignments; nothing else changes (Sprint 16)
 - A team with members cannot be deleted. A team whose active members have no role with team scope is marked as having no manager
 - Roles are set up per tenant; a new tenant starts with Sales rep, Manager and Admin. A role in use cannot be deleted
 - Admin is fixed and can do everything. Only an admin changes roles or gives somebody the Admin role
@@ -287,7 +309,7 @@ Role switches, on top of the scope: use the pool, use campaigns, correct stages,
 ## Importing customers
 
 - Admins and roles that change the business settings import customers from a CSV file (UTF-8, comma separated, at most 2000 rows and 2 MB). The first line names the columns: name (required), company_name, job_title, phone, email, address_line1, address_line2, suburb, city, postcode, remark; other columns are ignored
-- The whole file has one lead source (and optional detail), and optionally one owner within the role's "create for" reach; without an owner the customers are Enquiry only. A source collected by somebody else makes each customer need the privacy notice
+- The whole file has optionally one lead source (and optional detail), and optionally one owner within the role's "create for" reach; without an owner the customers are Enquiry only. A source collected by somebody else makes each customer need the privacy notice
 - Every row follows the rules of adding a customer by hand. A row that fails (missing name, invalid value, an email another customer has, also earlier in the same file) is skipped and reported with its line, column and code, never its values. The import and its counts are saved and go to the audit log (IMPORT). Leads are not imported yet
 
 ## Privacy notice (IPP3A)

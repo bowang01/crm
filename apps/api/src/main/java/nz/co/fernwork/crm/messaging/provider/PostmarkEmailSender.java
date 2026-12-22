@@ -37,6 +37,16 @@ class PostmarkEmailSender implements EmailSender {
         body.put("TrackOpens", false);
         body.put("TrackLinks", "None");
         body.put("MessageStream", "outbound");
+        // Postmark sends the Message-ID given in Headers, so replies that name it find their conversation
+        List<Map<String, String>> headers = new ArrayList<>();
+        email.threading().messageId().ifPresent(id -> headers.add(header("Message-ID", id)));
+        email.threading().inReplyTo().ifPresent(id -> headers.add(header("In-Reply-To", id)));
+        if (!email.threading().references().isEmpty()) {
+            headers.add(header("References", String.join(" ", email.threading().references())));
+        }
+        if (!headers.isEmpty()) {
+            body.put("Headers", headers);
+        }
         if (!email.attachments().isEmpty()) {
             List<Map<String, String>> attachments = new ArrayList<>();
             for (Attachment attachment : email.attachments()) {
@@ -97,6 +107,10 @@ class PostmarkEmailSender implements EmailSender {
         } catch (RestClientException e) {
             throw new DeliveryException("PROVIDER_UNAVAILABLE", true);
         }
+    }
+
+    private static Map<String, String> header(String name, String value) {
+        return Map.of("Name", name, "Value", value.replaceAll("\\p{Cntrl}", ""));
     }
 
     /** A name that cannot break the From header: no quotes, angle brackets, commas or line breaks. */

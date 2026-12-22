@@ -31,7 +31,10 @@ public record SessionResponse(
             @Schema(requiredMode = REQUIRED) String currency,
             @Schema(requiredMode = REQUIRED) String locale,
             @Schema(requiredMode = REQUIRED) Role role,
-            Optional<Team> team) {}
+            Optional<Team> team,
+
+            @Schema(description = "False: the member has paused automatic pool assignments", requiredMode = REQUIRED)
+            boolean acceptingWork) {}
 
     /** The role in the current tenant, with what it allows. */
     public record Role(

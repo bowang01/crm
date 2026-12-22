@@ -16,7 +16,8 @@ import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LeadOutcome;
  * One lead. hasQuote decides the stages that need a quote and Lost; the amount comes from the quote,
  * excluding GST. comeback is the Returned or Resurrected label the tenant shows. project is the project
  * of a won lead, when the member may open it. The customer is absent
- * when it was deleted; its name is shown also when the member may not open it.
+ * when it was deleted; its name is shown also when the member may not open it. The enquiry type and the source
+ * are absent when not recorded.
  */
 public record LeadResponse(
         @Schema(requiredMode = REQUIRED) UUID id,
@@ -37,7 +38,7 @@ public record LeadResponse(
         Optional<LocalDate> expectedCloseDate,
         Optional<Instant> closedAt,
         Optional<String> closedReason,
-        @Schema(requiredMode = REQUIRED) LeadSourceLinkResponse source,
+        Optional<LeadSourceLinkResponse> source,
         Optional<String> sourceDetail,
         @Schema(requiredMode = REQUIRED) PrivacyNoticeStatus privacyNoticeStatus,
         Optional<Instant> privacyNotifiedAt,

@@ -1,18 +1,23 @@
-import { Stack, Text, Title } from "@mantine/core";
+import { SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { PoolWaitingCard } from "../pool/PoolWaitingCard";
+import { useMayUsePool } from "../pool/useMayUsePool";
 import { useFormatDay, useToday } from "../shared/format";
-import { LeadFigures } from "./LeadFigures";
+import { LeadLists, LeadTiles } from "./LeadFigures";
 import { MeetingCalendar } from "./MeetingCalendar";
 import { TodayPanels } from "./TodayPanels";
 
-/** Home: the figures of the member's leads, what is due today, and the calendar of their meetings. */
+/**
+ * Home, in the order of the prototype: the lead figures (and the pool) in one row, the meeting calendar,
+ * then the pipeline and follow-ups beside what is due today.
+ */
 export function HomePage() {
   const { t } = useTranslation();
   const session = useGetSession().data;
   const today = useToday()();
   const formatDay = useFormatDay();
+  const mayUsePool = useMayUsePool();
   const firstName = session?.user.displayName.split(" ")[0] ?? "";
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", {
@@ -34,10 +39,12 @@ export function HomePage() {
             .join(". ")}
         </Text>
       </div>
-      <PoolWaitingCard />
-      <LeadFigures />
-      <TodayPanels />
+      <LeadTiles {...(mayUsePool ? { extra: <PoolWaitingCard /> } : {})} />
       <MeetingCalendar />
+      <SimpleGrid cols={{ base: 1, md: 2 }}>
+        <LeadLists />
+        <TodayPanels />
+      </SimpleGrid>
     </Stack>
   );
 }

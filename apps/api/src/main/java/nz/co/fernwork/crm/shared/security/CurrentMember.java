@@ -62,6 +62,11 @@ public record CurrentMember(
         return admin || switches.canUsePool();
     }
 
+    /** Managing members (for now: pausing their automatic pool assignments): admins always, others with the switch. */
+    public boolean mayManageMembers() {
+        return admin || switches.canManageMembers();
+    }
+
     /** Segments and campaigns: admins always, other roles with the switch "use campaigns". */
     public boolean mayUseCampaigns() {
         return admin || switches.canUseCampaigns();

@@ -5,10 +5,10 @@
  * OpenAPI spec version: v1
  */
 
-export type ListInboxMessagesFilter = typeof ListInboxMessagesFilter[keyof typeof ListInboxMessagesFilter];
+export type ListConversationsFilter = typeof ListConversationsFilter[keyof typeof ListConversationsFilter];
 
 
-export const ListInboxMessagesFilter = {
+export const ListConversationsFilter = {
   ALL: 'ALL',
   UNREAD: 'UNREAD',
   UNKNOWN: 'UNKNOWN',

@@ -70,6 +70,12 @@ public class SentMessage extends BaseEntity {
     @Column(name = "sent_at")
     private Instant sentAt;
 
+    @Column(name = "conversation_id", updatable = false)
+    private UUID conversationId;
+
+    @Column(name = "internet_message_id", length = 300, updatable = false)
+    private String internetMessageId;
+
     protected SentMessage() {}
 
     static SentMessage queue(
@@ -84,7 +90,9 @@ public class SentMessage extends BaseEntity {
             String body,
             Optional<UUID> quoteId,
             UUID activityId,
-            Optional<String> replyToken) {
+            Optional<String> replyToken,
+            Optional<UUID> conversationId,
+            Optional<String> internetMessageId) {
         SentMessage message = new SentMessage();
         message.customerId = customerId;
         message.leadId = leadId.orElse(null);
@@ -98,6 +106,8 @@ public class SentMessage extends BaseEntity {
         message.quoteId = quoteId.orElse(null);
         message.activityId = activityId;
         message.replyToken = replyToken.orElse(null);
+        message.conversationId = conversationId.orElse(null);
+        message.internetMessageId = internetMessageId.orElse(null);
         message.status = SentMessageStatus.QUEUED;
         return message;
     }
@@ -130,6 +140,8 @@ public class SentMessage extends BaseEntity {
             Optional<UUID> quoteId,
             Optional<String> replyToken,
             UUID ownerId,
+            Optional<UUID> conversationId,
+            Optional<String> internetMessageId,
             boolean queued) {}
 
     Outgoing outgoing() {
@@ -141,6 +153,8 @@ public class SentMessage extends BaseEntity {
                 Optional.ofNullable(quoteId),
                 Optional.ofNullable(replyToken),
                 ownerId,
+                Optional.ofNullable(conversationId),
+                Optional.ofNullable(internetMessageId),
                 status == SentMessageStatus.QUEUED);
     }
 }

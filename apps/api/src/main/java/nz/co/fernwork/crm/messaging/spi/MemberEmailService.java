@@ -24,6 +24,13 @@ public class MemberEmailService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void sendFromProject(UUID projectId, String to, String subject, String body) {
         sentMessageService.sendEmail(new SendEmailRequest(
-                Optional.empty(), Optional.empty(), Optional.of(projectId), to, subject, body, Optional.empty()));
+                Optional.empty(),
+                Optional.empty(),
+                Optional.of(projectId),
+                to,
+                subject,
+                body,
+                Optional.empty(),
+                Optional.empty()));
     }
 }

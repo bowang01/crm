@@ -28,7 +28,7 @@ class CustomerTests {
 
     @Test
     void aCustomerWithoutAnOwnerIsEnquiryOnlyAndHasNoStatus() {
-        Customer customer = Customer.create(DETAILS, UUID.randomUUID(), Optional.empty(), false);
+        Customer customer = Customer.create(DETAILS, Optional.of(UUID.randomUUID()), Optional.empty(), false);
 
         assertThat(customer.getOwnerId()).isEmpty();
         assertThatThrownBy(() -> customer.moveToStage(UUID.randomUUID())).isInstanceOf(CrmException.class);
@@ -36,7 +36,7 @@ class CustomerTests {
 
     @Test
     void theFirstOwnerBringsTheNewCustomerStatusOnce() {
-        Customer customer = Customer.create(DETAILS, UUID.randomUUID(), Optional.empty(), false);
+        Customer customer = Customer.create(DETAILS, Optional.of(UUID.randomUUID()), Optional.empty(), false);
         UUID owner = UUID.randomUUID();
         UUID team = UUID.randomUUID();
 
@@ -50,8 +50,8 @@ class CustomerTests {
 
     @Test
     void handingOverNeedsAnOwnerAndANewOne() {
-        Customer enquiry = Customer.create(DETAILS, UUID.randomUUID(), Optional.empty(), false);
-        Customer owned = Customer.create(DETAILS, UUID.randomUUID(), Optional.empty(), false);
+        Customer enquiry = Customer.create(DETAILS, Optional.of(UUID.randomUUID()), Optional.empty(), false);
+        Customer owned = Customer.create(DETAILS, Optional.of(UUID.randomUUID()), Optional.empty(), false);
         UUID owner = UUID.randomUUID();
         UUID next = UUID.randomUUID();
         UUID team = UUID.randomUUID();
@@ -67,7 +67,7 @@ class CustomerTests {
 
     @Test
     void openWorkKeepsTheCustomer() {
-        Customer customer = Customer.create(DETAILS, UUID.randomUUID(), Optional.empty(), false);
+        Customer customer = Customer.create(DETAILS, Optional.of(UUID.randomUUID()), Optional.empty(), false);
         Instant now = Instant.parse("2026-12-19T00:00:00Z");
 
         assertThatThrownBy(() -> customer.delete(true, now))
@@ -81,8 +81,8 @@ class CustomerTests {
 
     @Test
     void onlyAPendingNoticeCanBeMarkedAsGiven() {
-        Customer thirdParty = Customer.create(DETAILS, UUID.randomUUID(), Optional.empty(), true);
-        Customer direct = Customer.create(DETAILS, UUID.randomUUID(), Optional.empty(), false);
+        Customer thirdParty = Customer.create(DETAILS, Optional.of(UUID.randomUUID()), Optional.empty(), true);
+        Customer direct = Customer.create(DETAILS, Optional.of(UUID.randomUUID()), Optional.empty(), false);
 
         thirdParty.markPrivacyNotified(Instant.parse("2026-12-19T00:00:00Z"));
 
@@ -92,7 +92,7 @@ class CustomerTests {
 
     @Test
     void theFormCannotUndoAnUnsubscribeButAMemberCan() {
-        Customer customer = Customer.create(DETAILS, UUID.randomUUID(), Optional.empty(), false);
+        Customer customer = Customer.create(DETAILS, Optional.of(UUID.randomUUID()), Optional.empty(), false);
         assertThat(customer.consentFromForm(MarketingChannel.EMAIL)).isTrue();
         assertThat(customer.recordConsent(MarketingChannel.EMAIL, MarketingConsent.UNSUBSCRIBED))
                 .isTrue();

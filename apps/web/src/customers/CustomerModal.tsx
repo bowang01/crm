@@ -88,7 +88,6 @@ export function CustomerModal(props: {
       email: (value) =>
         value.trim() !== "" && !EMAIL.test(value.trim()) ? t("customer.emailInvalid") : null,
       phone: (value) => (PHONE.test(value) ? null : t("customer.phoneInvalid")),
-      sourceId: (value) => (!customer && value === null ? t("customer.sourceRequired") : null),
     },
   });
   const chosenSource = sources.data?.items.find((source) => source.id === form.values.sourceId);
@@ -161,11 +160,11 @@ export function CustomerModal(props: {
           };
           if (customer) {
             update.mutate({ id: customer.id, data: { ...details, version: customer.version } });
-          } else if (values.sourceId !== null) {
+          } else {
             create.mutate({
               data: {
                 ...details,
-                sourceId: values.sourceId,
+                ...(values.sourceId === null ? {} : { sourceId: values.sourceId }),
                 sourceDetail: values.sourceDetail.trim(),
                 ...(values.ownerId === NOBODY ? {} : { ownerId: values.ownerId }),
               },
@@ -240,7 +239,7 @@ export function CustomerModal(props: {
               <SimpleGrid cols={{ base: 1, sm: 2 }}>
                 <Select
                   label={t("customer.source")}
-                  required
+                  clearable
                   description={t("customer.sourceFixed")}
                   data={(sources.data?.items ?? []).map((source) => ({
                     value: source.id,

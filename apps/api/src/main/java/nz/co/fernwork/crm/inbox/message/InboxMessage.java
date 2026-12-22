@@ -68,6 +68,16 @@ public class InboxMessage extends BaseEntity {
     @Column(name = "saved_by_id")
     private UUID savedById;
 
+    @Column(name = "conversation_id", updatable = false)
+    private UUID conversationId;
+
+    @Column(name = "in_reply_to", length = 300, updatable = false)
+    private String inReplyTo;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "reference_ids", nullable = false, updatable = false)
+    private List<String> referenceIds;
+
     protected InboxMessage() {}
 
     /** What arrived, as the webhook parsed it. */
@@ -78,10 +88,16 @@ public class InboxMessage extends BaseEntity {
             String body,
             List<String> attachmentNames,
             String internetMessageId,
-            Instant receivedAt) {}
+            Instant receivedAt,
+            Optional<String> inReplyTo,
+            List<String> referenceIds) {}
 
-    public static InboxMessage receive(Received received, Optional<UUID> replyToSentId) {
+    /** A received message in its conversation. */
+    public static InboxMessage receive(Received received, Optional<UUID> replyToSentId, UUID conversationId) {
         InboxMessage message = new InboxMessage();
+        message.conversationId = conversationId;
+        message.inReplyTo = received.inReplyTo().orElse(null);
+        message.referenceIds = List.copyOf(received.referenceIds());
         message.fromEmail = received.fromEmail();
         message.fromName = received.fromName().orElse(null);
         message.subject = received.subject().orElse(null);
@@ -139,5 +155,9 @@ public class InboxMessage extends BaseEntity {
 
     boolean isSaved() {
         return activityId != null;
+    }
+
+    UUID getConversationId() {
+        return conversationId;
     }
 }

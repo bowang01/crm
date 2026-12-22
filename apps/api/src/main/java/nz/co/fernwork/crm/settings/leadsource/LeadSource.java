@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 import nz.co.fernwork.crm.shared.mail.MailKeys;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 import nz.co.fernwork.crm.shared.web.CrmException;
@@ -41,6 +42,17 @@ public class LeadSource extends BaseEntity {
     @Column(name = "intake_mail_key", length = 40)
     private String intakeMailKey;
 
+    /** How its pool enquiries are assigned (docs/adr/0011-conversations-mailboxes-and-pool-assignment.md). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "assign_mode", nullable = false, length = 30)
+    private AssignMode assignMode = AssignMode.MANUAL;
+
+    @Column(name = "assign_to_user_id")
+    private UUID assignToUserId;
+
+    @Column(name = "default_enquiry_type_id")
+    private UUID defaultEnquiryTypeId;
+
     protected LeadSource() {}
 
     LeadSource(String name, LeadSourceKind kind, boolean thirdParty) {
@@ -71,6 +83,38 @@ public class LeadSource extends BaseEntity {
         }
         intakeKey = IntakeKeys.generate();
         intakeMailKey = kind == LeadSourceKind.PLATFORM ? MailKeys.generate() : null;
+    }
+
+    /**
+     * How new pool enquiries are assigned. MANUAL leaves them in the pool (the member is cleared). AUTO needs a
+     * source that feeds the pool and the member. The default enquiry type is optional either way: a lead from an
+     * enquiry that names no type gets it, or none.
+     */
+    void assign(AssignMode mode, Optional<UUID> toUserId, Optional<UUID> enquiryTypeId) {
+        if (mode == AssignMode.AUTO) {
+            if (!feedsPool()) {
+                throw new CrmException(
+                        ErrorCode.VALIDATION_FAILED, "Only website and platform sources assign enquiries");
+            }
+            if (toUserId.isEmpty()) {
+                throw new CrmException(ErrorCode.VALIDATION_FAILED, "Automatic assignment needs a member");
+            }
+        }
+        assignMode = mode;
+        assignToUserId = mode == AssignMode.AUTO ? toUserId.get() : null;
+        defaultEnquiryTypeId = enquiryTypeId.orElse(null);
+    }
+
+    AssignMode getAssignMode() {
+        return assignMode;
+    }
+
+    Optional<UUID> getAssignToUserId() {
+        return Optional.ofNullable(assignToUserId);
+    }
+
+    Optional<UUID> getDefaultEnquiryTypeId() {
+        return Optional.ofNullable(defaultEnquiryTypeId);
     }
 
     void change(String newName, boolean newThirdParty, boolean newActive) {

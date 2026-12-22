@@ -5,7 +5,7 @@
  * OpenAPI spec version: v1
  */
 
-export interface SaveInboxMessageRequest {
+export interface LinkConversationRequest {
   customerId?: string;
   leadId?: string;
   projectId?: string;

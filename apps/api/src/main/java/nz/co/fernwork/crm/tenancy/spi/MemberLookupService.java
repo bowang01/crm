@@ -32,7 +32,8 @@ public class MemberLookupService {
         return membershipService.lockActiveMembership(userId).flatMap(membership -> memberQueries.findActive(userId));
     }
 
-    public record ActiveMember(UUID userId, Optional<UUID> teamId) {}
+    /** acceptingWork false: the member has paused automatic pool assignments. */
+    public record ActiveMember(UUID userId, Optional<UUID> teamId, boolean acceptingWork) {}
 
     public record CampaignOwner(UUID userId, String email, Optional<UUID> teamId, AccessScope scope) {
         public boolean mayOpen(Optional<UUID> ownerId, Optional<UUID> team) {

@@ -45,9 +45,9 @@ public class CustomerImportService {
     /** What went wrong with a row: the field (empty when it is the row as a whole) and a code, never the value. */
     public record RowProblem(String field, String code) {}
 
-    /** Adds the customer; empty when it worked. */
+    /** Adds the customer; empty when it worked. The source is optional, as for a customer added by hand. */
     public Optional<RowProblem> importOne(
-            ImportedCustomer row, UUID sourceId, Optional<String> sourceDetail, Optional<UUID> ownerId) {
+            ImportedCustomer row, Optional<UUID> sourceId, Optional<String> sourceDetail, Optional<UUID> ownerId) {
         CreateCustomerRequest request = new CreateCustomerRequest(
                 row.name(),
                 row.companyName(),

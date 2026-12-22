@@ -20,6 +20,8 @@ export function ReviewPanel({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const formatDate = useFormatDate();
   const review = useGetReview(projectId);
+  // A review that was never asked for has no date.
+  const reviewDate = review.data?.answeredAt ?? review.data?.requestedAt;
   const isAdmin = useGetSession().data?.currentTenant?.role.admin === true;
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: getGetReviewQueryKey(projectId) });
@@ -57,7 +59,7 @@ export function ReviewPanel({ projectId }: { projectId: string }) {
           <>
             <Text size="sm">
               {t(`review.${review.data.status}`, {
-                date: formatDate(review.data.answeredAt ?? review.data.requestedAt ?? ""),
+                date: reviewDate === undefined ? "" : formatDate(reviewDate),
               })}
             </Text>
             {review.data.rating !== undefined && (

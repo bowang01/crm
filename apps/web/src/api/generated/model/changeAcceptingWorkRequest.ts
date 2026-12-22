@@ -5,9 +5,6 @@
  * OpenAPI spec version: v1
  */
 
-export interface SavedTo {
-  customerId: string;
-  leadId?: string;
-  projectId?: string;
-  savedAt: string;
+export interface ChangeAcceptingWorkRequest {
+  acceptingWork: boolean;
 }

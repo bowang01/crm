@@ -12,6 +12,7 @@ export interface PoolEnquiryResponse {
   companyName?: string;
   consentEmail: boolean;
   consentSms: boolean;
+  conversationId?: string;
   email?: string;
   enquiryType?: PoolRefResponse;
   id: string;

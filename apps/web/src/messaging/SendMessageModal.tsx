@@ -38,6 +38,10 @@ export function SendMessageModal(props: {
   quote?: { id: string; number: string; title: string; link?: string };
   /** Overrides the address and subject that the record would give, e.g. when answering a received email. */
   defaults?: { to?: string; subject?: string };
+  /** Sends the email as a reply in this inbox conversation. */
+  conversationId?: string;
+  /** Called after the message was queued, before the modal closes. */
+  onSent?: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -73,6 +77,10 @@ function MessageForm(props: {
   quote?: { id: string; number: string; title: string; link?: string };
   initialTo: string;
   defaults?: { to?: string; subject?: string };
+  /** Sends the email as a reply in this inbox conversation. */
+  conversationId?: string;
+  /** Called after the message was queued, before the modal closes. */
+  onSent?: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -103,6 +111,7 @@ function MessageForm(props: {
     onSuccess: () => {
       notifications.show({ color: "green", message: t("messaging.queued") });
       void refreshWork(queryClient);
+      props.onSent?.();
       props.onClose();
     },
     onError: (error: unknown) => {
@@ -138,6 +147,7 @@ function MessageForm(props: {
               subject: values.subject.trim(),
               body,
               ...(quote ? { quoteId: quote.id } : {}),
+              ...(props.conversationId ? { conversationId: props.conversationId } : {}),
             },
           });
         } else {

@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { InboxMessageResponse } from "../api/generated/model";
+import type { ConversationResponse, ConversationSummaryResponse } from "../api/generated/model";
 import { abc, mockApi, sessionIn } from "../test/mockApi";
 import { renderApp } from "../test/renderApp";
 
@@ -11,100 +11,164 @@ afterEach(() => {
 
 const page = <T,>(items: T[]) => ({ items, page: 1, pageSize: 50, total: items.length });
 
-const message = (extra: Partial<InboxMessageResponse> = {}): InboxMessageResponse => ({
-  id: "i-1",
-  fromEmail: "aroha@example.com",
-  fromName: "Aroha Smith",
+const summary = (
+  extra: Partial<ConversationSummaryResponse> = {},
+): ConversationSummaryResponse => ({
+  id: "c-9",
+  outsideEmail: "aroha@example.com",
+  outsideName: "Aroha Smith",
   subject: "Deck quote",
   snippet: "Can you quote a deck?",
-  attachmentNames: [],
-  receivedAt: "2026-12-20T22:00:00Z",
-  read: false,
+  lastMessageAt: "2026-12-20T22:00:00Z",
+  unreadCount: 1,
+  inPool: false,
   ...extra,
 });
 
-const detail = (extra: Partial<InboxMessageResponse> = {}): InboxMessageResponse =>
-  message({
-    body: "Can you quote a deck, 4 by 6 metres?",
-    sender: {
-      known: true,
-      customer: { id: "c-1", name: "Aroha Smith", closed: false },
-      leads: [{ id: "l-1", name: "Deck", closed: false }],
-      projects: [],
+const thread = (extra: Partial<ConversationResponse> = {}): ConversationResponse => ({
+  id: "c-9",
+  outsideEmail: "aroha@example.com",
+  outsideName: "Aroha Smith",
+  subject: "Deck quote",
+  inPool: false,
+  mayRead: true,
+  mayReply: false,
+  sender: {
+    known: true,
+    customer: { id: "c-1", name: "Aroha Smith", closed: false },
+    leads: [{ id: "l-1", name: "Deck", closed: false }],
+    projects: [],
+  },
+  messages: [
+    {
+      id: "m-1",
+      direction: "RECEIVED",
+      at: "2026-12-20T22:00:00Z",
+      subject: "Deck quote",
+      body: "Can you quote a deck, 4 by 6 metres?",
+      attachmentNames: [],
+      read: false,
     },
-    ...extra,
-  });
+  ],
+  messageTotal: 1,
+  ...extra,
+});
+
+const linked = thread({
+  linkedTo: { customerId: "c-1", leadId: "l-1" },
+  mayReply: true,
+  messages: [
+    {
+      id: "m-1",
+      direction: "RECEIVED",
+      at: "2026-12-20T22:00:00Z",
+      body: "Can you quote a deck, 4 by 6 metres?",
+      attachmentNames: [],
+      read: true,
+    },
+    {
+      id: "s-1",
+      direction: "SENT",
+      at: "2026-12-20T23:00:00Z",
+      body: "Happy to, when suits?",
+      attachmentNames: [],
+      read: true,
+      status: "DELIVERED",
+      senderName: "Mere Tane",
+    },
+  ],
+  messageTotal: 2,
+});
 
 const common = {
   "GET /api/v1/session": { body: sessionIn(abc, [abc]) },
   "GET /api/v1/inbox/summary": { body: { unread: 1 } },
-  "GET /api/v1/inbox?filter=ALL&pageSize=50": { body: page([message()]) },
+  "GET /api/v1/inbox/conversations?list=ASSIGNED&filter=ALL&pageSize=50": {
+    body: page([summary()]),
+  },
 };
 
 describe("inbox", () => {
-  it("shows the unread count in the menu and the messages in the list", async () => {
+  it("shows the unread count in the menu and the conversations in the list", async () => {
     mockApi(common);
     renderApp("/inbox");
 
     expect(await screen.findByText("Deck quote")).toBeInTheDocument();
     expect(screen.getByText("Can you quote a deck?")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Inbox" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Inbox/ })).toBeInTheDocument();
   });
 
-  it("opens a message, marks it read and saves it to the lead", async () => {
+  it("opens a conversation, marks it read and links it to the lead", async () => {
     let read = false;
-    let saved: unknown;
+    let linkedTo: unknown;
     mockApi({
       ...common,
-      "GET /api/v1/inbox/i-1": { body: detail() },
-      "POST /api/v1/inbox/i-1/read": () => {
+      "GET /api/v1/inbox/conversations/c-9": { body: thread() },
+      "POST /api/v1/inbox/conversations/c-9/read": () => {
         read = true;
-        return { body: detail({ read: true }) };
+        return { body: thread() };
       },
-      "POST /api/v1/inbox/i-1/save": (body) => {
-        saved = body;
-        return { body: detail({ read: true }) };
+      "POST /api/v1/inbox/conversations/c-9/link": (body) => {
+        linkedTo = body;
+        return { body: linked };
       },
     });
-    renderApp("/inbox/i-1");
+    renderApp("/inbox/c-9");
 
     expect(await screen.findByText("Can you quote a deck, 4 by 6 metres?")).toBeInTheDocument();
     expect(screen.getByText("Customer: Aroha Smith")).toBeInTheDocument();
+    expect(screen.getByText("Link the conversation to a record to reply here")).toBeInTheDocument();
     await waitFor(() => {
       expect(read).toBe(true);
     });
-    await userEvent.click(screen.getByRole("button", { name: /Save to/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Link to/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Lead: Deck" }));
     await waitFor(() => {
-      expect(saved).toEqual({ leadId: "l-1" });
+      expect(linkedTo).toEqual({ leadId: "l-1" });
     });
   });
 
-  it("says when the sender is nobody the business knows, and offers to create a lead", async () => {
+  it("offers to create a lead from the conversation of a stranger", async () => {
     mockApi({
       ...common,
-      "GET /api/v1/inbox/i-1": {
-        body: detail({ sender: { known: false, leads: [], projects: [] } }),
+      "GET /api/v1/inbox/conversations/c-9": {
+        body: thread({ sender: { known: false, leads: [], projects: [] } }),
       },
-      "POST /api/v1/inbox/i-1/read": { body: detail({ read: true }) },
+      "POST /api/v1/inbox/conversations/c-9/read": { body: thread() },
     });
-    renderApp("/inbox/i-1");
+    renderApp("/inbox/c-9");
 
     expect(await screen.findByText("Nobody your business knows")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Create lead" })).toHaveAttribute(
       "href",
-      "/leads/new?mail=i-1",
+      "/leads/new?conversation=c-9",
     );
   });
 
-  it("can reply only after the message is saved to a record", async () => {
+  it("answers a linked conversation in place, from its lead", async () => {
+    let sent: unknown;
     mockApi({
       ...common,
-      "GET /api/v1/inbox/i-1": { body: detail({ read: true }) },
+      "GET /api/v1/inbox/conversations/c-9": { body: linked },
+      "POST /api/v1/messages/email": (body) => {
+        sent = body;
+        return { status: 201, body: { id: "s-2" } };
+      },
     });
-    renderApp("/inbox/i-1");
+    renderApp("/inbox/c-9");
 
-    expect(await screen.findByText("Can you quote a deck, 4 by 6 metres?")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reply" })).toBeDisabled();
+    expect(await screen.findByText("Happy to, when suits?")).toBeInTheDocument();
+    expect(screen.getByText("Mere Tane")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: "Reply" }), "Thursday works");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => {
+      expect(sent).toEqual({
+        leadId: "l-1",
+        conversationId: "c-9",
+        to: "aroha@example.com",
+        subject: "Re: Deck quote",
+        body: "Thursday works",
+      });
+    });
   });
 });

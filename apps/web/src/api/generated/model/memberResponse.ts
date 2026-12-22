@@ -7,6 +7,7 @@
 import type { MemberTeamResponse } from './memberTeamResponse';
 
 export interface MemberResponse {
+  acceptingWork: boolean;
   id: string;
   name: string;
   team?: MemberTeamResponse;

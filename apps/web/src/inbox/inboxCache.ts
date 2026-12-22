@@ -1,16 +1,19 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
-  getGetInboxMessageQueryKey,
+  getGetConversationQueryKey,
   getGetInboxSummaryQueryKey,
-  getListInboxMessagesQueryKey,
+  getListConversationsQueryKey,
 } from "../api/generated/endpoints/inbox-controller/inbox-controller";
 
-/** After a message is read, saved or deleted, the list, the open message and the unread count are read again. */
+/**
+ * After a conversation is read, linked, answered or deleted, the lists, the open thread and the unread count are
+ * read again.
+ */
 export function refreshInbox(queryClient: QueryClient): Promise<void> {
   const prefixes = [
-    getListInboxMessagesQueryKey()[0],
+    getListConversationsQueryKey()[0],
     getGetInboxSummaryQueryKey()[0],
-    getGetInboxMessageQueryKey("")[0],
+    getGetConversationQueryKey("")[0],
   ];
   return queryClient.invalidateQueries({
     predicate: (query) => {

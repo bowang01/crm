@@ -32,7 +32,7 @@ export interface CustomerResponse {
   privacyNotifiedAt?: string;
   remark?: string;
   smsConsent?: CustomerResponseSmsConsent;
-  source: CustomerSourceResponse;
+  source?: CustomerSourceResponse;
   sourceDetail?: string;
   stage?: CustomerStageResponse;
   suburb?: string;

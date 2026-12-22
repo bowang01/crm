@@ -31,7 +31,8 @@ record MemberRow(
         boolean canCreateInvoices,
         UUID membershipTeamId,
         UUID teamId,
-        String teamName) {
+        String teamName,
+        boolean acceptingWork) {
 
     CurrentMember toCurrentMember() {
         // The team id of the membership itself, also when the team row is no longer visible
@@ -74,6 +75,7 @@ record MemberRow(
                 canCreateInvoices);
         Optional<SessionResponse.Team> team =
                 Optional.ofNullable(teamId).map(id -> new SessionResponse.Team(id, teamName));
-        return new SessionResponse.CurrentTenant(tenantId, tenantName, timeZone, currency, locale, role, team);
+        return new SessionResponse.CurrentTenant(
+                tenantId, tenantName, timeZone, currency, locale, role, team, acceptingWork);
     }
 }

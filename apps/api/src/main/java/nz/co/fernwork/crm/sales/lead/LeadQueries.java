@@ -54,11 +54,11 @@ class LeadQueries {
                 lead.teamId, team.name, lead.createdAt, lead.updatedAt, lead.version)
             """;
 
-    /** Inner joins: a stage or source in use cannot be deleted, so every lead has both rows. */
+    /** Inner join on the stage: one in use cannot be deleted, so every lead has it. The source is optional. */
     private static final String FROM = """
             from Lead lead
             join LifecycleStage stage on stage.id = lead.stageId
-            join LeadSource source on source.id = lead.sourceId
+            left join LeadSource source on source.id = lead.sourceId
             left join EnquiryType enquiryType on enquiryType.id = lead.enquiryTypeId
             left join UserAccount owner on owner.id = lead.ownerId
             left join Team team on team.id = lead.teamId
@@ -402,7 +402,8 @@ class LeadQueries {
                 Optional.ofNullable(row.expectedCloseDate()),
                 Optional.ofNullable(row.closedAt()),
                 Optional.ofNullable(row.closedReason()),
-                new LeadSourceLinkResponse(row.sourceId(), row.sourceName(), row.sourceThirdParty()),
+                Optional.ofNullable(row.sourceId())
+                        .map(id -> new LeadSourceLinkResponse(id, row.sourceName(), row.sourceThirdParty())),
                 Optional.ofNullable(row.sourceDetail()),
                 row.privacyNoticeStatus(),
                 Optional.ofNullable(row.privacyNotifiedAt()),
@@ -425,7 +426,7 @@ class LeadQueries {
                 Optional.ofNullable(row.email()),
                 stage(row),
                 ref(row.enquiryTypeId(), row.enquiryTypeName()),
-                new LeadRefResponse(row.sourceId(), row.sourceName()),
+                ref(row.sourceId(), row.sourceName()),
                 Optional.ofNullable(row.amount()),
                 row.amount() != null,
                 Optional.ofNullable(row.expectedCloseDate()),

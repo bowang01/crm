@@ -230,7 +230,7 @@ function Details({ customer }: { customer: CustomerResponse }) {
     [t("customer.enquiryType"), customer.enquiryType?.name],
     [
       t("customer.source"),
-      [customer.source.name, customer.sourceDetail].filter(Boolean).join(", "),
+      [customer.source?.name, customer.sourceDetail].filter(Boolean).join(", "),
     ],
     [t("privacy.label"), privacy],
     [t("customer.createdOn"), formatDate(customer.createdAt)],

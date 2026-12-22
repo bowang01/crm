@@ -103,6 +103,17 @@ class LeadController {
         return leadService.create(body);
     }
 
+    /**
+     * Claims an open pool enquiry in one click: a lead of the member, made from what the enquiry holds. Needs the
+     * switch "use the pool"; CONFLICT when a colleague was first; VALIDATION_FAILED when neither the enquiry nor its
+     * source names an enquiry type (use the new-lead form then).
+     */
+    @PostMapping("/from-pool/{enquiryId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    LeadResponse claimPoolEnquiry(@PathVariable UUID enquiryId) {
+        return leadService.claimFromPool(enquiryId);
+    }
+
     @PutMapping("/{id}")
     LeadResponse updateLead(@PathVariable UUID id, @Valid @RequestBody UpdateLeadRequest body) {
         return leadService.update(id, body);
