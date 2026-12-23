@@ -1625,6 +1625,116 @@
         "tags" : [ "calendar-connection-controller" ]
       }
     },
+    "/api/v1/integrations/meta" : {
+      "delete" : {
+        "operationId" : "disconnectMeta",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "meta-page-controller" ]
+      },
+      "get" : {
+        "operationId" : "getMetaConnection",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MetaConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meta-page-controller" ]
+      }
+    },
+    "/api/v1/integrations/meta/complete" : {
+      "post" : {
+        "operationId" : "completeMetaConnection",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CompleteMetaConnectionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MetaConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meta-page-controller" ]
+      }
+    },
+    "/api/v1/integrations/meta/connect" : {
+      "post" : {
+        "operationId" : "startMetaConnection",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StartMetaConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meta-page-controller" ]
+      }
+    },
+    "/api/v1/integrations/meta/pages/{id}" : {
+      "put" : {
+        "operationId" : "linkMetaPage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LinkMetaPageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MetaConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meta-page-controller" ]
+      }
+    },
     "/api/v1/integrations/microsoft/callback" : {
       "get" : {
         "operationId" : "finishCalendarConnection",
@@ -4387,6 +4497,35 @@
         "tags" : [ "pool-intake-controller" ]
       }
     },
+    "/api/v1/public/google-leads" : {
+      "post" : {
+        "operationId" : "receiveGoogleLead",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoogleLeadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "google-lead-controller" ]
+      }
+    },
     "/api/v1/public/inbound/email" : {
       "post" : {
         "operationId" : "receiveEmail",
@@ -4480,6 +4619,74 @@
           }
         },
         "tags" : [ "public-message-controller" ]
+      }
+    },
+    "/api/v1/public/meta/webhook" : {
+      "get" : {
+        "operationId" : "verifyMetaWebhook",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "hub.mode",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hub.verify_token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hub.challenge",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meta-webhook-controller" ]
+      },
+      "post" : {
+        "operationId" : "receiveMetaWebhook",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Hub-Signature-256",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "byte"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meta-webhook-controller" ]
       }
     },
     "/api/v1/public/quotes/{token}" : {
@@ -6288,6 +6495,26 @@
         },
         "required" : [ "items", "mayReopen", "saved", "version" ]
       },
+      "Column" : {
+        "type" : "object",
+        "properties" : {
+          "column_id" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "column_name" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "string_value" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          }
+        }
+      },
       "CompanyProfileResponse" : {
         "type" : "object",
         "properties" : {
@@ -6333,6 +6560,22 @@
           }
         },
         "required" : [ "currency", "gstRegistered", "name", "timeZone", "version" ]
+      },
+      "CompleteMetaConnectionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "state" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code", "state" ]
       },
       "ConsentChangeResponse" : {
         "type" : "object",
@@ -7309,6 +7552,41 @@
         },
         "required" : [ "body" ]
       },
+      "GoogleLeadRequest" : {
+        "type" : "object",
+        "properties" : {
+          "campaign_id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "form_id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "google_key" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "is_test" : {
+            "type" : "boolean"
+          },
+          "lead_id" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "user_column_data" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Column"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "google_key", "lead_id" ]
+      },
       "HandOverCustomerRequest" : {
         "type" : "object",
         "properties" : {
@@ -8054,6 +8332,23 @@
           }
         }
       },
+      "LinkMetaPageRequest" : {
+        "type" : "object",
+        "properties" : {
+          "instagramSourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "LinkedTo" : {
         "type" : "object",
         "properties" : {
@@ -8291,6 +8586,62 @@
           }
         },
         "required" : [ "body", "channel", "id", "name", "version" ]
+      },
+      "MetaConnectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          },
+          "local" : {
+            "type" : "boolean"
+          },
+          "pages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MetaPageResponse"
+            }
+          },
+          "webhookUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "local", "pages", "webhookUrl" ]
+      },
+      "MetaPageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "instagramSourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "pageId" : {
+            "type" : "string"
+          },
+          "pageName" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "NEEDS_RECONNECT" ]
+          },
+          "subscribed" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "pageId", "pageName", "status", "subscribed", "version" ]
       },
       "NotificationResponse" : {
         "type" : "object",
@@ -10566,6 +10917,15 @@
         "required" : [ "color", "name", "needsQuote", "version" ]
       },
       "StartCalendarConnectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "authorizationUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "authorizationUrl" ]
+      },
+      "StartMetaConnectionResponse" : {
         "type" : "object",
         "properties" : {
           "authorizationUrl" : {

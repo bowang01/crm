@@ -620,16 +620,40 @@ export const en = {
     defaultTypeHint:
       "Optional. Given to leads of enquiries that name none. Leave it empty if this source brings many kinds of job.",
     assignIncomplete: "Assigning at once needs a member.",
-    connect: {
-      WEBSITE: "Put this form on your website, or post to the address from your own server.",
-      PLATFORM: "Give this address to the platform, or post to it from your own server.",
+    websiteIntro:
+      "Enquiries from the contact form on your website can arrive in the pool. Copy the instructions and send them to whoever looks after your website.",
+    copyInstructions: "Copy instructions for your web developer",
+    instructionsCopied: "Instructions copied",
+    platformIntro:
+      "Enquiries from this source can reach the pool in these ways. Use the ones that fit.",
+    byMail: "By email",
+    metaTitle: "Facebook and Instagram lead ads",
+    metaNote:
+      "Nothing to copy here. Connect Facebook in Settings → Facebook and Instagram and choose this source for a Page.",
+    developerOptions: "Developer options",
+    platformAddressNote:
+      "For platforms and systems that can post enquiries themselves. Whoever has this address can add enquiries to your pool, but cannot read anything. Replace the address if it is misused.",
+    dev: {
+      intro:
+        "Please connect the contact form on our website to our CRM. Every enquiry it sends arrives in our pool.",
+      post: "Send each enquiry as a POST to this address:",
+      form: "The simplest way is this HTML form (it shows an empty page after sending):",
+      json: "Or send JSON from a script or a server (the fields shown are all the CRM reads; only a name and an email or phone are needed):",
+      honeypot:
+        "The field called website is a trap for robots: keep it hidden from people. An enquiry that fills it is thrown away.",
     },
     address: "Address",
-    addressButton: "Address and form",
-    addressTitle: "Intake address of {{name}}",
+    addressButton: "How to connect",
+    addressTitle: "Connect {{name}}",
     noAddress: "This source has no address.",
     formCode: "Form for your website",
+    scriptCode: "Or send the form with a script (shows a thank-you message)",
     jsonCode: "Or post JSON from a server",
+    googleTitle: "Google Ads lead form",
+    googleUrl: "Webhook URL",
+    googleKey: "Key",
+    googleNote:
+      "In Google Ads, open the lead form, choose to deliver leads by webhook and paste the URL and key above. Send test data to check it: a test lead arrives in the pool marked Google Ads (test). Replacing the address below also changes this key.",
     copy: "Copy",
     copied: "Copied",
     addressNote:
@@ -637,7 +661,7 @@ export const en = {
     replaceKey: "Replace the address",
     replaceKeyTitle: "Replace the address?",
     replaceKeyText:
-      "The current address stops working at once. Update the form on your website or the platform with the new one.",
+      "The current address, key and mail address stop working at once. Update your website form, the platform and the Google Ads lead form with the new ones.",
     keyReplaced: "The address was replaced",
     thirdParty: "Collected by someone else",
     thirdPartyHint:
@@ -765,6 +789,43 @@ export const en = {
     downloadOriginal: "Download the original ({{size}})",
     deleteTitle: "Delete {{name}}?",
     deleted: "File deleted",
+  },
+  meta: {
+    title: "Facebook and Instagram",
+    hint: "Leads from your Facebook and Instagram lead ads arrive in the pool. Connect Facebook, then choose for each Page the platform sources whose pools get its Facebook leads and its Instagram leads.",
+    privacy:
+      "The CRM reads the leads of the Pages you choose. The people filled in your form on Facebook or Instagram, so their enquiries need the privacy notice like other platform enquiries.",
+    local:
+      "No Meta app is set up on this server. Connecting only pretends: two invented Pages are shown and nothing is sent to Facebook.",
+    unavailable: "Connecting Facebook is not set up on this server yet.",
+    connect: "Connect Facebook",
+    connectAgain: "Connect again",
+    page: "Page",
+    facebookSource: "Facebook leads",
+    instagramSource: "Instagram leads",
+    sourcePlaceholder: "Do not take leads in",
+    hiddenSource: "A hidden source",
+    status: "Status",
+    statuses: { ACTIVE: "Connected", NEEDS_RECONNECT: "Needs reconnecting" },
+    takingLeads: "Taking leads",
+    needsReconnectText:
+      "Facebook no longer accepts the saved connection of a Page, so its leads cannot be read. Connect again to continue.",
+    noPlatformSource: "Add a lead source of the kind Third-party platform first.",
+    webhook: "Webhook of the Meta app",
+    webhookNote:
+      "For whoever runs the server's Meta app: enter this address and the verify token in the app's Webhooks settings for Pages, field leadgen.",
+    disconnect: "Disconnect",
+    disconnectTitle: "Disconnect Facebook?",
+    disconnectText:
+      "Leads from your Pages are no longer taken in. Enquiries already in the pool stay there.",
+    disconnected: "Facebook was disconnected",
+    nowConnected: "Facebook is connected",
+    connectFailed: "Facebook could not be connected. Try again.",
+    finishing: "Finishing the connection to Facebook…",
+    opening: "Opening Facebook…",
+    doneClose: "Facebook is connected. You can close this window.",
+    failedClose:
+      "Facebook could not be connected. Close this window and try again from the settings, signed in to the CRM.",
   },
   xero: {
     title: "Xero",

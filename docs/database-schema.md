@@ -51,6 +51,7 @@ Status: the phase 1 tables are created by apps/api/src/main/resources/db/migrati
 | 43  | project_checklists        | The checklist of a project and its sign-off            | Child    | 2     |
 | 44  | project_checklist_items   | Items of a project checklist                           | Child    | 2     |
 | 45  | conversations             | One email exchange with one outside address            | Owned    | 2     |
+| 46  | meta_pages                | Facebook Pages a business connected for lead ads       | Shared   | 2     |
 
 - Phase 2, not designed in detail yet: billing (Stripe), custom fields, two-factor sign-in.
 - Spring Session and JobRunr bring their own tables. They go in separate `session` and `jobs` schemas and are not described here.
@@ -306,7 +307,7 @@ The managers of a team are its active members whose role has scope TEAM.
 | is_active      | boolean      | no   | Default true. A hidden source stays on old records but cannot be chosen                  |
 
 - A source used by a customer or lead cannot be deleted, only hidden. Its kind cannot change after creation; a PLATFORM source is always third party.
-- Defaults for a new tenant (all MANUAL): Phone enquiry, Email, Website, Referral (third party), Event.
+- Defaults for a new tenant: Website (WEBSITE); Google Ads, Facebook, Instagram (PLATFORM, so third party); Referral (MANUAL, third party); Phone enquiry, Email, Event, Other (MANUAL).
 
 ### enquiry_types
 
@@ -571,7 +572,30 @@ An enquiry that arrived by itself (website form or platform) and has no customer
 - Deleting a source or enquiry type used by a pool enquiry is refused (foreign key and in-use check).
 - The privacy purge deletes the rows of the person (same email or phone as the customer, or taken into one of its leads).
 
-lead_sources.intake_key (varchar(64), null): random key of the intake address, set for kinds WEBSITE and PLATFORM and null for MANUAL. Unique across tenants (it is looked up before the tenant is known). It can only add enquiries to the pool of its source, so it is stored as it is and shown to members who change settings. Details: docs/adr/0006-pool-intake.md.
+lead_sources.intake_key (varchar(64), null): random key of the intake address, set for kinds WEBSITE and PLATFORM and null for MANUAL. Unique across tenants (it is looked up before the tenant is known). It can only add enquiries to the pool of its source, so it is stored as it is and shown to members who change settings. Details: docs/adr/0006-pool-intake.md. A Google Ads lead form sends the same key in its body (docs/adr/0013-lead-ad-intake.md).
+
+Lead ads (V18, docs/adr/0013-lead-ad-intake.md):
+
+- pool_enquiries.external_id (varchar(100), null): the platform's id of the lead, `google:<lead_id>` or `meta:<leadgen_id>`; null for website forms and mail. Unique index (tenant_id, source_id, external_id) where it is set, deleted rows included, so a lead delivered again is not stored again, also after it was discarded
+
+### meta_pages
+
+Shared: a Facebook Page a business connected. Its Facebook lead ads go to the pool of source_id, its Instagram lead ads to the pool of instagram_source_id (V19).
+
+| Column               | Type         | Null | Notes                                                                                |
+| -------------------- | ------------ | ---- | ------------------------------------------------------------------------------------ |
+| page_id              | varchar(40)  | no   | The Facebook Page id, as the webhook sends it                                        |
+| page_name            | varchar(200) | no   | Shown in the settings                                                                |
+| page_token_encrypted | text         | yes  | Page access token, AES-GCM (shared.crypto.TokenCipher). Null only after a disconnect |
+| status               | varchar(30)  | no   | ACTIVE, NEEDS_RECONNECT                                                              |
+| source_id            | uuid         | yes  | FK to lead_sources (kind PLATFORM) for the Facebook leads. Null: not taken in        |
+| instagram_source_id  | uuid         | yes  | FK to lead_sources (kind PLATFORM) for the Instagram leads. Null: not taken in       |
+| subscribed           | boolean      | no   | Whether the app was subscribed to the Page's leadgen events. Default false           |
+| connected_at         | timestamptz  | no   |                                                                                      |
+| connected_by_id      | uuid         | no   | FK (tenant_id, connected_by_id) to tenant_memberships                                |
+
+- Unique: (tenant_id, page_id) where deleted_at is null. Index (page_id) where deleted_at is null, for the webhook's lookup across tenants (reviewed exception, docs/architecture.md); (tenant_id, source_id) and (tenant_id, instagram_source_id) where set.
+- Disconnecting soft-deletes every row of the tenant and clears its token and sources.
 
 ## Marketing tables (phase 2)
 

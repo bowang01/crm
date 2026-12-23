@@ -59,6 +59,12 @@ services:
       CRM_DEV_SEED_PASSWORD: ${CRM_DEV_SEED_PASSWORD:-}
       # The address customers open links on (quote answer and review pages, docs/adr/0010-delivery-wrap-up.md)
       CRM_PUBLIC_BASE_URL: http://localhost:8082
+      # Meta lead ads (docs/adr/0013-lead-ad-intake.md). Set them in .env; left empty, a local stand-in pretends.
+      # The token key encrypts Page tokens; it is needed once a Meta app id is set
+      CRM_INTEGRATIONS_TOKEN_KEY: ${CRM_INTEGRATIONS_TOKEN_KEY:-}
+      CRM_INTEGRATIONS_META_APP_ID: ${CRM_INTEGRATIONS_META_APP_ID:-}
+      CRM_INTEGRATIONS_META_APP_SECRET: ${CRM_INTEGRATIONS_META_APP_SECRET:-}
+      CRM_INTEGRATIONS_META_VERIFY_TOKEN: ${CRM_INTEGRATIONS_META_VERIFY_TOKEN:-}
     volumes:
       # Attachments (docs/adr/0005-file-storage.md); part of the backups
       - files-data:/data/files
@@ -80,6 +86,25 @@ services:
     profiles: [prototype]
     ports:
       - "${PROTOTYPE_BIND:-127.0.0.1}:8090:80"
+
+  # Development tunnel, so Google Ads and Meta can reach the local webhooks (docs/adr/0013-lead-ad-intake.md):
+  # docker compose --profile tunnel up -d, then find the https://*.trycloudflare.com address with
+  # docker compose logs tunnel. Only /api/v1/public/* gets through (tunnel/gate.conf); the address
+  # changes every time the tunnel starts. Stop it: docker compose --profile tunnel stop tunnel tunnel-gate
+  tunnel-gate:
+    image: nginx:1.30-alpine
+    profiles: [tunnel]
+    volumes:
+      - ./tunnel/gate.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate --url http://tunnel-gate:80
+    depends_on:
+      - tunnel-gate
 
 volumes:
   db-data:

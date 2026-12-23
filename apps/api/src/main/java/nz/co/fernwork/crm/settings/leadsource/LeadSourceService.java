@@ -178,16 +178,21 @@ public class LeadSourceService {
                         source.isThirdParty(),
                         source.isActive(),
                         source.getAssignMode() == AssignMode.AUTO ? source.getAssignToUserId() : Optional.empty(),
-                        source.getDefaultEnquiryTypeId()));
+                        source.getDefaultEnquiryTypeId(),
+                        source.isPlatform()));
     }
 
     /**
      * What a record linking to a source needs to know: whether it needs a privacy notice, whether it is shown, the
-     * member its pool enquiries go to automatically (empty for MANUAL) and the enquiry type a lead made from an
-     * enquiry that names none gets.
+     * member its pool enquiries go to automatically (empty for MANUAL), the enquiry type a lead made from an
+     * enquiry that names none gets, and whether it is a platform source (only those take ad leads).
      */
     public record SourceLink(
-            boolean thirdParty, boolean active, Optional<UUID> autoAssignTo, Optional<UUID> defaultEnquiryTypeId) {}
+            boolean thirdParty,
+            boolean active,
+            Optional<UUID> autoAssignTo,
+            Optional<UUID> defaultEnquiryTypeId,
+            boolean platform) {}
 
     private static <T> Optional<T> orEmpty(Optional<T> value) {
         return value == null ? Optional.empty() : value;
@@ -196,11 +201,15 @@ public class LeadSourceService {
     /** The sources a new tenant starts with (docs/database-schema.md, lead_sources). */
     @Transactional(propagation = Propagation.MANDATORY)
     public void createDefaultSources() {
+        leadSourceRepository.save(new LeadSource("Website", LeadSourceKind.WEBSITE, false));
+        leadSourceRepository.save(new LeadSource("Google Ads", LeadSourceKind.PLATFORM, true));
+        leadSourceRepository.save(new LeadSource("Facebook", LeadSourceKind.PLATFORM, true));
+        leadSourceRepository.save(new LeadSource("Instagram", LeadSourceKind.PLATFORM, true));
+        leadSourceRepository.save(new LeadSource("Referral", LeadSourceKind.MANUAL, true));
         leadSourceRepository.save(new LeadSource("Phone enquiry", LeadSourceKind.MANUAL, false));
         leadSourceRepository.save(new LeadSource("Email", LeadSourceKind.MANUAL, false));
-        leadSourceRepository.save(new LeadSource("Website", LeadSourceKind.MANUAL, false));
-        leadSourceRepository.save(new LeadSource("Referral", LeadSourceKind.MANUAL, true));
         leadSourceRepository.save(new LeadSource("Event", LeadSourceKind.MANUAL, false));
+        leadSourceRepository.save(new LeadSource("Other", LeadSourceKind.MANUAL, false));
     }
 
     private LeadSource find(UUID id) {

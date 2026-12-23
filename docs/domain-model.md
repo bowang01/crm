@@ -77,6 +77,12 @@ Winning a lead does all of this in one transaction:
   - A Website or Platform source assigns MANUAL (default: the enquiry waits in the pool) or AUTO: to a chosen member, who is required. A default enquiry type is optional for both. On arrival the lead is made for that member at once and they get a RECORD_ASSIGNED notification, unless the member is inactive or has paused new enquiries: then it waits in the pool. It is not tried again later
   - Both do in one step: create the lead with its owner, mark the enquiry Taken with the lead, link the enquiry's conversation (platform mail) to the lead. An enquiry is taken once; a second claim fails with CONFLICT
   - The pool shows the text of a platform enquiry's mail in its message; the mail itself stays in the shared inbox, marked "In the pool"
+- Lead ads (docs/adr/0013-lead-ad-intake.md): Google Ads lead forms and Meta lead ads (Facebook and Instagram) deliver their leads to the pool of a Platform source:
+  - Google: the business enters the CRM's Google webhook URL and the source's key in the lead form. Meta: an admin connects Facebook in the settings and chooses, for each of their Pages, the platform source whose pool gets its Facebook leads and the one that gets its Instagram leads (or none)
+  - The platform collected the details, so a lead is not refused for its form: a lead without a name is named after its email or phone, an email that does not look like one is kept in the message, and the other answers of the form go into the message as "question: answer". A lead with neither an email nor a phone is not taken in
+  - A platform may deliver a lead more than once: each source stores a lead once (the platform's id of the lead), also after it was discarded
+  - The detail says only where it came from: Google Ads, Facebook or Instagram (the source already names the form's business). Test leads sent from Google Ads are stored as "Google Ads (test)", so a business can check the connection and then discard them
+  - Platform sources always need the privacy notice, so lead ad enquiries start as Notice needed; assignment works as for other enquiries of the source
 - An enquiry is personal information of someone who may not be a customer: access, correction and purge of a person (see Privacy requests) include the enquiries with the customer's email (case ignored) or phone (digits only), and the enquiries taken into the customer's leads
 
 ## Email, SMS and the inbox (phase 2, Sprint 12)

@@ -13,6 +13,8 @@ import nz.co.fernwork.crm.shared.persistence.TenantContext;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.spi.TenantWorkService;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 @Service
 public class PoolIntakeService {
+
+    /** The unique index that stores a platform's lead once per source (V18). */
+    private static final String EXTERNAL_ID_INDEX = "ux_pool_enquiries_external_id";
 
     private final LeadSourceIntakeService leadSourceIntakeService;
     private final TenantWorkService tenantWorkService;
@@ -77,9 +82,89 @@ public class PoolIntakeService {
             throw new CrmException(ErrorCode.VALIDATION_FAILED, "The email is not valid");
         }
         tenantWorkService.inTenant(source.tenantId(), () -> {
-            store(source.sourceId(), name, email, phone, request, Optional.empty());
+            store(source.sourceId(), name, email, phone, request, Optional.empty(), Optional.empty());
             return null;
         });
+    }
+
+    /** What became of a lead an ad platform delivered. */
+    public enum PlatformLeadResult {
+        STORED,
+        /** The source already had it: platforms may deliver a lead more than once. */
+        DUPLICATE,
+        /** The source was hidden or deleted meanwhile. */
+        SOURCE_GONE
+    }
+
+    /**
+     * A lead an ad platform delivered with the intake key of a source (Google Ads lead forms,
+     * docs/adr/0013-lead-ad-intake.md). The key and the limits are checked as for a website form.
+     */
+    public PlatformLeadResult acceptPlatformLead(String key, PlatformLead lead, String clientAddress) {
+        IntakeSource source = leadSourceIntakeService.findByKey(key).orElseThrow(() -> {
+            intakeRateLimiter.hitUnknownKey(clientAddress);
+            return new CrmException(ErrorCode.NOT_FOUND);
+        });
+        intakeRateLimiter.hitSourceAndAddress(source.sourceId(), clientAddress);
+        intakeRateLimiter.hitSource(source.sourceId());
+        return storePlatformLeadInTenant(source.tenantId(), source.sourceId(), lead);
+    }
+
+    /**
+     * A platform lead written in its own transaction in the tenant (the Google webhook and the Meta lead job). Two
+     * deliveries of the same lead at the same moment both find it new; the unique index lets one in and the other is
+     * answered as a duplicate.
+     */
+    public PlatformLeadResult storePlatformLeadInTenant(UUID tenantId, UUID sourceId, PlatformLead lead) {
+        try {
+            return tenantWorkService.inTenant(tenantId, () -> storePlatformLead(sourceId, lead));
+        } catch (DataIntegrityViolationException e) {
+            if (e.getCause() instanceof ConstraintViolationException violation
+                    && EXTERNAL_ID_INDEX.equals(violation.getConstraintName())) {
+                return PlatformLeadResult.DUPLICATE;
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * A lead an ad platform delivered for a source, written in the tenant's transaction that the caller runs. A lead
+     * the source already has, deleted or not, is not stored again.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public PlatformLeadResult storePlatformLead(UUID sourceId, PlatformLead lead) {
+        // No exception for a source that is gone: it would mark the caller's transaction rollback-only. Only a shown
+        // platform source takes lead ads: it always needs the privacy notice, a website source does not (IPP3A)
+        if (settingsLinkService
+                .lockSource(sourceId)
+                .filter(PoolIntakeService::takesLeadAds)
+                .isEmpty()) {
+            return PlatformLeadResult.SOURCE_GONE;
+        }
+        UUID tenantId = TenantContext.currentTenant().orElseThrow();
+        if (poolEnquiryRepository.existsExternal(tenantId, sourceId, lead.externalId())) {
+            return PlatformLeadResult.DUPLICATE;
+        }
+        PublicEnquiryRequest request = new PublicEnquiryRequest(
+                lead.name(),
+                lead.email().orElse(null),
+                lead.phone().orElse(null),
+                lead.company().orElse(null),
+                lead.message().orElse(null),
+                null,
+                lead.detail(),
+                null,
+                null,
+                null);
+        store(
+                sourceId,
+                lead.name(),
+                lead.email(),
+                lead.phone(),
+                request,
+                Optional.empty(),
+                Optional.of(lead.externalId()));
+        return PlatformLeadResult.STORED;
     }
 
     /**
@@ -98,7 +183,14 @@ public class PoolIntakeService {
         }
         PublicEnquiryRequest request = new PublicEnquiryRequest(
                 name, email, null, null, trimTo(message, 5000), null, trimTo(detail, 300), null, null, null);
-        store(sourceId, name, Optional.of(email), Optional.empty(), request, Optional.of(conversationId));
+        store(
+                sourceId,
+                name,
+                Optional.of(email),
+                Optional.empty(),
+                request,
+                Optional.of(conversationId),
+                Optional.empty());
         return true;
     }
 
@@ -134,7 +226,8 @@ public class PoolIntakeService {
             Optional<String> email,
             Optional<String> phone,
             PublicEnquiryRequest request,
-            Optional<UUID> conversationId) {
+            Optional<UUID> conversationId,
+            Optional<String> externalId) {
         LinkedSource source = settingsLinkService
                 .lockSource(sourceId)
                 .filter(LinkedSource::active)
@@ -152,7 +245,8 @@ public class PoolIntakeService {
                 source.thirdParty() ? PoolPrivacyNotice.PENDING : PoolPrivacyNotice.NOT_REQUIRED,
                 Boolean.TRUE.equals(request.consentEmail()),
                 Boolean.TRUE.equals(request.consentSms()),
-                conversationId.orElse(null))));
+                conversationId.orElse(null),
+                externalId.orElse(null))));
         poolEnquiryRepository.flush();
         source.autoAssignTo().ifPresent(assignTo -> afterCommit(enquiry.getId(), assignTo));
     }
@@ -165,6 +259,11 @@ public class PoolIntakeService {
                 poolEnquiryArrivedListeners.forEach(listener -> listener.enquiryArrived(tenantId, enquiryId, assignTo));
             }
         });
+    }
+
+    /** Whether a source may take leads from ad platforms: shown and of kind PLATFORM (docs/adr/0013). */
+    public static boolean takesLeadAds(LinkedSource source) {
+        return source.active() && source.platform();
     }
 
     /** Trimmed, empty becomes absent. */

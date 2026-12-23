@@ -23,6 +23,8 @@ import { AppLayout } from "../shared/layout/AppLayout";
 import { NotificationsPage } from "../notifications/NotificationsPage";
 import { NotFoundPage } from "../shared/pages/NotFoundPage";
 import { MyTasksPage } from "../work/MyTasksPage";
+import { MetaCallbackPage } from "../settings/MetaCallbackPage";
+import { META_CALLBACK_PATH } from "../settings/metaConnection";
 import { SettingsPage } from "../settings/SettingsPage";
 
 export const routes: RouteObject[] = [
@@ -30,6 +32,8 @@ export const routes: RouteObject[] = [
   { path: "/unsubscribe", element: <UnsubscribePage /> },
   { path: "/q/:token", element: <PublicQuotePage /> },
   { path: "/r/:token", element: <PublicReviewPage /> },
+  // Facebook's return in the small window of connecting: no app shell, and a missing session ends as a failure there
+  { path: META_CALLBACK_PATH, element: <MetaCallbackPage /> },
   {
     element: <RequireSession />,
     children: [

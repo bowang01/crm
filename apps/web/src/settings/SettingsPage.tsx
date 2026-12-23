@@ -7,6 +7,7 @@ import {
   Landmark,
   ListChecks,
   type LucideIcon,
+  Megaphone,
   Package,
   MessageSquareText,
   Plug,
@@ -29,6 +30,7 @@ import { EnquiryTypeSettings } from "./EnquiryTypeSettings";
 import { ImportSettings } from "./ImportSettings";
 import { InboxAddressSettings } from "./InboxAddressSettings";
 import { LeadSourceSettings } from "./LeadSourceSettings";
+import { MetaSettings } from "./MetaSettings";
 import { MessageTemplateSettings } from "../messaging/MessageTemplateSettings";
 import { CustomerLifecycle, LeadLifecycle, ProjectLifecycle } from "./LifecycleSettings";
 import { PriceListSettings } from "./PriceListSettings";
@@ -47,6 +49,7 @@ interface Section {
     | "messageTemplate.title"
     | "inboxSettings.title"
     | "xero.title"
+    | "meta.title"
     | "deliverySettings.title"
     | "lifecycle.lead"
     | "lifecycle.project"
@@ -81,6 +84,7 @@ const groups: {
       { key: "prices", labelKey: "price.title", icon: Package, content: <PriceListSettings /> },
       { key: "billing", labelKey: "billing.title", icon: Receipt, content: <BillingSettings /> },
       { key: "sources", labelKey: "sources.title", icon: Plug, content: <LeadSourceSettings /> },
+      { key: "meta", labelKey: "meta.title", icon: Megaphone, content: <MetaSettings /> },
       {
         key: "inbox",
         labelKey: "inboxSettings.title",

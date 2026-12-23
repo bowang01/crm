@@ -40,6 +40,14 @@ class SecurityConfiguration {
 
     private static final String PUBLIC_UNSUBSCRIBE_PATH = "/api/v1/public/unsubscribe";
 
+    /**
+     * Where ad platforms deliver leads (docs/adr/0013-lead-ad-intake.md): Google Ads lead forms send the intake key in
+     * the body; Meta signs each delivery with the app secret and checks the address with a GET first.
+     */
+    private static final String PUBLIC_GOOGLE_LEADS_PATH = "/api/v1/public/google-leads";
+
+    private static final String PUBLIC_META_WEBHOOK_PATH = "/api/v1/public/meta/webhook";
+
     /** The pages of a quote link and of a review link (docs/adr/0010-delivery-wrap-up.md); the secret is in the path. */
     private static final String[] PUBLIC_LINK_PATHS = {"/api/v1/public/quotes/**", "/api/v1/public/reviews/**"};
 
@@ -96,13 +104,23 @@ class SecurityConfiguration {
                                 PUBLIC_MESSAGES_PATH,
                                 PUBLIC_INBOUND_PATH,
                                 PUBLIC_UNSUBSCRIBE_PATH,
-                                PUBLIC_UNSUBSCRIBE_PATH + "/*")
+                                PUBLIC_UNSUBSCRIBE_PATH + "/*",
+                                PUBLIC_GOOGLE_LEADS_PATH,
+                                PUBLIC_META_WEBHOOK_PATH)
                         .ignoringRequestMatchers(PUBLIC_LINK_PATHS))
                 .cors(cors -> cors.configurationSource(publicIntakeCors()))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, PUBLIC_INTAKE_PATH, PUBLIC_MESSAGES_PATH, PUBLIC_INBOUND_PATH)
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                PUBLIC_INTAKE_PATH,
+                                PUBLIC_MESSAGES_PATH,
+                                PUBLIC_INBOUND_PATH,
+                                PUBLIC_GOOGLE_LEADS_PATH,
+                                PUBLIC_META_WEBHOOK_PATH)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_META_WEBHOOK_PATH)
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_UNSUBSCRIBE_PATH, PUBLIC_UNSUBSCRIBE_PATH + "/*")
                         .permitAll()

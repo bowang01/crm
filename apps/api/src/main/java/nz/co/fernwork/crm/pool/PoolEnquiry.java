@@ -71,6 +71,10 @@ public class PoolEnquiry extends BaseEntity {
     @Column(name = "conversation_id", updatable = false)
     private UUID conversationId;
 
+    /** The platform's id of the lead (docs/adr/0013-lead-ad-intake.md); null for website forms and mail. */
+    @Column(name = "external_id", length = 100, updatable = false)
+    private String externalId;
+
     protected PoolEnquiry() {}
 
     /** The details of what was sent, already trimmed and cut to length; empty values are null. */
@@ -86,7 +90,8 @@ public class PoolEnquiry extends BaseEntity {
             PoolPrivacyNotice privacyNotice,
             boolean consentEmail,
             boolean consentSms,
-            UUID conversationId) {}
+            UUID conversationId,
+            String externalId) {}
 
     PoolEnquiry(Received received) {
         if (received.email() == null && received.phone() == null) {
@@ -105,6 +110,7 @@ public class PoolEnquiry extends BaseEntity {
         this.consentEmail = received.consentEmail() && received.email() != null;
         this.consentSms = received.consentSms() && received.phone() != null;
         this.conversationId = received.conversationId();
+        this.externalId = received.externalId();
     }
 
     UUID getSourceId() {
