@@ -1,6 +1,7 @@
-import { Button, Code, CopyButton, Group, Modal, Stack, Text } from "@mantine/core";
+import { Accordion, Button, Code, CopyButton, Group, Modal, Stack, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGetInboxAddress } from "../api/generated/endpoints/inbox-address-controller/inbox-address-controller";
@@ -28,6 +29,44 @@ function formCode(address: string): string {
     `  <button type="submit">Send</button>`,
     `</form>`,
   ].join("\n");
+}
+
+/** The same form sent with fetch, so the page shows a thank-you message instead of an empty page. */
+function scriptCode(address: string): string {
+  return [
+    `<form id="enquiry-form">`,
+    `  <input name="name" placeholder="Name" required>`,
+    `  <input name="email" type="email" placeholder="Email">`,
+    `  <input name="phone" placeholder="Phone">`,
+    `  <textarea name="message" placeholder="How can we help?"></textarea>`,
+    `  <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true"`,
+    `         style="position:absolute;left:-9999px">`,
+    `  <button type="submit">Send</button>`,
+    `</form>`,
+    `<script>`,
+    `  document.getElementById("enquiry-form").addEventListener("submit", async (event) => {`,
+    `    event.preventDefault();`,
+    `    const form = event.target;`,
+    `    let ok = false;`,
+    `    try {`,
+    `      const response = await fetch("${address}", {`,
+    `        method: "POST",`,
+    `        headers: { "Content-Type": "application/json" },`,
+    `        body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), detail: location.pathname }),`,
+    `      });`,
+    `      ok = response.ok;`,
+    `    } catch (error) {}`,
+    `    form.outerHTML = ok`,
+    `      ? "<p>Thank you, we will be in touch soon.</p>"`,
+    `      : "<p>Sorry, that did not work. Please call or email us.</p>";`,
+    `  });`,
+    `</script>`,
+  ].join("\n");
+}
+
+/** The address every Google Ads lead form delivers to; the key in the body picks the source. */
+function googleWebhookUrl(): string {
+  return `${window.location.origin}/api/v1/public/google-leads`;
 }
 
 function jsonCode(address: string): string {
@@ -82,7 +121,109 @@ function MailAddress({ mailKey }: { mailKey: string }) {
   );
 }
 
-/** The address and form code of a website or platform source; the key can be replaced. */
+/** Everything a web developer needs to connect the website form, as one text to send them. */
+function developerInstructions(t: TFunction, address: string): string {
+  return [
+    t("sources.dev.intro"),
+    "",
+    t("sources.dev.post"),
+    address,
+    "",
+    t("sources.dev.form"),
+    formCode(address),
+    "",
+    t("sources.dev.json"),
+    jsonCode(address),
+    "",
+    t("sources.dev.honeypot"),
+  ].join("\n");
+}
+
+/** The address, the form code and the JSON example, folded away from people who do not build websites. */
+function DeveloperOptions(props: { address: string; website: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <Accordion variant="contained">
+      <Accordion.Item value="developer">
+        <Accordion.Control>{t("sources.developerOptions")}</Accordion.Control>
+        <Accordion.Panel>
+          <Stack gap="sm">
+            <CopyBlock label={t("sources.address")} text={props.address} />
+            {props.website && (
+              <>
+                <CopyBlock label={t("sources.formCode")} text={formCode(props.address)} />
+                <CopyBlock label={t("sources.scriptCode")} text={scriptCode(props.address)} />
+              </>
+            )}
+            <CopyBlock label={t("sources.jsonCode")} text={jsonCode(props.address)} />
+            <Text size="xs" c="dimmed">
+              {t(props.website ? "sources.addressNote" : "sources.platformAddressNote")}
+            </Text>
+          </Stack>
+        </Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
+  );
+}
+
+/** How a website source is connected: instructions to send to the web developer. */
+function WebsiteConnection({ address }: { address: string }) {
+  const { t } = useTranslation();
+  return (
+    <Stack gap="xs">
+      <Text size="sm">{t("sources.websiteIntro")}</Text>
+      <CopyButton value={developerInstructions(t, address)}>
+        {({ copied, copy }) => (
+          <Button variant={copied ? "light" : "filled"} onClick={copy} w="fit-content">
+            {t(copied ? "sources.instructionsCopied" : "sources.copyInstructions")}
+          </Button>
+        )}
+      </CopyButton>
+    </Stack>
+  );
+}
+
+/** How a platform source is connected: by mail, by a Google Ads lead form, or through the Facebook settings. */
+function PlatformConnection({
+  source,
+  intakeKey,
+}: {
+  source: LeadSourceResponse;
+  intakeKey: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Stack gap="md">
+      <Text size="sm">{t("sources.platformIntro")}</Text>
+      {source.intakeMailKey !== undefined && (
+        <Stack gap={4}>
+          <Text size="sm" fw={700}>
+            {t("sources.byMail")}
+          </Text>
+          <MailAddress mailKey={source.intakeMailKey} />
+        </Stack>
+      )}
+      <Stack gap={4}>
+        <Text size="sm" fw={700}>
+          {t("sources.googleTitle")}
+        </Text>
+        <CopyBlock label={t("sources.googleUrl")} text={googleWebhookUrl()} />
+        <CopyBlock label={t("sources.googleKey")} text={intakeKey} />
+        <Text size="xs" c="dimmed">
+          {t("sources.googleNote")}
+        </Text>
+      </Stack>
+      <Stack gap={4}>
+        <Text size="sm" fw={700}>
+          {t("sources.metaTitle")}
+        </Text>
+        <Text size="sm">{t("sources.metaNote")}</Text>
+      </Stack>
+    </Stack>
+  );
+}
+
+/** How a website or platform source gets its enquiries into the pool; the key can be replaced. */
 export function IntakeAddressModal(props: {
   source: LeadSourceResponse;
   onClose: () => void;
@@ -103,6 +244,7 @@ export function IntakeAddressModal(props: {
     },
   });
   const key = source.intakeKey;
+  const platform = source.kind === "PLATFORM";
 
   return (
     <Modal
@@ -112,22 +254,18 @@ export function IntakeAddressModal(props: {
       title={t("sources.addressTitle", { name: source.name })}
     >
       <Stack>
-        <Text size="sm">
-          {t(`sources.connect.${source.kind === "PLATFORM" ? "PLATFORM" : "WEBSITE"}`)}
-        </Text>
         {key === undefined ? (
           <Text size="sm" c="dimmed">
             {t("sources.noAddress")}
           </Text>
         ) : (
           <>
-            <CopyBlock label={t("sources.address")} text={intakeAddress(key)} />
-            <CopyBlock label={t("sources.formCode")} text={formCode(intakeAddress(key))} />
-            <CopyBlock label={t("sources.jsonCode")} text={jsonCode(intakeAddress(key))} />
-            <Text size="xs" c="dimmed">
-              {t("sources.addressNote")}
-            </Text>
-            {source.intakeMailKey !== undefined && <MailAddress mailKey={source.intakeMailKey} />}
+            {platform ? (
+              <PlatformConnection source={source} intakeKey={key} />
+            ) : (
+              <WebsiteConnection address={intakeAddress(key)} />
+            )}
+            <DeveloperOptions address={intakeAddress(key)} website={!platform} />
           </>
         )}
         <Group justify="space-between">

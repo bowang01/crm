@@ -74,6 +74,7 @@ class PoolEnquiryTests {
                 PoolPrivacyNotice.NOT_REQUIRED,
                 true,
                 true,
+                null,
                 null));
 
         assertThat(enquiry.isConsentEmail()).isFalse();
@@ -93,6 +94,7 @@ class PoolEnquiryTests {
                 PoolPrivacyNotice.NOT_REQUIRED,
                 false,
                 false,
+                null,
                 null));
     }
 

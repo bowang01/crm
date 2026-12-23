@@ -68,6 +68,10 @@ public class LeadSource extends BaseEntity {
         return kind != LeadSourceKind.MANUAL;
     }
 
+    boolean isPlatform() {
+        return kind == LeadSourceKind.PLATFORM;
+    }
+
     Optional<String> getIntakeMailKey() {
         return Optional.ofNullable(intakeMailKey);
     }

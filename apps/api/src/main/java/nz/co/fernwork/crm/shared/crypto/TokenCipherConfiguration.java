@@ -24,12 +24,14 @@ class TokenCipherConfiguration {
             @Value("${crm.integrations.token-key:}") String key,
             @Value("${crm.integrations.microsoft.client-id:}") String microsoftClientId,
             @Value("${crm.integrations.xero.client-id:}") String xeroClientId,
+            @Value("${crm.integrations.meta.app-id:}") String metaAppId,
             Environment environment) {
         if (!key.isBlank()) {
             return TokenCipher.withKey(key);
         }
         boolean developmentOnly = microsoftClientId.isBlank()
                 && xeroClientId.isBlank()
+                && metaAppId.isBlank()
                 && environment.acceptsProfiles(Profiles.of("dev", "test"));
         return developmentOnly ? TokenCipher.withKey(LOCAL_ONLY_KEY) : TokenCipher.unavailable();
     }

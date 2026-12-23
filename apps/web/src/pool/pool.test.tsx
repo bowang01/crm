@@ -250,12 +250,19 @@ describe("source settings", () => {
     });
     renderApp("/settings/sources");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Address and form" }));
-    const dialog = await screen.findByRole("dialog", { name: "Intake address of Our website" });
+    await userEvent.click(await screen.findByRole("button", { name: "How to connect" }));
+    const dialog = await screen.findByRole("dialog", { name: "Connect Our website" });
+    // A website source offers instructions to send; the code sits in the developer options
+    expect(
+      within(dialog).getByRole("button", { name: "Copy instructions for your web developer" }),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Developer options" }));
     expect(
       within(dialog).getAllByText(/\/api\/v1\/public\/enquiries\/abc123KEY/, { selector: "pre" }),
-    ).toHaveLength(3);
-    expect(within(dialog).getByText(/name="website"/)).toBeInTheDocument();
+    ).toHaveLength(4);
+    // The plain form and the script version both carry the honeypot; a website source has no Google block
+    expect(within(dialog).getAllByText(/name="website"/)).toHaveLength(2);
+    expect(within(dialog).queryByText("Google Ads lead form")).not.toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Replace the address" }));
     const confirm = await screen.findByRole("dialog", { name: "Replace the address?" });
@@ -264,7 +271,7 @@ describe("source settings", () => {
     expect(await screen.findByText("The address was replaced")).toBeInTheDocument();
     expect(
       await within(dialog).findAllByText(/enquiries\/newKEY456/, { selector: "pre" }),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
     const sent = fetchMock.mock.calls.find(
       ([input]) => pathOf(input) === "/api/v1/lead-sources/so-web/intake-key",
     );
