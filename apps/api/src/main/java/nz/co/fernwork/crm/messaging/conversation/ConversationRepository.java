@@ -37,6 +37,15 @@ interface ConversationRepository extends Repository<Conversation, UUID> {
             """, nativeQuery = true)
     int handOverOfLead(UUID tenantId, UUID leadId, UUID newOwnerId, UUID newTeamId, Instant now);
 
+    /** Gives the conversations of a project, also those from its lead, to its new owner. Native. */
+    @Modifying
+    @Query(value = """
+            update conversations set owner_id = :newOwnerId, team_id = :newTeamId, updated_at = :now,
+                   version = version + 1
+            where tenant_id = :tenantId and project_id = :projectId and deleted_at is null
+            """, nativeQuery = true)
+    int handOverOfProject(UUID tenantId, UUID projectId, UUID newOwnerId, UUID newTeamId, Instant now);
+
     /** Gives the conversations of the customer itself (no lead or project) to its new owner. Native. */
     @Modifying
     @Query(value = """

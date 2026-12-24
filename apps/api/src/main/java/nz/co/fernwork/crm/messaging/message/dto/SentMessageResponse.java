@@ -17,6 +17,7 @@ public record SentMessageResponse(
         Optional<String> subject,
         @Schema(requiredMode = REQUIRED) String body,
         Optional<UUID> quoteId,
+        Optional<UUID> invoiceId,
         @Schema(requiredMode = REQUIRED) SentMessageStatus status,
         Optional<String> errorCode,
         Optional<SenderResponse> sender,

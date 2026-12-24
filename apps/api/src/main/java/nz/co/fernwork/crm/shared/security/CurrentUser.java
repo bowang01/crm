@@ -67,6 +67,15 @@ public class CurrentUser {
         return member;
     }
 
+    /** A member who may record payments on invoices; FORBIDDEN otherwise. */
+    public CurrentMember requirePaymentRecorder() {
+        CurrentMember member = requireMember();
+        if (!member.mayRecordPayments()) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        return member;
+    }
+
     /** A member who may use campaigns; FORBIDDEN otherwise. */
     public CurrentMember requireCampaignUser() {
         CurrentMember member = requireMember();

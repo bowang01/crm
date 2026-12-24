@@ -13,6 +13,7 @@ import nz.co.fernwork.crm.messaging.message.dto.SendEmailRequest;
 import nz.co.fernwork.crm.messaging.message.dto.SendSmsRequest;
 import nz.co.fernwork.crm.messaging.message.dto.SentMessageResponse;
 import nz.co.fernwork.crm.messaging.message.dto.SentMessageResponse.SenderResponse;
+import nz.co.fernwork.crm.messaging.spi.InvoiceAttachmentSource;
 import nz.co.fernwork.crm.messaging.template.MessageChannel;
 import nz.co.fernwork.crm.sales.spi.MessageRecipientService;
 import nz.co.fernwork.crm.sales.spi.MessageRecipientService.Recipient;
@@ -46,6 +47,7 @@ public class SentMessageService {
     private final WorkRecordService workRecordService;
     private final MessageRecipientService messageRecipientService;
     private final QuoteDocumentService quoteDocumentService;
+    private final InvoiceAttachmentSource invoiceAttachmentSource;
     private final MessageActivityService messageActivityService;
     private final SendMessageJob sendMessageJob;
     private final ConversationService conversationService;
@@ -62,6 +64,7 @@ public class SentMessageService {
             WorkRecordService workRecordService,
             MessageRecipientService messageRecipientService,
             QuoteDocumentService quoteDocumentService,
+            InvoiceAttachmentSource invoiceAttachmentSource,
             MessageActivityService messageActivityService,
             SendMessageJob sendMessageJob,
             ConversationService conversationService,
@@ -76,6 +79,7 @@ public class SentMessageService {
         this.workRecordService = workRecordService;
         this.messageRecipientService = messageRecipientService;
         this.quoteDocumentService = quoteDocumentService;
+        this.invoiceAttachmentSource = invoiceAttachmentSource;
         this.messageActivityService = messageActivityService;
         this.sendMessageJob = sendMessageJob;
         this.conversationService = conversationService;
@@ -120,6 +124,8 @@ public class SentMessageService {
         WorkRecord record = workRecordService.lock(subject);
         Optional<UUID> quoteId = orEmpty(request.quoteId());
         quoteId.ifPresent(id -> checkQuoteBelongs(member, id, record));
+        Optional<UUID> invoiceId = orEmpty(request.invoiceId());
+        invoiceId.ifPresent(id -> invoiceAttachmentSource.requireSendable(id, record.projectId()));
         if (sentMessageQueries.countSince(MessageChannel.EMAIL, clock.instant().minus(Duration.ofHours(24)))
                 >= emailDailyLimit) {
             throw new CrmException(ErrorCode.TOO_MANY_REQUESTS, "The daily email limit is reached");
@@ -143,6 +149,7 @@ public class SentMessageService {
                 Optional.of(subjectLine),
                 body,
                 quoteId,
+                invoiceId,
                 activityId,
                 replyByInbox ? Optional.of(newToken()) : Optional.empty(),
                 Optional.of(conversationId),
@@ -177,6 +184,7 @@ public class SentMessageService {
                 to,
                 Optional.empty(),
                 body,
+                Optional.empty(),
                 Optional.empty(),
                 activityId,
                 Optional.empty(),
@@ -216,6 +224,7 @@ public class SentMessageService {
                 Optional.ofNullable(row.subject()),
                 row.body(),
                 Optional.ofNullable(row.quoteId()),
+                Optional.ofNullable(row.invoiceId()),
                 row.status(),
                 Optional.ofNullable(row.errorCode()),
                 Optional.ofNullable(row.ownerName()).map(name -> new SenderResponse(row.ownerId(), name)),

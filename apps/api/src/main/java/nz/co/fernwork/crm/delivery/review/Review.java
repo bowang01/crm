@@ -15,7 +15,7 @@ import nz.co.fernwork.crm.shared.web.ErrorCode;
 /**
  * A customer's review of a finished project (docs/domain-model.md, "Reviews"). It starts when the customer is
  * asked and ends when they answer with 1 to 5 stars and an optional comment. It follows its project for access,
- * so it has no scope filter of its own; owner and team record who owned the project when the customer was asked.
+ * so it has no scope filter of its own; owner and team are those of the project (MoveReviewsHandOverListener).
  */
 @Entity
 @Table(name = "reviews")

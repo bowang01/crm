@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import nz.co.fernwork.crm.activities.spi.OverdueInvoiceNotificationService;
+import nz.co.fernwork.crm.activities.spi.InvoiceNotificationService;
 import nz.co.fernwork.crm.invoicing.connection.XeroConnectionService;
 import nz.co.fernwork.crm.invoicing.connection.XeroConnectionService.Access;
 import nz.co.fernwork.crm.invoicing.provider.XeroClient;
@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Asks Xero about the open invoices of each connected business every hour and copies status, number, due date
- * and amounts (docs/adr/0009). An authorised invoice that is overdue tells its owner once. Every hour one job
+ * and amounts (docs/adr/0009). An authorised invoice that is overdue tells its owner once, and so does one that is paid. Every hour one job
  * finds the businesses with open invoices; one job per business then does the work, carrying the tenant it
  * works for. Xero is called outside any transaction, in batches of 40 invoices. Safe to repeat.
  */
@@ -45,6 +45,9 @@ public class InvoiceSyncJob {
     /** An invoice that is still being made after this long is made again. */
     static final java.time.Duration STUCK_AFTER = java.time.Duration.ofMinutes(15);
 
+    /** A payment can be taken back in Xero, so a paid invoice is still followed for this long. */
+    static final java.time.Duration FOLLOW_PAID_FOR = java.time.Duration.ofDays(60);
+
     private final JdbcClient jdbcClient;
     private final JobScheduler jobScheduler;
     private final TenantTransactionRunner tenantTransactionRunner;
@@ -53,7 +56,7 @@ public class InvoiceSyncJob {
     private final CreateInvoiceJob createInvoiceJob;
     private final XeroClient xeroClient;
     private final TenantProfileService tenantProfileService;
-    private final OverdueInvoiceNotificationService overdueInvoiceNotificationService;
+    private final InvoiceNotificationService invoiceNotificationService;
     private final Clock clock;
 
     InvoiceSyncJob(
@@ -65,7 +68,7 @@ public class InvoiceSyncJob {
             CreateInvoiceJob createInvoiceJob,
             XeroClient xeroClient,
             TenantProfileService tenantProfileService,
-            OverdueInvoiceNotificationService overdueInvoiceNotificationService,
+            InvoiceNotificationService invoiceNotificationService,
             Clock clock) {
         this.jdbcClient = jdbcClient;
         this.jobScheduler = jobScheduler;
@@ -75,13 +78,13 @@ public class InvoiceSyncJob {
         this.createInvoiceJob = createInvoiceJob;
         this.xeroClient = xeroClient;
         this.tenantProfileService = tenantProfileService;
-        this.overdueInvoiceNotificationService = overdueInvoiceNotificationService;
+        this.invoiceNotificationService = invoiceNotificationService;
         this.clock = clock;
     }
 
     /** Queues one job for every business that has open invoices and a working connection. */
     @Recurring(id = "xero-invoice-sync", cron = "0 * * * *")
-    @Job(name = "Find the businesses with open Xero invoices")
+    @Job(name = "Find the businesses with open invoices")
     public void queueTenantsWithOpenInvoices() {
         for (UUID tenantId : tenantsWithOpenInvoices()) {
             enqueue(tenantId);
@@ -94,8 +97,15 @@ public class InvoiceSyncJob {
     }
 
     /** Copies what Xero knows about the open invoices of one business. */
-    @Job(name = "Copy the open Xero invoices of one business", retries = 0)
+    @Job(name = "Follow the open invoices of one business", retries = 0)
     public void syncTenant(UUID tenantId) {
+        tenantTransactionRunner.inTenant(tenantId, () -> {
+            LocalDate today = today();
+            invoiceRepository.findOwnOverdue(today, Limit.of(BATCH_SIZE)).stream()
+                    .filter(invoice -> invoice.overdueNoticeDue(today))
+                    .forEach(this::tellOverdue);
+            return null;
+        });
         // Invoices whose job was lost or whose result could not be saved: make them again (safe, the invoice id is the
         // idempotency key)
         for (UUID stuck : tenantTransactionRunner.inTenant(
@@ -107,7 +117,8 @@ public class InvoiceSyncJob {
         }
         Map<UUID, String> open = tenantTransactionRunner.inTenant(tenantId, () -> {
             Map<UUID, String> ids = new HashMap<>();
-            for (Invoice invoice : invoiceRepository.findOpen(Limit.of(BATCH_SIZE))) {
+            for (Invoice invoice :
+                    invoiceRepository.findOpen(clock.instant().minus(FOLLOW_PAID_FOR), Limit.of(BATCH_SIZE))) {
                 invoice.getXeroInvoiceId().ifPresent(xeroId -> ids.put(invoice.getId(), xeroId));
             }
             return ids;
@@ -119,6 +130,7 @@ public class InvoiceSyncJob {
         if (access.kind() != Access.Kind.READY) {
             return;
         }
+        var now = clock.instant();
         Map<String, XeroInvoice> fromXero = new HashMap<>();
         List<String> xeroIds = new ArrayList<>(open.values());
         try {
@@ -138,9 +150,7 @@ public class InvoiceSyncJob {
             }
             return;
         }
-        var now = clock.instant();
-        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(tenantTransactionRunner.inTenant(
-                tenantId, () -> tenantProfileService.current().timeZone()))));
+        LocalDate today = tenantTransactionRunner.inTenant(tenantId, this::today);
         // One invoice per transaction: a clash with a job running at the same time loses one invoice, not the batch
         for (Map.Entry<UUID, String> entry : open.entrySet()) {
             XeroInvoice xero = fromXero.get(entry.getValue());
@@ -152,11 +162,17 @@ public class InvoiceSyncJob {
                             invoice.markSyncAsked(now);
                             return;
                         }
-                        invoice.applyFromXero(xero, now, today);
+                        if (invoice.syncedAfter(now)) {
+                            // A member changed it after Xero was asked: that answer is newer
+                            return;
+                        }
+                        if (invoice.applyFromXero(xero, now, today)) {
+                            invoice.getProjectId()
+                                    .ifPresent(projectId ->
+                                            invoiceNotificationService.invoicePaid(invoice.getOwnerId(), projectId));
+                        }
                         if (invoice.overdueNoticeDue(today)) {
-                            overdueInvoiceNotificationService.invoiceOverdue(
-                                    invoice.getOwnerId(), invoice.getProjectId());
-                            invoice.markOverdueNotified(now);
+                            tellOverdue(invoice);
                         }
                     });
                     return null;
@@ -170,6 +186,17 @@ public class InvoiceSyncJob {
         }
     }
 
+    private void tellOverdue(Invoice invoice) {
+        invoice.getProjectId()
+                .ifPresent(projectId -> invoiceNotificationService.invoiceOverdue(invoice.getOwnerId(), projectId));
+        invoice.markOverdueNotified(clock.instant());
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(
+                clock.withZone(ZoneId.of(tenantProfileService.current().timeZone())));
+    }
+
     /**
      * Reviewed exception (docs/architecture.md): plain SQL across all tenants, because the job has no tenant
      * yet. It reads tenant ids only; each tenant's rows are read later with the tenant condition.
@@ -181,7 +208,12 @@ public class InvoiceSyncJob {
                              and c.deleted_at is null and c.status = 'ACTIVE'
                         where i.deleted_at is null and (
                               (i.status in ('DRAFT', 'SUBMITTED', 'AUTHORISED') and i.xero_invoice_id is not null)
+                           or i.paid_at >= now() - interval '60 days'
                            or (i.status = 'CREATING' and i.updated_at < now() - interval '15 minutes'))
+                        union
+                        select i.tenant_id from invoices i
+                        where i.deleted_at is null and i.source = 'CRM' and i.status = 'AUTHORISED'
+                          and i.overdue_notified_at is null and i.due_date <= current_date
                         """).query(UUID.class).list();
     }
 }

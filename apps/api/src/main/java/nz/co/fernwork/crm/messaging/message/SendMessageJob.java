@@ -9,6 +9,8 @@ import java.util.UUID;
 import nz.co.fernwork.crm.messaging.message.SentMessage.Outgoing;
 import nz.co.fernwork.crm.messaging.provider.SmsSender;
 import nz.co.fernwork.crm.messaging.provider.SmsSender.OutgoingSms;
+import nz.co.fernwork.crm.messaging.spi.InvoiceAttachmentSource;
+import nz.co.fernwork.crm.messaging.spi.InvoiceAttachmentSource.InvoiceFile;
 import nz.co.fernwork.crm.messaging.template.MessageChannel;
 import nz.co.fernwork.crm.sales.spi.QuoteDocumentService;
 import nz.co.fernwork.crm.sales.spi.QuoteDocumentService.QuoteFile;
@@ -46,6 +48,7 @@ public class SendMessageJob {
     private final TenantTransactionRunner tenantTransactionRunner;
     private final SentMessageRepository sentMessageRepository;
     private final QuoteDocumentService quoteDocumentService;
+    private final InvoiceAttachmentSource invoiceAttachmentSource;
     private final EmailSender emailSender;
     private final SmsSender smsSender;
     private final JdbcClient jdbcClient;
@@ -57,6 +60,7 @@ public class SendMessageJob {
             TenantTransactionRunner tenantTransactionRunner,
             SentMessageRepository sentMessageRepository,
             QuoteDocumentService quoteDocumentService,
+            InvoiceAttachmentSource invoiceAttachmentSource,
             EmailSender emailSender,
             SmsSender smsSender,
             JdbcClient jdbcClient,
@@ -66,6 +70,7 @@ public class SendMessageJob {
         this.tenantTransactionRunner = tenantTransactionRunner;
         this.sentMessageRepository = sentMessageRepository;
         this.quoteDocumentService = quoteDocumentService;
+        this.invoiceAttachmentSource = invoiceAttachmentSource;
         this.emailSender = emailSender;
         this.smsSender = smsSender;
         this.jdbcClient = jdbcClient;
@@ -145,6 +150,15 @@ public class SendMessageJob {
                                     tenantId, outgoing.quoteId().get()))
                     .orElseThrow(() -> new DeliveryException("QUOTE_UNAVAILABLE", false));
             attachments.add(new Attachment("Quote " + pdf.number() + ".pdf", "application/pdf", pdf.content()));
+        }
+        if (outgoing.invoiceId().isPresent()) {
+            InvoiceFile pdf = tenantTransactionRunner
+                    .inTenant(
+                            tenantId,
+                            () -> invoiceAttachmentSource.render(
+                                    outgoing.invoiceId().get()))
+                    .orElseThrow(() -> new DeliveryException("INVOICE_UNAVAILABLE", false));
+            attachments.add(new Attachment(pdf.fileName(), "application/pdf", pdf.content()));
         }
         Optional<String> replyTo = outgoing.replyToken()
                 .filter(token -> !inboundDomain.isBlank())

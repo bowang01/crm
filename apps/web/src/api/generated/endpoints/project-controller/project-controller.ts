@@ -27,6 +27,7 @@ import type {
   ChangeProjectStageRequest,
   CreateProjectRequest,
   GetProjectBoardParams,
+  HandOverProjectRequest,
   ListProjectsParams,
   PageResponseProjectListItemResponse,
   ProjectBoardResponse,
@@ -506,6 +507,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getUpdateProjectMutationOptions(options), queryClient);
+    }
+    export const getHandOverProjectUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/projects/${id}/hand-over`
+}
+
+export const handOverProject = async (id: string,
+    handOverProjectRequest: HandOverProjectRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ProjectResponse> => {
+
+  return apiFetch<ProjectResponse>(getHandOverProjectUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(handOverProjectRequest)
+  }
+);}
+
+
+
+
+
+export const getHandOverProjectMutationKey = () => ['handOverProject'] as const;
+
+export const getHandOverProjectMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof handOverProject>>, TError,HandOverProjectMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof handOverProject>>, TError,HandOverProjectMutationVariables, TContext> => {
+
+const mutationKey = getHandOverProjectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof handOverProject>>, HandOverProjectMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  handOverProject(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HandOverProjectMutationResult = NonNullable<Awaited<ReturnType<typeof handOverProject>>>
+    export type HandOverProjectMutationBody = HandOverProjectRequest
+    export type HandOverProjectMutationError = unknown
+    export type HandOverProjectMutationVariables = {id: string;data: HandOverProjectRequest}
+
+    export const useHandOverProject = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof handOverProject>>, TError,HandOverProjectMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof handOverProject>>,
+        TError,
+        HandOverProjectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getHandOverProjectMutationOptions(options), queryClient);
     }
     export const getChangeProjectStageUrl = (id: string,) => {
 

@@ -29,6 +29,10 @@ interface TenantSettingsRepository extends Repository<TenantSettings, UUID> {
     @Query("select settings.reviewAutoRequest from TenantSettings settings")
     Optional<Boolean> findReviewAutoRequest();
 
+    /** Read from the database every time, like findNewCustomerStageId. */
+    @Query("select settings.gstRegistered from TenantSettings settings")
+    Optional<Boolean> findGstRegistered();
+
     /** The row of the current tenant, locked for the change. Always the last lock of a transaction. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select settings from TenantSettings settings")

@@ -11,6 +11,7 @@ import nz.co.fernwork.crm.invoicing.connection.XeroConnectionService;
 import nz.co.fernwork.crm.invoicing.connection.XeroConnectionService.Access;
 import nz.co.fernwork.crm.invoicing.provider.XeroClient;
 import nz.co.fernwork.crm.invoicing.provider.XeroClient.DraftLine;
+import nz.co.fernwork.crm.invoicing.provider.XeroClient.DraftTracking;
 import nz.co.fernwork.crm.invoicing.provider.XeroClient.InvoiceDraft;
 import nz.co.fernwork.crm.invoicing.provider.XeroClient.XeroInvoice;
 import nz.co.fernwork.crm.invoicing.provider.XeroException;
@@ -102,7 +103,11 @@ public class CreateInvoiceJob {
             BigDecimal gstRate,
             String linesJson,
             String contactJson,
-            String currency) {}
+            String currency,
+            Optional<String> reference,
+            Optional<String> brandingThemeId,
+            InvoiceTaxMode taxMode,
+            boolean approve) {}
 
     /** One try of making one invoice of one tenant. Safe to repeat: only a waiting invoice is made. */
     @Job(name = "Make one invoice in Xero", retries = 0)
@@ -113,13 +118,17 @@ public class CreateInvoiceJob {
                         .findById(invoiceId)
                         .filter(invoice -> invoice.getStatus() == InvoiceStatus.CREATING)
                         .map(invoice -> new Pending(
-                                invoice.getCustomerId(),
+                                invoice.getCustomerId().orElseThrow(),
                                 invoice.getIssueDate(),
                                 invoice.getDueDate(),
                                 invoice.getGstRate(),
                                 invoice.getLines(),
                                 invoice.getContact(),
-                                tenantProfileService.current().currency())));
+                                tenantProfileService.current().currency(),
+                                invoice.getReference(),
+                                invoice.getBrandingThemeId(),
+                                invoice.getTaxMode(),
+                                invoice.isApprove())));
         if (found.isEmpty()) {
             return;
         }
@@ -142,9 +151,11 @@ public class CreateInvoiceJob {
                             pending.issueDate(),
                             pending.dueDate(),
                             pending.currency(),
-                            access.salesAccountCode(),
-                            pending.gstRate().signum() > 0 ? "OUTPUT2" : "NONE",
-                            draftLines(pending.linesJson())),
+                            pending.reference(),
+                            pending.brandingThemeId(),
+                            pending.taxMode().xeroName(),
+                            pending.approve(),
+                            draftLines(pending, access.salesAccountCode())),
                     invoiceId.toString());
             // Xero has made the invoice. If saving that fails the invoice must not be marked FAILED (a retry
             // could make a second one): it stays CREATING and InvoiceSyncJob queues it again, and Xero
@@ -265,15 +276,25 @@ public class CreateInvoiceJob {
         }
     }
 
-    private List<DraftLine> draftLines(String linesJson) {
-        List<DraftLine> lines = new java.util.ArrayList<>();
-        for (JsonNode line : jsonMapper.readTree(linesJson)) {
-            lines.add(new DraftLine(
-                    line.path("description").asString(""),
-                    new BigDecimal(line.path("quantity").asString("1")),
-                    new BigDecimal(line.path("unitPrice").asString("0"))));
-        }
-        return lines;
+    private List<DraftLine> draftLines(Pending pending, String defaultAccountCode) {
+        return List.of(jsonMapper.readValue(pending.linesJson(), InvoiceLine[].class)).stream()
+                .map(line -> line.withDefaults(defaultAccountCode, pending.gstRate(), pending.taxMode()))
+                .map(line -> new DraftLine(
+                        line.itemCode(),
+                        line.description(),
+                        line.quantity(),
+                        line.unitPrice(),
+                        line.discountPercent(),
+                        line.accountCode().orElse(defaultAccountCode),
+                        line.taxType(),
+                        line.tracking().stream()
+                                .map(tracking -> new DraftTracking(
+                                        tracking.categoryId(),
+                                        tracking.category(),
+                                        tracking.optionId(),
+                                        tracking.option()))
+                                .toList()))
+                .toList();
     }
 
     private static Optional<String> text(JsonNode node, String field) {

@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * A handed-over lead or customer takes all its conversations to the new owner, whoever had them: a conversation's
+ * A handed-over lead, project or customer takes all its conversations to the new owner, whoever had them: a conversation's
  * owner is always its record's (docs/domain-model.md, "Handing over").
  */
 @Component
@@ -32,6 +32,7 @@ class MoveConversationsHandOverListener implements HandOverListener {
     public void handedOver(
             UUID customerId,
             Optional<UUID> leadId,
+            Optional<UUID> projectId,
             Optional<UUID> oldOwnerId,
             UUID newOwnerId,
             Optional<UUID> newTeamId,
@@ -39,7 +40,9 @@ class MoveConversationsHandOverListener implements HandOverListener {
             boolean announce) {
         UUID tenantId = currentUser.requireMember().tenantId();
         UUID teamId = newTeamId.orElse(null);
-        if (leadId.isPresent()) {
+        if (projectId.isPresent()) {
+            conversationRepository.handOverOfProject(tenantId, projectId.get(), newOwnerId, teamId, clock.instant());
+        } else if (leadId.isPresent()) {
             conversationRepository.handOverOfLead(tenantId, leadId.get(), newOwnerId, teamId, clock.instant());
         } else {
             conversationRepository.handOverOfCustomer(tenantId, customerId, newOwnerId, teamId, clock.instant());

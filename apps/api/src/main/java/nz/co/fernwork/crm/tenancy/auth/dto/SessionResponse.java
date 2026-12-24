@@ -51,7 +51,8 @@ public record SessionResponse(
             @Schema(requiredMode = REQUIRED) boolean canManageSettings,
             @Schema(requiredMode = REQUIRED) boolean canManageMembers,
             @Schema(requiredMode = REQUIRED) boolean canUseInbox,
-            @Schema(requiredMode = REQUIRED) boolean canCreateInvoices) {}
+            @Schema(requiredMode = REQUIRED) boolean canCreateInvoices,
+            @Schema(requiredMode = REQUIRED) boolean canRecordPayments) {}
 
     public record Team(
             @Schema(requiredMode = REQUIRED) UUID id,

@@ -1946,6 +1946,99 @@
         "tags" : [ "invoice-controller" ]
       }
     },
+    "/api/v1/invoices/counts" : {
+      "get" : {
+        "operationId" : "getInvoiceCounts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceCountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/form" : {
+      "get" : {
+        "operationId" : "getInvoiceForm",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "refresh",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceFormResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/overview" : {
+      "get" : {
+        "operationId" : "listAllInvoices",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CREATING", "FAILED", "DRAFT", "SUBMITTED", "AUTHORISED", "PAID", "VOIDED", "DELETED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseInvoiceListItemResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
     "/api/v1/invoices/quote-options" : {
       "get" : {
         "operationId" : "listInvoiceQuoteOptions",
@@ -2005,6 +2098,205 @@
         "tags" : [ "invoice-controller" ]
       }
     },
+    "/api/v1/invoices/{id}" : {
+      "put" : {
+        "operationId" : "updateInvoice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateInvoiceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/{id}/document" : {
+      "get" : {
+        "operationId" : "getInvoiceDocument",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceDocumentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/{id}/payment-form" : {
+      "get" : {
+        "operationId" : "getInvoicePaymentForm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "refresh",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicePaymentFormResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/{id}/payments" : {
+      "post" : {
+        "operationId" : "recordInvoicePayment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordInvoicePaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/{id}/payments/{paymentId}" : {
+      "delete" : {
+        "operationId" : "removeInvoicePayment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/{id}/pdf" : {
+      "get" : {
+        "operationId" : "getInvoicePdf",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
     "/api/v1/invoices/{id}/retry" : {
       "post" : {
         "operationId" : "retryInvoice",
@@ -2017,6 +2309,43 @@
             "format" : "uuid"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/{id}/status" : {
+      "post" : {
+        "operationId" : "changeInvoiceStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeInvoiceStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -4216,6 +4545,43 @@
         "tags" : [ "project-controller" ]
       }
     },
+    "/api/v1/projects/{id}/hand-over" : {
+      "post" : {
+        "operationId" : "handOverProject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandOverProjectRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "project-controller" ]
+      }
+    },
     "/api/v1/projects/{id}/stage" : {
       "put" : {
         "operationId" : "changeProjectStage",
@@ -6385,6 +6751,27 @@
         },
         "required" : [ "stageId", "version" ]
       },
+      "ChangeInvoiceStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "enum" : [ "CREATING", "FAILED", "DRAFT", "SUBMITTED", "AUTHORISED", "PAID", "VOIDED", "DELETED" ]
+          },
+          "to" : {
+            "type" : "string",
+            "enum" : [ "CREATING", "FAILED", "DRAFT", "SUBMITTED", "AUTHORISED", "PAID", "VOIDED", "DELETED" ]
+          },
+          "totalInclGst" : {
+            "type" : "number"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "from", "to", "totalInclGst", "version" ]
+      },
       "ChangeLeadStageRequest" : {
         "type" : "object",
         "properties" : {
@@ -6837,6 +7224,28 @@
       "CreateInvoiceRequest" : {
         "type" : "object",
         "properties" : {
+          "approve" : {
+            "type" : "boolean"
+          },
+          "brandingThemeId" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "issueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceLineRequest"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
           "projectId" : {
             "type" : "string",
             "format" : "uuid"
@@ -6845,13 +7254,23 @@
             "type" : "string",
             "format" : "uuid"
           },
-          "sharePercent" : {
-            "type" : "number",
-            "maximum" : 100.00,
-            "minimum" : 0.01
+          "reference" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "XERO", "CRM" ]
+          },
+          "taxMode" : {
+            "type" : "string",
+            "enum" : [ "EXCLUSIVE", "INCLUSIVE", "NO_TAX" ]
           }
         },
-        "required" : [ "projectId", "quoteId", "sharePercent" ]
+        "required" : [ "approve", "dueDate", "issueDate", "lines", "projectId", "quoteId", "requestId", "source", "taxMode" ]
       },
       "CreateLeadRequest" : {
         "type" : "object",
@@ -7624,6 +8043,23 @@
         },
         "required" : [ "toUserId", "version" ]
       },
+      "HandOverProjectRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string"
+          },
+          "toUserId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "toUserId", "version" ]
+      },
       "ImportErrorResponse" : {
         "type" : "object",
         "properties" : {
@@ -7705,16 +8141,421 @@
         },
         "required" : [ "unread" ]
       },
-      "InvoiceQuoteOptionResponse" : {
+      "InvoiceAccount" : {
         "type" : "object",
         "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "taxType" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "name" ]
+      },
+      "InvoiceBrandingTheme" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "InvoiceCountsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "authorised" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "draft" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "submitted" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "authorised", "draft", "submitted" ]
+      },
+      "InvoiceDocumentLine" : {
+        "type" : "object",
+        "properties" : {
+          "account" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "number"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "discountPercent" : {
+            "type" : "number"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "taxAmount" : {
+            "type" : "number"
+          },
+          "taxRate" : {
+            "type" : "string"
+          },
+          "taxType" : {
+            "type" : "string"
+          },
+          "tracking" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceDocumentTracking"
+            }
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "amount", "description", "discountPercent", "taxAmount", "tracking" ]
+      },
+      "InvoiceDocumentPayment" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
           },
+          "reference" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "date", "id" ]
+      },
+      "InvoiceDocumentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amountDue" : {
+            "type" : "number"
+          },
+          "amountPaid" : {
+            "type" : "number"
+          },
+          "brandingTheme" : {
+            "type" : "string"
+          },
+          "contactName" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fromXero" : {
+            "type" : "boolean"
+          },
+          "gstAmount" : {
+            "type" : "number"
+          },
+          "hiddenFields" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "REFERENCE", "BRANDING_THEME", "ITEM", "DISCOUNT", "ACCOUNT", "TAX_RATE", "TAX_AMOUNT", "TRACKING" ]
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
           "issueDate" : {
             "type" : "string",
             "format" : "date"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceDocumentLine"
+            }
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceDocumentPayment"
+            }
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "subtotalExclGst" : {
+            "type" : "number"
+          },
+          "taxMode" : {
+            "type" : "string",
+            "enum" : [ "EXCLUSIVE", "INCLUSIVE", "NO_TAX" ]
+          },
+          "totalInclGst" : {
+            "type" : "number"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "amountDue", "amountPaid", "contactName", "currency", "dueDate", "fromXero", "gstAmount", "hiddenFields", "id", "issueDate", "lines", "payments", "subtotalExclGst", "taxMode", "totalInclGst", "version" ]
+      },
+      "InvoiceDocumentTracking" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "option" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "option" ]
+      },
+      "InvoiceFormResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accounts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceAccount"
+            }
+          },
+          "bankAccountMissing" : {
+            "type" : "boolean"
+          },
+          "brandingThemes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceBrandingTheme"
+            }
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "gstRegistered" : {
+            "type" : "boolean"
+          },
+          "hiddenFields" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "REFERENCE", "BRANDING_THEME", "ITEM", "DISCOUNT", "ACCOUNT", "TAX_RATE", "TAX_AMOUNT", "TRACKING" ]
+            }
+          },
+          "issueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceItem"
+            }
+          },
+          "paymentDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "problem" : {
+            "type" : "string"
+          },
+          "salesAccountCode" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "XERO", "CRM" ]
+          },
+          "taxRates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceTaxRate"
+            }
+          },
+          "trackingCategories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceTrackingCategory"
+            }
+          }
+        },
+        "required" : [ "accounts", "bankAccountMissing", "brandingThemes", "currency", "gstRegistered", "hiddenFields", "issueDate", "items", "paymentDays", "salesAccountCode", "source", "taxRates", "trackingCategories" ]
+      },
+      "InvoiceItem" : {
+        "type" : "object",
+        "properties" : {
+          "accountCode" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "taxType" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "code", "name" ]
+      },
+      "InvoiceLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accountCode" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "discountPercent" : {
+            "type" : "number"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "taxType" : {
+            "type" : "string"
+          },
+          "tracking" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceTrackingRequest"
+            },
+            "maxItems" : 2,
+            "minItems" : 0
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "description", "quantity", "tracking", "unitPrice" ]
+      },
+      "InvoiceListItemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "customerName" : {
+            "type" : "string"
+          },
+          "invoice" : {
+            "$ref" : "#/components/schemas/InvoiceResponse"
+          },
+          "projectName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "invoice" ]
+      },
+      "InvoicePaymentAccount" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "InvoicePaymentFormResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accountNeeded" : {
+            "type" : "boolean"
+          },
+          "accounts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoicePaymentAccount"
+            }
+          },
+          "problem" : {
+            "type" : "string"
+          },
+          "today" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "accountNeeded", "accounts", "today" ]
+      },
+      "InvoiceQuoteLine" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "description", "quantity", "unitPrice" ]
+      },
+      "InvoiceQuoteOptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "gstRate" : {
+            "type" : "number"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invoicedExclGst" : {
+            "type" : "number"
+          },
+          "issueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceQuoteLine"
+            }
           },
           "number" : {
             "type" : "string"
@@ -7732,7 +8573,7 @@
             "type" : "number"
           }
         },
-        "required" : [ "id", "issueDate", "number", "status", "subtotalExclGst", "title", "totalInclGst" ]
+        "required" : [ "gstRate", "id", "invoicedExclGst", "issueDate", "lines", "number", "status", "subtotalExclGst", "title", "totalInclGst" ]
       },
       "InvoiceResponse" : {
         "type" : "object",
@@ -7786,6 +8627,10 @@
           "sharePercent" : {
             "type" : "number"
           },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "XERO", "CRM" ]
+          },
           "status" : {
             "type" : "string",
             "enum" : [ "CREATING", "FAILED", "DRAFT", "SUBMITTED", "AUTHORISED", "PAID", "VOIDED", "DELETED" ]
@@ -7804,7 +8649,68 @@
             "type" : "string"
           }
         },
-        "required" : [ "amountDue", "amountPaid", "createdAt", "dueDate", "gstAmount", "id", "issueDate", "overdue", "projectId", "quoteId", "sharePercent", "status", "subtotalExclGst", "totalInclGst", "version" ]
+        "required" : [ "amountDue", "amountPaid", "createdAt", "dueDate", "gstAmount", "id", "issueDate", "overdue", "sharePercent", "source", "status", "subtotalExclGst", "totalInclGst", "version" ]
+      },
+      "InvoiceTaxRate" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "ratePercent" : {
+            "type" : "number"
+          },
+          "taxType" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "ratePercent", "taxType" ]
+      },
+      "InvoiceTrackingCategory" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceTrackingOption"
+            }
+          }
+        },
+        "required" : [ "id", "name", "options" ]
+      },
+      "InvoiceTrackingOption" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "InvoiceTrackingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "optionId" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "categoryId", "optionId" ]
       },
       "JsonNode" : { },
       "LeadBoardColumnResponse" : {
@@ -8670,7 +9576,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "TASK_DUE", "RECORD_ASSIGNED", "MENTION", "QUOTE_ACCEPTED", "QUOTE_DECLINED", "INVOICE_OVERDUE", "REPLY_RECEIVED", "REVIEW_RECEIVED" ]
+            "enum" : [ "TASK_DUE", "RECORD_ASSIGNED", "MENTION", "QUOTE_ACCEPTED", "QUOTE_DECLINED", "INVOICE_OVERDUE", "INVOICE_PAID", "REPLY_RECEIVED", "REVIEW_RECEIVED" ]
           }
         },
         "required" : [ "createdAt", "id", "read", "type" ]
@@ -8902,6 +9808,30 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ImportJobResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PageResponseInvoiceListItemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceListItemResponse"
             }
           },
           "page" : {
@@ -10221,6 +11151,33 @@
         },
         "required" : [ "channel", "consent" ]
       },
+      "RecordInvoicePaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accountId" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0
+          },
+          "amountDue" : {
+            "type" : "number"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "amount", "amountDue", "date", "requestId" ]
+      },
       "Ref" : {
         "type" : "object",
         "properties" : {
@@ -10278,6 +11235,9 @@
           "canManageSettings" : {
             "type" : "boolean"
           },
+          "canRecordPayments" : {
+            "type" : "boolean"
+          },
           "canUseCampaigns" : {
             "type" : "boolean"
           },
@@ -10307,7 +11267,7 @@
             "enum" : [ "OWN", "TEAM", "ALL" ]
           }
         },
-        "required" : [ "admin", "canCorrectStage", "canCreateInvoices", "canDelete", "canManageMembers", "canManageSettings", "canUseCampaigns", "canUseInbox", "canUsePool", "createScope", "handOverScope", "id", "name", "scope" ]
+        "required" : [ "admin", "canCorrectStage", "canCreateInvoices", "canDelete", "canManageMembers", "canManageSettings", "canRecordPayments", "canUseCampaigns", "canUseInbox", "canUsePool", "createScope", "handOverScope", "id", "name", "scope" ]
       },
       "SaveBillingSettingsRequest" : {
         "type" : "object",
@@ -10647,6 +11607,10 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "invoiceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "leadId" : {
             "type" : "string",
             "format" : "uuid"
@@ -10757,6 +11721,10 @@
             "type" : "string"
           },
           "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invoiceId" : {
             "type" : "string",
             "format" : "uuid"
           },
@@ -11231,6 +12199,39 @@
         },
         "required" : [ "active", "name", "version" ]
       },
+      "UpdateInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "issueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceLineRequest"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "taxMode" : {
+            "type" : "string",
+            "enum" : [ "EXCLUSIVE", "INCLUSIVE", "NO_TAX" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "dueDate", "issueDate", "lines", "taxMode", "version" ]
+      },
       "UpdateLeadRequest" : {
         "type" : "object",
         "properties" : {
@@ -11484,6 +12485,18 @@
       "UpdateXeroSettingsRequest" : {
         "type" : "object",
         "properties" : {
+          "hiddenInvoiceFields" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "REFERENCE", "BRANDING_THEME", "ITEM", "DISCOUNT", "ACCOUNT", "TAX_RATE", "TAX_AMOUNT", "TRACKING" ]
+            },
+            "maxItems" : 8,
+            "minItems" : 0
+          },
+          "newInvoicesInXero" : {
+            "type" : "boolean"
+          },
           "salesAccountCode" : {
             "type" : "string",
             "minLength" : 1,
@@ -11494,7 +12507,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "salesAccountCode" ]
+        "required" : [ "hiddenInvoiceFields", "newInvoicesInXero", "salesAccountCode" ]
       },
       "UploaderResponse" : {
         "type" : "object",
@@ -11557,7 +12570,17 @@
           "connected" : {
             "type" : "boolean"
           },
+          "hiddenInvoiceFields" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "REFERENCE", "BRANDING_THEME", "ITEM", "DISCOUNT", "ACCOUNT", "TAX_RATE", "TAX_AMOUNT", "TRACKING" ]
+            }
+          },
           "local" : {
+            "type" : "boolean"
+          },
+          "newInvoicesInXero" : {
             "type" : "boolean"
           },
           "organisationName" : {
@@ -11575,7 +12598,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "available", "connected", "local", "version" ]
+        "required" : [ "available", "connected", "hiddenInvoiceFields", "local", "newInvoicesInXero", "version" ]
       }
     }
   }

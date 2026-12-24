@@ -8,13 +8,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Lets the invoicing module tell a project's owner that an invoice is overdue (docs/adr/0009). */
+/** Lets the invoicing module tell a project's owner that an invoice is overdue or paid (docs/adr/0009). */
 @Service
-public class OverdueInvoiceNotificationService {
+public class InvoiceNotificationService {
 
     private final NotificationService notificationService;
 
-    OverdueInvoiceNotificationService(NotificationService notificationService) {
+    InvoiceNotificationService(NotificationService notificationService) {
         this.notificationService = notificationService;
     }
 
@@ -23,5 +23,11 @@ public class OverdueInvoiceNotificationService {
     public void invoiceOverdue(UUID ownerId, UUID projectId) {
         notificationService.notify(
                 ownerId, NotificationType.INVOICE_OVERDUE, NotificationEntityType.PROJECT, projectId);
+    }
+
+    /** An INVOICE_PAID notification for the owner, linking to the project. Runs inside the tenant. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void invoicePaid(UUID ownerId, UUID projectId) {
+        notificationService.notify(ownerId, NotificationType.INVOICE_PAID, NotificationEntityType.PROJECT, projectId);
     }
 }

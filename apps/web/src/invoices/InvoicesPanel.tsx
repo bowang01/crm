@@ -1,18 +1,7 @@
-import {
-  Alert,
-  Anchor,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Loader,
-  Stack,
-  Text,
-  Title,
-} from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
+import { Alert, Anchor, Button, Card, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useListInvoices,
@@ -22,20 +11,12 @@ import {
 import type { InvoiceResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { useFormatDay, useFormatMoney } from "../shared/format";
-import { CreateInvoiceModal } from "./CreateInvoiceModal";
 import { refreshInvoices } from "./invoiceCache";
+import { InvoiceActions } from "./InvoiceActions";
+import { InvoiceDocumentModal } from "./InvoiceDocumentModal";
+import { InvoiceStatusBadge } from "./InvoiceStatusBadge";
+import { hasAmountDue } from "./statusChanges";
 import { useMayCreateInvoices } from "./useMayCreateInvoices";
-
-const STATUS_COLORS: Record<InvoiceResponse["status"], string> = {
-  CREATING: "gray",
-  FAILED: "red",
-  DRAFT: "gray",
-  SUBMITTED: "blue",
-  AUTHORISED: "blue",
-  PAID: "green",
-  VOIDED: "gray",
-  DELETED: "gray",
-};
 
 const FAILURE_CODES = [
   "RECONNECT_NEEDED",
@@ -75,15 +56,28 @@ function InvoiceFailure({
   );
 }
 
-/** The invoices made in Xero from a project (docs/adr/0009), with the button to make another. */
-export function InvoicesPanel({ projectId }: { projectId: string }) {
+/** The invoices made from a project, in Xero or in the CRM (docs/adr/0009, 0014). ProjectActionRail has the button to make one. */
+export function InvoicesPanel({
+  project,
+}: {
+  project: { id: string; name: string; customer?: { name: string } };
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const formatMoney = useFormatMoney();
   const formatDay = useFormatDay();
   const mayCreate = useMayCreateInvoices();
-  const [creating, { open, close }] = useDisclosure();
-  const invoices = useListInvoices({ projectId, pageSize: 100 });
+  const [shown, setShown] = useState<InvoiceResponse>();
+  const invoices = useListInvoices(
+    { projectId: project.id, pageSize: 100 },
+    {
+      query: {
+        // Xero makes an invoice in the background: look again until it has answered
+        refetchInterval: ({ state }) =>
+          state.data?.items.some((invoice) => invoice.status === "CREATING") ? 3000 : false,
+      },
+    },
+  );
   const onError = (error: unknown) => {
     notifications.show({ color: "red", message: t(apiErrorKey(error)) });
   };
@@ -114,25 +108,22 @@ export function InvoicesPanel({ projectId }: { projectId: string }) {
     <Card withBorder padding="lg">
       <Group justify="space-between" mb="sm">
         <Title order={4}>{t("invoice.title")}</Title>
-        {mayCreate && (
-          <Group gap="xs">
-            {items.some((invoice) => invoice.status !== "PAID" && invoice.status !== "FAILED") && (
-              <Button
-                size="xs"
-                variant="default"
-                loading={sync.isPending}
-                onClick={() => {
-                  sync.mutate();
-                }}
-              >
-                {t("invoice.refresh")}
-              </Button>
-            )}
-            <Button size="xs" onClick={open}>
-              {t("invoice.create")}
+        {mayCreate &&
+          items.some(
+            (invoice) =>
+              invoice.source === "XERO" && invoice.status !== "PAID" && invoice.status !== "FAILED",
+          ) && (
+            <Button
+              size="xs"
+              variant="default"
+              loading={sync.isPending}
+              onClick={() => {
+                sync.mutate();
+              }}
+            >
+              {t("invoice.refresh")}
             </Button>
-          </Group>
-        )}
+          )}
       </Group>
       {invoices.isPending ? (
         <Loader size="sm" aria-label={t("common.loading")} />
@@ -148,22 +139,28 @@ export function InvoicesPanel({ projectId }: { projectId: string }) {
             <Group key={invoice.id} justify="space-between" align="flex-start" wrap="nowrap">
               <div>
                 <Group gap="xs">
-                  <Text size="sm" fw={500}>
-                    {invoice.invoiceNumber ?? t("invoice.numberPending")}
-                  </Text>
-                  <Badge size="xs" variant="light" color={STATUS_COLORS[invoice.status]}>
-                    {t(`invoice.status.${invoice.status}`)}
-                  </Badge>
-                  {invoice.overdue && (
-                    <Badge size="xs" color="red">
-                      {t("invoice.overdue")}
-                    </Badge>
-                  )}
+                  <Anchor
+                    component="button"
+                    type="button"
+                    size="sm"
+                    fw={500}
+                    onClick={() => {
+                      setShown(invoice);
+                    }}
+                  >
+                    {invoice.invoiceNumber ??
+                      t(
+                        invoice.source === "CRM"
+                          ? "invoice.withoutNumber"
+                          : "invoice.numberPending",
+                      )}
+                  </Anchor>
+                  <InvoiceStatusBadge invoice={invoice} />
                 </Group>
                 <Text size="xs" c="dimmed">
                   {[
                     t("invoice.due", { date: formatDay(invoice.dueDate) }),
-                    invoice.sharePercent < 100
+                    invoice.sharePercent !== 100
                       ? t("invoice.shareOf", { percent: invoice.sharePercent })
                       : undefined,
                   ]
@@ -198,19 +195,25 @@ export function InvoicesPanel({ projectId }: { projectId: string }) {
                 <Text size="sm" fw={500}>
                   {formatMoney(invoice.totalInclGst)}
                 </Text>
-                {invoice.status !== "CREATING" &&
-                  invoice.status !== "FAILED" &&
-                  invoice.amountDue > 0 && (
-                    <Text size="xs" c={invoice.overdue ? "red" : "dimmed"}>
-                      {t("invoice.amountDue", { amount: formatMoney(invoice.amountDue) })}
-                    </Text>
-                  )}
+                {hasAmountDue(invoice) && (
+                  <Text size="xs" c={invoice.overdue ? "red" : "dimmed"}>
+                    {t("invoice.amountDue", { amount: formatMoney(invoice.amountDue) })}
+                  </Text>
+                )}
+                <InvoiceActions invoice={invoice} project={project} />
               </div>
             </Group>
           ))}
         </Stack>
       )}
-      {mayCreate && <CreateInvoiceModal projectId={projectId} opened={creating} onClose={close} />}
+      {shown !== undefined && (
+        <InvoiceDocumentModal
+          invoice={shown}
+          onClose={() => {
+            setShown(undefined);
+          }}
+        />
+      )}
     </Card>
   );
 }

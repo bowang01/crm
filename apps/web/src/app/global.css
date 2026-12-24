@@ -250,6 +250,20 @@ a.mantine-Card-root:hover {
   }
 }
 
+/* Printing a page, or saving it as a PDF: only the content, without the app frame */
+@media print {
+  .mantine-AppShell-header,
+  .mantine-AppShell-navbar,
+  .mantine-Notifications-root,
+  .mantine-Menu-dropdown {
+    display: none;
+  }
+
+  .mantine-AppShell-main {
+    padding: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

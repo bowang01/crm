@@ -28,6 +28,7 @@ import {
   type LucideIcon,
   Megaphone,
   PanelLeft,
+  ReceiptText,
   Settings,
   SquareCheckBig,
   Users,
@@ -65,6 +66,7 @@ interface NavItem {
     | "nav.pool"
     | "nav.campaigns"
     | "nav.projects"
+    | "nav.invoices"
     | "nav.tasks"
     | "nav.settings";
   icon: LucideIcon;
@@ -99,6 +101,7 @@ function useNavGroups(): NavGroup[] {
         ...(mayUsePool ? [{ to: "/pool", labelKey: "nav.pool" as const, icon: Users }] : []),
         { to: "/leads", labelKey: "nav.leads", icon: Funnel },
         { to: "/projects", labelKey: "nav.projects", icon: FolderKanban },
+        { to: "/invoices", labelKey: "nav.invoices", icon: ReceiptText },
         { to: "/customers", labelKey: "nav.customers", icon: Contact },
       ],
     },

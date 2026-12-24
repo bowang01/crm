@@ -21,7 +21,8 @@ class XeroConfiguration {
     XeroClient xeroClient(
             @Value("${crm.integrations.xero.client-id:}") String clientId,
             @Value("${crm.integrations.xero.client-secret:}") String clientSecret,
-            @Value("${crm.integrations.xero.scopes:offline_access accounting.invoices accounting.contacts}")
+            @Value(
+                            "${crm.integrations.xero.scopes:offline_access accounting.invoices accounting.contacts accounting.settings.read accounting.payments}")
                     String scopes,
             @Value("${crm.integrations.xero.authorize-url:https://login.xero.com/identity/connect/authorize}")
                     String authorizeUrl,

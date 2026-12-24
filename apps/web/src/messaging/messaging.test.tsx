@@ -143,7 +143,7 @@ describe("sending from a record", () => {
     });
     renderApp("/projects/p-1");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Send email" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Email" }));
     expect(await screen.findByDisplayValue("aroha@example.com")).toBeInTheDocument();
     await userEvent.click(screen.getByPlaceholderText("Start from a template"));
     await userEvent.click(await screen.findByRole("option", { name: "Quote follow-up" }));
@@ -169,7 +169,7 @@ describe("sending from a record", () => {
     });
     renderApp("/projects/p-1");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Send email" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Email" }));
     await userEvent.type(await screen.findByRole("textbox", { name: /^To\b/ }), "not-an-email");
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
 

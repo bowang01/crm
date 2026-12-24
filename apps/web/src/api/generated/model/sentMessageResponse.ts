@@ -14,6 +14,7 @@ export interface SentMessageResponse {
   createdAt: string;
   errorCode?: string;
   id: string;
+  invoiceId?: string;
   quoteId?: string;
   sender?: SenderResponse;
   sentAt?: string;

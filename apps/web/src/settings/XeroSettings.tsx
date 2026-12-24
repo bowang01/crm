@@ -1,4 +1,16 @@
-import { Alert, Badge, Button, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Loader,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+  Title,
+} from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
@@ -13,10 +25,14 @@ import {
   useStartXeroConnection,
   useUpdateXeroSettings,
 } from "../api/generated/endpoints/xero-connection-controller/xero-connection-controller";
-import type { XeroConnectionResponse } from "../api/generated/model";
+import {
+  type XeroConnectionResponse,
+  XeroConnectionResponseHiddenInvoiceFieldsItem,
+} from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { refreshInvoices } from "../invoices/invoiceCache";
 
-/** The Xero organisation of the business, where invoices are made (docs/adr/0009). */
+/** Where the business makes its invoices: in its Xero organisation (docs/adr/0009) or in the CRM (docs/adr/0014). */
 export function XeroSettings() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -24,6 +40,10 @@ export function XeroSettings() {
   const [search, setSearch] = useSearchParams();
   const result = search.get("xero");
   const refresh = () => queryClient.invalidateQueries({ queryKey: getGetXeroConnectionQueryKey() });
+  const onSaved = () => {
+    void refresh();
+    void refreshInvoices(queryClient);
+  };
   const onError = (error: unknown) => {
     notifications.show({ color: "red", message: t(apiErrorKey(error)) });
   };
@@ -40,7 +60,8 @@ export function XeroSettings() {
     mutation: {
       onSuccess: () => {
         notifications.show({ color: "green", message: t("xero.disconnected") });
-        void refresh();
+        // New invoices are made in the CRM from now on
+        onSaved();
       },
       onError,
     },
@@ -69,7 +90,14 @@ export function XeroSettings() {
 
   return (
     <Stack gap="md">
-      <Title order={3}>{t("xero.title")}</Title>
+      <Title order={3}>{t("invoicing.title")}</Title>
+      <Text size="sm" c="dimmed">
+        {t("invoicing.hint")}
+      </Text>
+      <Alert color="blue">
+        {t(data.newInvoicesInXero ? "invoicing.nowXero" : "invoicing.nowCrm")}
+      </Alert>
+      <Title order={4}>{t("xero.title")}</Title>
       <Text size="sm" c="dimmed">
         {t("xero.hint")}
       </Text>
@@ -89,18 +117,21 @@ export function XeroSettings() {
           {data.status === "NEEDS_RECONNECT" && (
             <Alert color="red">{t("xero.needsReconnectText")}</Alert>
           )}
-          <AccountCodeForm data={data} onSaved={() => void refresh()} />
+          <NewInvoicesSwitch data={data} onSaved={onSaved} />
+          <InvoiceSettingsForm data={data} onSaved={onSaved} />
+          <Text size="xs" c="dimmed">
+            {t("xero.connectAgainHint")}
+          </Text>
           <Group>
-            {data.status === "NEEDS_RECONNECT" && (
-              <Button
-                loading={start.isPending}
-                onClick={() => {
-                  start.mutate();
-                }}
-              >
-                {t("xero.connectAgain")}
-              </Button>
-            )}
+            <Button
+              variant={data.status === "NEEDS_RECONNECT" ? "filled" : "default"}
+              loading={start.isPending}
+              onClick={() => {
+                start.mutate();
+              }}
+            >
+              {t("xero.connectAgain")}
+            </Button>
             <Button
               variant="default"
               loading={disconnect.isPending}
@@ -141,10 +172,72 @@ export function XeroSettings() {
   );
 }
 
-function AccountCodeForm({ data, onSaved }: { data: XeroConnectionResponse; onSaved: () => void }) {
+/** Where new invoices are made while Xero is connected. Asks first, because the two number their invoices apart. */
+function NewInvoicesSwitch({
+  data,
+  onSaved,
+}: {
+  data: XeroConnectionResponse;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation();
+  const save = useUpdateXeroSettings({
+    mutation: {
+      onSuccess: () => {
+        notifications.show({ color: "green", message: t("common.saved") });
+      },
+      onError: (error) => {
+        notifications.show({ color: "red", message: t(apiErrorKey(error)) });
+      },
+      onSettled: onSaved,
+    },
+  });
+  return (
+    <Switch
+      label={t("invoicing.inXero")}
+      description={t("invoicing.inXeroHint")}
+      checked={data.newInvoicesInXero}
+      disabled={save.isPending}
+      onChange={({ currentTarget }) => {
+        const inXero = currentTarget.checked;
+        modals.openConfirmModal({
+          title: t(inXero ? "invoicing.toXeroTitle" : "invoicing.toCrmTitle"),
+          children: (
+            <Text size="sm">{t(inXero ? "invoicing.toXeroText" : "invoicing.toCrmText")}</Text>
+          ),
+          labels: { confirm: t("invoicing.change"), cancel: t("common.cancel") },
+          onConfirm: () => {
+            save.mutate({
+              data: {
+                salesAccountCode: data.salesAccountCode ?? "200",
+                hiddenInvoiceFields: data.hiddenInvoiceFields,
+                newInvoicesInXero: inXero,
+                version: data.version,
+              },
+            });
+          },
+        });
+      }}
+    />
+  );
+}
+
+const FORM_FIELDS = Object.values(XeroConnectionResponseHiddenInvoiceFieldsItem);
+
+/** The default account, and which fields of Xero's form the business wants to see. */
+function InvoiceSettingsForm({
+  data,
+  onSaved,
+}: {
+  data: XeroConnectionResponse;
+  onSaved: () => void;
+}) {
   const { t } = useTranslation();
   const form = useForm({
-    initialValues: { salesAccountCode: data.salesAccountCode ?? "200" },
+    initialValues: {
+      salesAccountCode: data.salesAccountCode ?? "200",
+      shownFields: FORM_FIELDS.filter((field) => !data.hiddenInvoiceFields.includes(field)),
+    },
     validate: {
       salesAccountCode: (value) =>
         /^[A-Za-z0-9._-]{1,10}$/.test(value.trim()) ? null : t("xero.accountInvalid"),
@@ -165,21 +258,37 @@ function AccountCodeForm({ data, onSaved }: { data: XeroConnectionResponse; onSa
     <form
       onSubmit={form.onSubmit((values) => {
         save.mutate({
-          data: { salesAccountCode: values.salesAccountCode.trim(), version: data.version },
+          data: {
+            salesAccountCode: values.salesAccountCode.trim(),
+            hiddenInvoiceFields: FORM_FIELDS.filter((field) => !values.shownFields.includes(field)),
+            newInvoicesInXero: data.newInvoicesInXero,
+            version: data.version,
+          },
         });
       })}
     >
-      <Group align="flex-end">
+      <Stack gap="md" align="flex-start">
         <TextInput
           label={t("xero.accountCode")}
           description={t("xero.accountCodeHint")}
           maxLength={10}
           {...form.getInputProps("salesAccountCode")}
         />
+        <Checkbox.Group
+          label={t("xero.formFields")}
+          description={t("xero.formFieldsHint")}
+          {...form.getInputProps("shownFields")}
+        >
+          <Group mt="xs">
+            {FORM_FIELDS.map((field) => (
+              <Checkbox key={field} value={field} label={t(`xero.formField.${field}`)} />
+            ))}
+          </Group>
+        </Checkbox.Group>
         <Button type="submit" variant="default" loading={save.isPending}>
           {t("common.save")}
         </Button>
-      </Group>
+      </Stack>
     </form>
   );
 }

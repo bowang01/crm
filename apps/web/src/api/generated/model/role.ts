@@ -15,6 +15,7 @@ export interface Role {
   canDelete: boolean;
   canManageMembers: boolean;
   canManageSettings: boolean;
+  canRecordPayments: boolean;
   canUseCampaigns: boolean;
   canUseInbox: boolean;
   canUsePool: boolean;

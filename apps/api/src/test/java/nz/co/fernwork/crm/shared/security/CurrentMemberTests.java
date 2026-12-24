@@ -11,7 +11,7 @@ class CurrentMemberTests {
     private static final UUID ME = UUID.randomUUID();
     private static final UUID TEAM = UUID.randomUUID();
     private static final CurrentMember.RoleSwitches NONE =
-            new CurrentMember.RoleSwitches(false, false, false, false, false, false, false, false);
+            new CurrentMember.RoleSwitches(false, false, false, false, false, false, false, false, false);
 
     private static CurrentMember member(AccessScope createScope, Optional<UUID> team) {
         return new CurrentMember(
@@ -115,7 +115,7 @@ class CurrentMemberTests {
     @Test
     void deletingNeedsTheSwitchOrAdmin() {
         CurrentMember.RoleSwitches canDelete =
-                new CurrentMember.RoleSwitches(false, false, false, true, false, false, false, false);
+                new CurrentMember.RoleSwitches(false, false, false, true, false, false, false, false, false);
         CurrentMember withSwitch = new CurrentMember(
                 ME,
                 UUID.randomUUID(),

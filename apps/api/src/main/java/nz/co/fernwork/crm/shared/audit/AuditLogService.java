@@ -84,6 +84,28 @@ public class AuditLogService {
                 clock.instant()));
     }
 
+    /** An invoice moved to another status in Xero. from and to are names of statuses, never typed text. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordInvoiceStatus(UUID userId, UUID invoiceId, String from, String to) {
+        String details = "{\"from\":\"" + from + "\",\"to\":\"" + to + "\"}";
+        auditLogRepository.save(
+                new AuditLog(userId, AuditAction.INVOICE_STATUS, "invoices", invoiceId, details, clock.instant()));
+    }
+
+    /** A payment on an invoice booked in Xero. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordInvoicePayment(UUID userId, UUID invoiceId) {
+        auditLogRepository.save(
+                new AuditLog(userId, AuditAction.INVOICE_PAYMENT, "invoices", invoiceId, clock.instant()));
+    }
+
+    /** A payment recorded by mistake on an invoice made in the CRM taken back. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordInvoicePaymentRemoved(UUID userId, UUID invoiceId) {
+        auditLogRepository.save(
+                new AuditLog(userId, AuditAction.INVOICE_PAYMENT_REMOVED, "invoices", invoiceId, clock.instant()));
+    }
+
     /** An outside service linked (CONNECT) or unlinked (DISCONNECT); entityType is the table name. No tokens. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordConnection(UUID userId, boolean connected, String entityType, UUID entityId) {

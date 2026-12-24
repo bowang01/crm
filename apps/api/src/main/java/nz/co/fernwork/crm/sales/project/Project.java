@@ -107,6 +107,14 @@ public class Project extends OwnedEntity {
         completedAt = target.completed() ? now : null;
     }
 
+    /** A new owner with their team, at any status: a completed project can still have unpaid invoices. */
+    void handOver(UUID newOwner, Optional<UUID> newTeam) {
+        if (getOwnerId().equals(Optional.of(newOwner))) {
+            throw new CrmException(ErrorCode.CONFLICT, "The project already belongs to this member");
+        }
+        assignOwner(newOwner, newTeam);
+    }
+
     private void writeJob(ProjectJob job) {
         name = job.name();
         enquiryTypeId = job.enquiryTypeId().orElse(null);

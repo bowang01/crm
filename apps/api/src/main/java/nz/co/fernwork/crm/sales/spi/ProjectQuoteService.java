@@ -48,8 +48,9 @@ public class ProjectQuoteService {
 
     public record QuoteLineData(String description, BigDecimal quantity, BigDecimal unitPrice) {}
 
-    /** The customer's contact details as Xero needs them. */
-    public record BillingContact(String name, Optional<String> email, Optional<String> phone) {}
+    /** The customer's contact details for an invoice; the address is one line. */
+    public record BillingContact(
+            String name, Optional<String> email, Optional<String> phone, Optional<String> address) {}
 
     /** The quotes of the project, newest first. NOT_FOUND unless the member may open the project. */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -70,10 +71,18 @@ public class ProjectQuoteService {
     public BillingContact contactOf(UUID customerId) {
         UUID tenantId = currentUser.requireMember().tenantId();
         return jdbcClient
-                .sql("select name, email, phone from customers where tenant_id = ? and id = ? and deleted_at is null")
+                .sql("""
+                        select name, email, phone,
+                               nullif(concat_ws(', ', nullif(address_line1, ''), nullif(address_line2, ''),
+                                      nullif(suburb, ''), nullif(concat_ws(' ', city, postcode), '')), '')
+                        from customers where tenant_id = ? and id = ? and deleted_at is null
+                        """)
                 .params(tenantId, customerId)
                 .query((rs, row) -> new BillingContact(
-                        rs.getString(1), Optional.ofNullable(rs.getString(2)), Optional.ofNullable(rs.getString(3))))
+                        rs.getString(1),
+                        Optional.ofNullable(rs.getString(2)),
+                        Optional.ofNullable(rs.getString(3)),
+                        Optional.ofNullable(rs.getString(4))))
                 .optional()
                 .orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
     }

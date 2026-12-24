@@ -56,6 +56,9 @@ public class Role extends BaseEntity {
     @Column(name = "can_create_invoices", nullable = false)
     private boolean canCreateInvoices;
 
+    @Column(name = "can_record_payments", nullable = false)
+    private boolean canRecordPayments;
+
     protected Role() {}
 
     private Role(String name, boolean admin, AccessScope scope, AccessScope createScope, HandOverScope handOverScope) {
@@ -83,6 +86,7 @@ public class Role extends BaseEntity {
         role.canCorrectStage = true;
         role.canDelete = true;
         role.canCreateInvoices = true;
+        role.canRecordPayments = true;
         return role;
     }
 
@@ -96,6 +100,7 @@ public class Role extends BaseEntity {
         role.canManageSettings = true;
         role.canManageMembers = true;
         role.canCreateInvoices = true;
+        role.canRecordPayments = true;
         return role;
     }
 

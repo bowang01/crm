@@ -13,6 +13,17 @@ export function useFormatMoney(): (amount: number) => string {
   return (amount) => format.format(amount);
 }
 
+/** Formats a price for one unit, which can have up to 4 decimals, in the currency of the current tenant. */
+export function useFormatUnitPrice(): (price: number) => string {
+  const tenant = useGetSession().data?.currentTenant;
+  const format = new Intl.NumberFormat(tenant?.locale ?? DEFAULT_LOCALE, {
+    style: "currency",
+    currency: tenant?.currency ?? DEFAULT_CURRENCY,
+    maximumFractionDigits: 4,
+  });
+  return (price) => format.format(price);
+}
+
 /** Formats a quantity with up to 3 decimals in the tenant locale. */
 export function useFormatQuantity(): (quantity: number) => string {
   const tenant = useGetSession().data?.currentTenant;

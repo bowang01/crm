@@ -20,6 +20,7 @@ class SentMessageQueries {
     private static final String SELECT = """
             select new nz.co.fernwork.crm.messaging.message.SentMessageRow(
                 message.id, message.channel, message.toAddress, message.subject, message.body, message.quoteId,
+                message.invoiceId,
                 message.status, message.errorCode, message.ownerId, owner.displayName, message.sentAt,
                 message.createdAt)
             from SentMessage message

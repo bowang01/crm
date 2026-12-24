@@ -18,21 +18,27 @@ import nz.co.fernwork.crm.sales.customer.CustomerService.ProjectCustomer;
 import nz.co.fernwork.crm.sales.project.ProjectQueries.BoardColumn;
 import nz.co.fernwork.crm.sales.project.dto.ChangeProjectStageRequest;
 import nz.co.fernwork.crm.sales.project.dto.CreateProjectRequest;
+import nz.co.fernwork.crm.sales.project.dto.HandOverProjectRequest;
 import nz.co.fernwork.crm.sales.project.dto.ProjectBoardResponse;
 import nz.co.fernwork.crm.sales.project.dto.ProjectBoardResponse.ProjectBoardColumnResponse;
 import nz.co.fernwork.crm.sales.project.dto.ProjectListItemResponse;
 import nz.co.fernwork.crm.sales.project.dto.ProjectResponse;
 import nz.co.fernwork.crm.sales.project.dto.ProjectResponse.ProjectCustomerResponse;
 import nz.co.fernwork.crm.sales.project.dto.UpdateProjectRequest;
+import nz.co.fernwork.crm.sales.spi.HandOverListener;
 import nz.co.fernwork.crm.sales.spi.ProjectCompletedListener;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
 import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LinkedProjectStage;
+import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.HandOverScope;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.SortDirection;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
+import nz.co.fernwork.crm.tenancy.spi.MemberLookupService;
+import nz.co.fernwork.crm.tenancy.spi.MemberLookupService.ActiveMember;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,7 +58,9 @@ public class ProjectService {
     private final ProjectQueries projectQueries;
     private final CustomerService customerService;
     private final SettingsLinkService settingsLinkService;
+    private final MemberLookupService memberLookupService;
     private final List<ProjectCompletedListener> projectCompletedListeners;
+    private final List<HandOverListener> handOverListeners;
     private final CurrentUser currentUser;
     private final Clock clock;
 
@@ -61,14 +69,18 @@ public class ProjectService {
             ProjectQueries projectQueries,
             CustomerService customerService,
             SettingsLinkService settingsLinkService,
+            MemberLookupService memberLookupService,
             List<ProjectCompletedListener> projectCompletedListeners,
+            List<HandOverListener> handOverListeners,
             CurrentUser currentUser,
             Clock clock) {
         this.projectRepository = projectRepository;
         this.projectQueries = projectQueries;
         this.customerService = customerService;
         this.settingsLinkService = settingsLinkService;
+        this.memberLookupService = memberLookupService;
         this.projectCompletedListeners = projectCompletedListeners;
+        this.handOverListeners = handOverListeners;
         this.currentUser = currentUser;
         this.clock = clock;
     }
@@ -218,6 +230,47 @@ public class ProjectService {
                             projectCompletedListeners.forEach(listener -> listener.projectCompleted(id, ownerId)));
         }
         return get(id);
+    }
+
+    /**
+     * Gives a project to another member within the role's "hand over to" reach; owner and team move together.
+     * Locks: the customer (the note on the project refers to it), the project, then the new owner's membership
+     * (docs/architecture.md).
+     */
+    @Transactional
+    public ProjectResponse handOver(UUID id, HandOverProjectRequest request) {
+        CurrentMember member = currentUser.requireMember();
+        if (!member.admin() && member.handOverScope() == HandOverScope.NONE) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        UUID customerId = projectRepository.findCustomerId(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+        if (!customerService.lockForLeadChange(customerId)) {
+            throw new CrmException(ErrorCode.NOT_FOUND);
+        }
+        Project project =
+                projectRepository.findAndLockById(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+        project.checkVersion(request.version());
+        ActiveMember owner = memberLookupService
+                .lockActiveMember(request.toUserId())
+                .orElseThrow(() -> new CrmException(ErrorCode.VALIDATION_FAILED, "Not an active member"));
+        if (!member.mayHandOverTo(owner.userId(), owner.teamId())) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        Optional<UUID> oldOwnerId = project.getOwnerId();
+        project.handOver(owner.userId(), owner.teamId());
+        projectRepository.flush();
+        Optional<String> note = clean(request.note());
+        handOverListeners.forEach(listener -> listener.handedOver(
+                project.getCustomerId(),
+                Optional.empty(),
+                Optional.of(id),
+                oldOwnerId,
+                owner.userId(),
+                owner.teamId(),
+                note,
+                true));
+        // The new owner may be outside the scope of the member who handed it over
+        return response(projectQueries.findAfterOwnerChange(id));
     }
 
     /** The search text also matches the name of the customer, also one the member may not open. */

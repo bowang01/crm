@@ -13,6 +13,7 @@ import { InboxPage } from "../inbox/InboxPage";
 import { PoolPage } from "../pool/PoolPage";
 import { NewLeadPage } from "../leads/NewLeadPage";
 import { WinLeadPage } from "../leads/WinLeadPage";
+import { InvoicesPage } from "../invoices/InvoicesPage";
 import { ProjectDetailPage } from "../projects/ProjectDetailPage";
 import { ProjectsPage } from "../projects/ProjectsPage";
 import { QuoteDetailPage } from "../quotes/QuoteDetailPage";
@@ -57,6 +58,7 @@ export const routes: RouteObject[] = [
               { path: "campaigns/:id", element: <CampaignEditorPage /> },
               { path: "inbox", element: <InboxPage /> },
               { path: "inbox/:id", element: <InboxPage /> },
+              { path: "invoices", element: <InvoicesPage /> },
               { path: "projects", element: <ProjectsPage /> },
               { path: "projects/:id", element: <ProjectDetailPage /> },
               { path: "tasks", element: <MyTasksPage /> },

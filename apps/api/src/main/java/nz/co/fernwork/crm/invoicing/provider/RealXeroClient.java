@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
@@ -24,6 +25,8 @@ import tools.jackson.databind.JsonNode;
  * API (docs/adr/0009). Answer bodies are never read for errors or logged: they can echo names and addresses.
  */
 public class RealXeroClient implements XeroClient {
+
+    private static final Pattern XERO_ID = Pattern.compile("(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
 
     private final RestClient identityClient;
     private final RestClient apiClient;
@@ -136,23 +139,40 @@ public class RealXeroClient implements XeroClient {
         invoice.put("Contact", Map.of("ContactID", draft.contactId()));
         invoice.put("DateString", draft.date().toString());
         invoice.put("DueDateString", draft.dueDate().toString());
-        invoice.put("LineAmountTypes", "Exclusive");
+        draft.reference().ifPresent(reference -> invoice.put("Reference", reference));
+        draft.brandingThemeId().ifPresent(theme -> invoice.put("BrandingThemeID", theme));
+        invoice.put("LineAmountTypes", draft.lineAmountTypes());
         invoice.put("CurrencyCode", draft.currency());
-        invoice.put("Status", "DRAFT");
+        invoice.put("Status", draft.status());
         List<Map<String, Object>> lines = new ArrayList<>();
         for (DraftLine line : draft.lines()) {
             Map<String, Object> item = new LinkedHashMap<>();
+            line.itemCode().ifPresent(code -> item.put("ItemCode", code));
             item.put("Description", line.description());
             item.put("Quantity", line.quantity());
             item.put("UnitAmount", line.unitPrice());
-            item.put("AccountCode", draft.accountCode());
-            item.put("TaxType", draft.taxType());
+            if (line.discountPercent().signum() > 0) {
+                item.put("DiscountRate", line.discountPercent());
+            }
+            item.put("AccountCode", line.accountCode());
+            line.taxType().ifPresent(taxType -> item.put("TaxType", taxType));
+            if (!line.tracking().isEmpty()) {
+                item.put(
+                        "Tracking",
+                        line.tracking().stream()
+                                .map(tracking -> Map.of(
+                                        "TrackingCategoryID", tracking.categoryId(),
+                                        "Name", tracking.category(),
+                                        "TrackingOptionID", tracking.optionId(),
+                                        "Option", tracking.option()))
+                                .toList());
+            }
             lines.add(item);
         }
         invoice.put("LineItems", lines);
         JsonNode answer = api(() -> apiClient
                 .post()
-                .uri("/Invoices")
+                .uri("/Invoices?unitdp=4")
                 .headers(headers -> {
                     auth(headers, accessToken, xeroTenantId);
                     headers.add("Idempotency-Key", idempotencyKey);
@@ -169,17 +189,144 @@ public class RealXeroClient implements XeroClient {
     }
 
     @Override
+    public void changeInvoiceStatus(String accessToken, String xeroTenantId, String invoiceId, String status) {
+        api(() -> apiClient
+                .post()
+                .uri("/Invoices/{id}", invoiceId)
+                .headers(headers -> auth(headers, accessToken, xeroTenantId))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("InvoiceID", invoiceId, "Status", status))
+                .retrieve()
+                .toBodilessEntity());
+    }
+
+    @Override
+    public void recordPayment(String accessToken, String xeroTenantId, PaymentDraft payment, String idempotencyKey) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("Invoice", Map.of("InvoiceID", payment.invoiceId()));
+        body.put("Account", Map.of("AccountID", payment.accountId()));
+        body.put("Date", payment.date().toString());
+        body.put("Amount", payment.amount());
+        payment.reference().ifPresent(reference -> body.put("Reference", reference));
+        api(() -> apiClient
+                .put()
+                .uri("/Payments")
+                .headers(headers -> {
+                    auth(headers, accessToken, xeroTenantId);
+                    headers.add("Idempotency-Key", idempotencyKey);
+                })
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("Payments", List.of(body)))
+                .retrieve()
+                .toBodilessEntity());
+    }
+
+    @Override
     public List<XeroInvoice> getInvoices(String accessToken, String xeroTenantId, List<String> invoiceIds) {
-        if (invoiceIds.isEmpty()) {
+        List<String> xeroIds =
+                invoiceIds.stream().filter(RealXeroClient::isXeroId).toList();
+        if (xeroIds.isEmpty()) {
             return List.of();
         }
         JsonNode answer = api(() -> apiClient
                 .get()
-                .uri("/Invoices?IDs={ids}", String.join(",", invoiceIds))
+                .uri("/Invoices?IDs={ids}", String.join(",", xeroIds))
                 .headers(headers -> auth(headers, accessToken, xeroTenantId))
                 .retrieve()
                 .body(JsonNode.class));
         return parseInvoices(answer);
+    }
+
+    @Override
+    public XeroInvoiceSettings getInvoiceSettings(String accessToken, String xeroTenantId) {
+        JsonNode accounts = list("/Accounts", accessToken, xeroTenantId);
+        return new XeroInvoiceSettings(
+                RealXeroSettingsParser.brandingThemes(list("/BrandingThemes", accessToken, xeroTenantId)),
+                RealXeroSettingsParser.accounts(accounts),
+                RealXeroSettingsParser.taxRates(list("/TaxRates", accessToken, xeroTenantId)),
+                RealXeroSettingsParser.items(list("/Items?unitdp=4", accessToken, xeroTenantId)),
+                RealXeroSettingsParser.trackingCategories(list("/TrackingCategories", accessToken, xeroTenantId)),
+                RealXeroSettingsParser.paymentAccounts(accounts));
+    }
+
+    private JsonNode list(String path, String accessToken, String xeroTenantId) {
+        JsonNode answer = api(() -> apiClient
+                .get()
+                .uri(path)
+                .headers(headers -> auth(headers, accessToken, xeroTenantId))
+                .retrieve()
+                .body(JsonNode.class));
+        if (answer == null) {
+            throw new XeroException(XeroException.UNAVAILABLE, true);
+        }
+        return answer;
+    }
+
+    @Override
+    public Optional<XeroInvoiceDocument> getInvoice(String accessToken, String xeroTenantId, String invoiceId) {
+        if (!isXeroId(invoiceId)) {
+            return Optional.empty();
+        }
+        // Xero answers with prices of up to 4 decimals only when asked for them
+        return parseDocument(list("/Invoices/" + invoiceId + "?unitdp=4", accessToken, xeroTenantId));
+    }
+
+    /** The first invoice of an answer, with its lines. Package-private for the unit test. */
+    static Optional<XeroInvoiceDocument> parseDocument(JsonNode answer) {
+        List<XeroInvoice> invoices = parseInvoices(answer);
+        if (invoices.isEmpty()) {
+            return Optional.empty();
+        }
+        JsonNode item = answer.path("Invoices").get(0);
+        List<XeroInvoiceDocument.Line> lines = new ArrayList<>();
+        for (JsonNode line : item.path("LineItems")) {
+            List<XeroInvoiceDocument.Tracking> tracking = new ArrayList<>();
+            for (JsonNode category : line.path("Tracking")) {
+                tracking.add(new XeroInvoiceDocument.Tracking(
+                        category.path("Name").asString(""),
+                        category.path("Option").asString("")));
+            }
+            lines.add(new XeroInvoiceDocument.Line(
+                    text(line, "ItemCode"),
+                    line.path("Description").asString(""),
+                    number(line, "Quantity"),
+                    number(line, "UnitAmount"),
+                    number(line, "DiscountRate").orElse(BigDecimal.ZERO),
+                    text(line, "AccountCode"),
+                    text(line, "TaxType"),
+                    amount(line, "TaxAmount"),
+                    amount(line, "LineAmount"),
+                    tracking));
+        }
+        String date = item.path("DateString").asString("");
+        return Optional.of(new XeroInvoiceDocument(
+                invoices.get(0),
+                item.path("Contact").path("Name").asString(""),
+                date.length() < 10 ? invoices.get(0).dueDate() : LocalDate.parse(date.substring(0, 10)),
+                text(item, "Reference"),
+                text(item, "BrandingThemeID"),
+                item.path("CurrencyCode").asString("NZD"),
+                item.path("LineAmountTypes").asString("Exclusive"),
+                lines));
+    }
+
+    static Optional<String> text(JsonNode node, String field) {
+        String value = node.path(field).asString("");
+        return value.isBlank() ? Optional.empty() : Optional.of(value);
+    }
+
+    static Optional<BigDecimal> number(JsonNode node, String field) {
+        return node.hasNonNull(field)
+                ? Optional.of(new BigDecimal(node.get(field).asString()))
+                : Optional.empty();
+    }
+
+    /**
+     * Xero's ids are UUIDs. An invoice made earlier with the local stand-in has another kind of id, which would
+     * make Xero refuse the whole request. Package-private for the unit test.
+     */
+    static boolean isXeroId(String id) {
+        return XERO_ID.matcher(id).matches();
     }
 
     /** The invoices of an answer of the Invoices endpoint. Package-private for the unit test. */
@@ -292,7 +439,8 @@ public class RealXeroClient implements XeroClient {
 
     private static XeroException failure(HttpStatusCode status, boolean tokenEndpoint) {
         int code = status.value();
-        if (code == 401 || (tokenEndpoint && (code == 400 || code == 403))) {
+        // 403: the connection lacks the scope, for example one made before the CRM recorded payments
+        if (code == 401 || code == 403 || (tokenEndpoint && code == 400)) {
             return new XeroException(XeroException.AUTH, false);
         }
         if (code == 429 || code >= 500 || code == 408) {

@@ -22,5 +22,11 @@ public enum AuditAction {
     /** The customer signed off the checklist of a project. */
     CHECKLIST_SIGN,
     /** A signed checklist was opened again. */
-    CHECKLIST_REOPEN
+    CHECKLIST_REOPEN,
+    /** An invoice was approved, submitted, moved back, voided or deleted. */
+    INVOICE_STATUS,
+    /** A payment recorded by mistake on an invoice made in the CRM was removed. */
+    INVOICE_PAYMENT_REMOVED,
+    /** A payment was recorded, in Xero or in the CRM. */
+    INVOICE_PAYMENT
 }

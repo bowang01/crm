@@ -27,7 +27,7 @@ import { invalidateTenantSettings } from "./tenantSettingsCache";
 const PREFIX = /^[A-Za-z0-9/-]{1,8}$/;
 const MAX_NUMBER = 999_999_999;
 
-/** Numbering and terms of quotes and invoices. Invoices are used from a later version. */
+/** Numbering and terms of quotes and invoices. The invoice numbers and note are for invoices made in the CRM. */
 export function BillingSettings() {
   const { t } = useTranslation();
   const billing = useGetBillingSettings();
@@ -157,6 +157,9 @@ function BillingForm({ billing }: { billing: BillingSettingsResponse }) {
         />
         <Text fw={600} mt="md">
           {t("billing.invoices")}
+        </Text>
+        <Text size="sm" c="dimmed">
+          {t("billing.invoicesHint")}
         </Text>
         <SimpleGrid cols={{ base: 1, xs: 3 }}>
           <TextInput

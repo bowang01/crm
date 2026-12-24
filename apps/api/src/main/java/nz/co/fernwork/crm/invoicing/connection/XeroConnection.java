@@ -1,11 +1,13 @@
 package nz.co.fernwork.crm.invoicing.connection;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
@@ -41,6 +43,13 @@ class XeroConnection extends BaseEntity {
 
     @Column(name = "sales_account_code", nullable = false, length = 10)
     private String salesAccountCode;
+
+    @Convert(converter = InvoiceFormFieldsConverter.class)
+    @Column(name = "hidden_invoice_fields", nullable = false, length = 200)
+    private List<InvoiceFormField> hiddenInvoiceFields = List.of();
+
+    @Column(name = "new_invoices_in_xero", nullable = false)
+    private boolean newInvoicesInXero = true;
 
     @Column(name = "connected_at", nullable = false)
     private Instant connectedAt;
@@ -108,6 +117,15 @@ class XeroConnection extends BaseEntity {
         this.salesAccountCode = code;
     }
 
+    void hideInvoiceFields(List<InvoiceFormField> fields) {
+        this.hiddenInvoiceFields = InvoiceFormFieldsConverter.normalised(fields);
+    }
+
+    /** Where new invoices are made; those already in Xero are followed either way. */
+    void makeNewInvoicesInXero(boolean inXero) {
+        this.newInvoicesInXero = inXero;
+    }
+
     void disconnect(Instant now) {
         refreshTokenEncrypted = null;
         forgetAccessToken();
@@ -135,8 +153,20 @@ class XeroConnection extends BaseEntity {
         return status;
     }
 
+    Instant getConnectedAt() {
+        return connectedAt;
+    }
+
     String getSalesAccountCode() {
         return salesAccountCode;
+    }
+
+    List<InvoiceFormField> getHiddenInvoiceFields() {
+        return hiddenInvoiceFields;
+    }
+
+    boolean isNewInvoicesInXero() {
+        return newInvoicesInXero;
     }
 
     Optional<String> getRefreshTokenEncrypted() {

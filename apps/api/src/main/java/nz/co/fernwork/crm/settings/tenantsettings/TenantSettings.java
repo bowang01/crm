@@ -176,6 +176,16 @@ public class TenantSettings extends BaseEntity {
         return quotePrefix + number;
     }
 
+    /** The same for an invoice made in the CRM. */
+    String takeInvoiceNumber(Predicate<String> inUse) {
+        int number = nextInvoiceNumber;
+        while (inUse.test(invoicePrefix + number)) {
+            number = Math.addExact(number, 1);
+        }
+        nextInvoiceNumber = Math.addExact(number, 1);
+        return invoicePrefix + number;
+    }
+
     /** The customer statuses set automatically, and which comeback labels are shown. */
     void changeCustomerLifecycle(
             UUID newCustomerStage, UUID wonCustomerStage, boolean returnedLabel, boolean resurrectedLabel) {

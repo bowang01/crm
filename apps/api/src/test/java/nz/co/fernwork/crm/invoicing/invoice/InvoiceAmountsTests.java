@@ -5,111 +5,70 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.util.List;
-import nz.co.fernwork.crm.invoicing.invoice.InvoiceAmounts.InvoiceLine;
+import java.util.Optional;
 import nz.co.fernwork.crm.shared.web.CrmException;
-import nz.co.fernwork.crm.shared.web.ErrorCode;
 import org.junit.jupiter.api.Test;
 
 class InvoiceAmountsTests {
 
-    private static final BigDecimal RATE = new BigDecimal("0.1500");
-    private static final List<InvoiceLine> LINES = List.of(
-            new InvoiceLine("Deck boards", new BigDecimal("2.000"), new BigDecimal("500.00")),
-            new InvoiceLine("Labour", new BigDecimal("1.000"), new BigDecimal("333.33")));
-
-    private static InvoiceAmounts of(String share) {
-        // Quote: 1333.33 excluding GST, 200.00 GST (rounded half-up), 1533.33 in all
-        return InvoiceAmounts.of(
-                new BigDecimal("1333.33"),
-                new BigDecimal("200.00"),
-                new BigDecimal("1533.33"),
-                RATE,
-                LINES,
-                new BigDecimal(share),
-                "Q-0007",
-                "Deck");
+    static InvoiceLine line(String quantity, String unitPrice, String discount, String taxRate) {
+        return new InvoiceLine(
+                Optional.empty(),
+                "Work",
+                new BigDecimal(quantity),
+                new BigDecimal(unitPrice),
+                new BigDecimal(discount),
+                Optional.of("200"),
+                Optional.of("OUTPUT2"),
+                new BigDecimal(taxRate),
+                List.of());
     }
 
     @Test
-    void theWholeQuoteKeepsItsLinesAndAmounts() {
-        InvoiceAmounts amounts = of("100");
-
-        assertThat(amounts.subtotal()).isEqualByComparingTo("1333.33");
-        assertThat(amounts.gst()).isEqualByComparingTo("200.00");
-        assertThat(amounts.total()).isEqualByComparingTo("1533.33");
-        assertThat(amounts.lines()).isEqualTo(LINES);
-    }
-
-    @Test
-    void aShareIsOneLineWithGstOnTheRoundedSubtotal() {
-        InvoiceAmounts amounts = of("40");
-
-        // 1333.33 x 40% = 533.332 -> 533.33; GST 79.9995 -> 80.00
-        assertThat(amounts.subtotal()).isEqualByComparingTo("533.33");
-        assertThat(amounts.gst()).isEqualByComparingTo("80.00");
-        assertThat(amounts.total()).isEqualByComparingTo("613.33");
-        assertThat(amounts.lines()).hasSize(1);
-        assertThat(amounts.lines().get(0).description()).isEqualTo("40% of quote Q-0007: Deck");
-        assertThat(amounts.lines().get(0).unitPrice()).isEqualByComparingTo("533.33");
-        assertThat(amounts.lines().get(0).quantity()).isEqualByComparingTo("1");
-    }
-
-    @Test
-    void aShareThatIsNotAWholeNumberIsShownWithoutTrailingZeros() {
-        assertThat(of("12.50").lines().get(0).description()).startsWith("12.5% of quote");
-    }
-
-    @Test
-    void aBusinessWithoutGstChargesNone() {
+    void gstIsRoundedForEachLineLikeXeroDoes() {
+        // The example of Xero's rounding guide: one line of 76.30 would give 11.45
         InvoiceAmounts amounts = InvoiceAmounts.of(
-                new BigDecimal("1000.00"),
-                BigDecimal.ZERO,
-                new BigDecimal("1000.00"),
-                BigDecimal.ZERO,
-                LINES,
-                new BigDecimal("50"),
-                "Q-1",
-                "Job");
+                List.of(line("1", "25.06", "0", "15"), line("1", "25.61", "0", "15"), line("1", "25.63", "0", "15")),
+                InvoiceTaxMode.EXCLUSIVE);
 
-        assertThat(amounts.gst()).isEqualByComparingTo("0.00");
-        assertThat(amounts.total()).isEqualByComparingTo("500.00");
+        assertThat(amounts.subtotal()).isEqualByComparingTo("76.30");
+        assertThat(amounts.gst()).isEqualByComparingTo("11.44");
+        assertThat(amounts.total()).isEqualByComparingTo("87.74");
     }
 
     @Test
-    void theShareMustBeAboveZeroAndAtMost100() {
-        for (String share : List.of("0", "-5", "100.01", "250")) {
-            assertThatThrownBy(() -> of(share))
-                    .isInstanceOfSatisfying(
-                            CrmException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_FAILED));
-        }
+    void theDiscountIsTakenOffBeforeGst() {
+        InvoiceAmounts amounts = InvoiceAmounts.of(List.of(line("10", "100.00", "20", "15")), InvoiceTaxMode.EXCLUSIVE);
+
+        assertThat(amounts.lines().get(0).amount()).isEqualByComparingTo("800.00");
+        assertThat(amounts.gst()).isEqualByComparingTo("120.00");
     }
 
     @Test
-    void aShareSoSmallNothingIsLeftIsRefused() {
+    void inclusiveAmountsHoldTheGstAndNoTaxHasNone() {
+        InvoiceAmounts inclusive = InvoiceAmounts.of(List.of(line("1", "115.00", "0", "15")), InvoiceTaxMode.INCLUSIVE);
+        assertThat(inclusive.subtotal()).isEqualByComparingTo("100.00");
+        assertThat(inclusive.gst()).isEqualByComparingTo("15.00");
+        assertThat(inclusive.total()).isEqualByComparingTo("115.00");
+
+        InvoiceAmounts noTax = InvoiceAmounts.of(List.of(line("1", "115.00", "0", "15")), InvoiceTaxMode.NO_TAX);
+        assertThat(noTax.gst()).isEqualByComparingTo("0");
+        assertThat(noTax.total()).isEqualByComparingTo("115.00");
+    }
+
+    @Test
+    void anInvoiceMustComeToMoreThanZero() {
         assertThatThrownBy(() -> InvoiceAmounts.of(
-                        new BigDecimal("10.00"),
-                        new BigDecimal("1.50"),
-                        new BigDecimal("11.50"),
-                        RATE,
-                        LINES,
-                        new BigDecimal("0.01"),
-                        "Q-1",
-                        "Tiny"))
+                        List.of(line("1", "50.00", "0", "15"), line("1", "-50.00", "0", "15")),
+                        InvoiceTaxMode.EXCLUSIVE))
                 .isInstanceOf(CrmException.class);
     }
 
     @Test
-    void aLongTitleDoesNotMakeALineLongerThanXeroAccepts() {
-        InvoiceAmounts amounts = InvoiceAmounts.of(
-                new BigDecimal("1000.00"),
-                new BigDecimal("150.00"),
-                new BigDecimal("1150.00"),
-                RATE,
-                LINES,
-                new BigDecimal("50"),
-                "Q-1",
-                "x".repeat(900));
+    void theShareOfTheQuoteCanBeMoreThanAll() {
+        InvoiceAmounts amounts = InvoiceAmounts.of(List.of(line("1", "1200.00", "0", "15")), InvoiceTaxMode.EXCLUSIVE);
 
-        assertThat(amounts.lines().get(0).description()).hasSize(500);
+        assertThat(amounts.shareOf(new BigDecimal("1000.00"))).isEqualByComparingTo("120");
+        assertThat(amounts.shareOf(BigDecimal.ZERO)).isEqualByComparingTo("100");
     }
 }

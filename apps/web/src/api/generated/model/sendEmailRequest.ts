@@ -13,6 +13,7 @@ export interface SendEmailRequest {
   body: string;
   conversationId?: string;
   customerId?: string;
+  invoiceId?: string;
   leadId?: string;
   projectId?: string;
   quoteId?: string;

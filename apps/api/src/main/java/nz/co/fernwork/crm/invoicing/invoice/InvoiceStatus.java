@@ -28,6 +28,16 @@ public enum InvoiceStatus {
         };
     }
 
+    /** The changes Xero allows. Paid is not chosen: Xero sets it when the payments cover the invoice. */
+    boolean mayBecome(InvoiceStatus next) {
+        return switch (this) {
+            case DRAFT -> next == SUBMITTED || next == AUTHORISED || next == DELETED;
+            case SUBMITTED -> next == AUTHORISED || next == DRAFT || next == DELETED;
+            case AUTHORISED -> next == VOIDED;
+            default -> false;
+        };
+    }
+
     /** Whether the hourly sync still asks Xero about invoices in this status. */
     boolean open() {
         return this == DRAFT || this == SUBMITTED || this == AUTHORISED;
