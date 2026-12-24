@@ -187,10 +187,18 @@ public class CustomerService {
                 .map(String::strip)
                 .filter(text -> !text.isEmpty());
         handOverListeners.forEach(listener -> {
-            listener.handedOver(id, Optional.empty(), oldOwnerId, owner.userId(), owner.teamId(), note, true);
+            listener.handedOver(
+                    id, Optional.empty(), Optional.empty(), oldOwnerId, owner.userId(), owner.teamId(), note, true);
             // The leads that moved along only move their open work; the note is on the customer
             leadIds.forEach(leadId -> listener.handedOver(
-                    id, Optional.of(leadId), oldOwnerId, owner.userId(), owner.teamId(), Optional.empty(), false));
+                    id,
+                    Optional.of(leadId),
+                    Optional.empty(),
+                    oldOwnerId,
+                    owner.userId(),
+                    owner.teamId(),
+                    Optional.empty(),
+                    false));
         });
         // The new owner may be outside the scope of the member who handed it over
         return customerQueries.findAfterOwnerChange(id);

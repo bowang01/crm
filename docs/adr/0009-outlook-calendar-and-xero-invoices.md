@@ -37,7 +37,7 @@
 
 ### Xero invoices
 
-- One Xero organisation per business, connected by an admin (or a role with the settings switch). Scopes: `offline_access`, plus the granular accounting scopes for invoices and contacts (Xero assigns granular scopes to apps created after 2 March 2026; the exact names are set when the app is registered). The connection stores the organisation id Xero returns from `/connections` and sends it as `Xero-tenant-id`
+- One Xero organisation per business, connected by an admin (or a role with the settings switch). Scopes: `offline_access`, plus the granular accounting scopes for invoices, contacts and reading the settings (Xero assigns granular scopes to apps created after 2 March 2026; the exact names are set when the app is registered). The connection stores the organisation id Xero returns from `/connections` and sends it as `Xero-tenant-id`
 - Xero rotates the refresh token on every use and the old one stops working at once. The CRM reads and writes the connection row under a lock, saves the new refresh token before it uses the new access token, and keeps the access token until shortly before it expires. An unused refresh token expires after 60 days, so a business that never invoices has to reconnect
 - An invoice is made from a project. The member chooses a quote of that project and a share of it (default 100%, for deposits and progress payments). The CRM posts one `ACCREC` invoice with status DRAFT, amounts exclusive of GST, the quote's lines (or one line "Deposit 40% of quote Q-0001" when the share is less than 100%), the GST rate stored on the quote, and a due date of today plus the tenant's `payment_days`. Xero numbers the invoice. DRAFT lets the business check the invoice in Xero before it goes out; the CRM does not email it
 - The call is made by a job with the invoice row's id as the `Idempotency-Key`, so a retry after a timeout cannot create a second invoice
@@ -45,8 +45,33 @@
 - The customer becomes a Xero contact the first time: the CRM looks for a contact with the customer's email, otherwise creates one with name, email and phone. The link is kept in `xero_contacts` so the next invoice reuses it
 - Status and payments come back by polling, not webhooks (webhooks need a public address, a signature check and a replay plan): an hourly job asks Xero for the open invoices of each connected business in batches of 40 ids and updates status, number, due date, amount due and amount paid. Everything else about an invoice is edited in Xero
 - An invoice that is AUTHORISED, has an amount due and a due date before today (in the tenant's time zone) sends one INVOICE_OVERDUE notification to the project's owner. If the due date later moves into the future, it can be sent again
+- An invoice that becomes PAID in Xero sends one INVOICE_PAID notification to the project's owner (added 2026-12-24)
 - Only invoices made through the CRM are tracked; invoices a business makes in Xero by itself are not imported
 - Invoices follow their project for access, like quotes follow their lead. Creating one needs the role switch `can_create_invoices` (on for Manager and Admin)
+
+### The form (added 2026-12-24)
+
+- The invoice form and the page of one invoice have Xero's fields in Xero's order, so an invoice reads the same in both. This replaces the first version, where only a quote and a share could be chosen
+- Xero's API has no description of its form. What it does have is read from the organisation: branding themes, accounts, tax rates, items and tracking categories. A tracking category (such as Region) is a column of its own, so adding, renaming or archiving one in Xero changes the CRM's form without a release. The lists are kept in memory for ten minutes and the member can reload them
+- Which columns a business hides in Xero cannot be read, so the settings page of the connection has its own choice (`hidden_invoice_fields`). A new kind of field in Xero still needs code
+- Reading the lists needs the scope `accounting.settings.read`. A connection made before that keeps working with the default account and GST; the form asks to connect again
+- A quote, or a share of it, fills the form, and the member may change every line. An invoice, or all invoices of a quote together, may come to more than the quote, because work is often added on the way; the form warns but does not refuse. Before, one quote could be invoiced up to 100% at most, which also stopped a form that was sent twice; now a request id does that
+- The member saves the invoice as a draft or approves it at once (status AUTHORISED), like in Xero. Drafts only was the first choice, so the business could check in Xero; with the same form in the CRM the check happens there, and a confirmation comes before approving. The switch `can_create_invoices` covers both
+- GST is rounded for each line, as Xero does, not once on the subtotal as quotes do
+- Not on the form because the invoice API has no field for them: online payments, deposit requests, eInvoices and the Project column. Files would need another scope and are left out for now
+- The page of an invoice reads it from Xero each time it is opened, so changes made in Xero show. When Xero cannot be read it shows what the CRM sent
+
+### Statuses and payments (added 2026-12-24)
+
+- A member moves an invoice through Xero's statuses and records payments in the CRM, so most of the work with an invoice needs no visit to Xero. This replaces the first version, where both happened only in Xero
+- Xero stays the source of truth. Every change asks Xero first, is refused when the invoice stands differently than the member saw, is made in Xero, and only then saved. There is no queue: the member waits for Xero's answer, because "approved" or "paid" must not be shown before it is so
+- Only the changes Xero's API allows are offered. Xero has no way back from an approved invoice, only voiding
+- No payment is booked twice: one change of an invoice runs at a time (`change_started_at`), the request id is Xero's idempotency key and is kept in `payment_request_id`, and when Xero does not answer in time the invoice is read back to see whether the change was made
+- A recorded payment is a real payment in the books, on the bank account the member chooses. Xero suggests it as the match when the bank line is reconciled; recording it does not reconcile anything. The CRM does not remove payments
+- Recording payments has its own switch, `can_record_payments`, because it says that money came in; approving belongs to making invoices
+- Payments need the scope `accounting.payments`. A connection made before that keeps working for the rest; recording a payment says to connect again
+- Repeating invoices are left out: a job is invoiced for its quotes
+- A paid invoice is followed for 60 days more, so a payment taken back in Xero shows
 
 ### Privacy
 

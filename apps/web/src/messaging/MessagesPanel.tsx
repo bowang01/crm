@@ -16,8 +16,17 @@ const COLORS: Record<string, string> = {
   BOUNCED: "red",
 };
 
-/** The emails and SMS sent from a customer, lead or project, with their delivery state, and the buttons to send. */
-export function MessagesPanel({ subject }: { subject: WorkSubject }) {
+/**
+ * The emails and SMS sent from a customer, lead or project, with their delivery state, and the buttons to
+ * send (not when readOnly: the page has them elsewhere).
+ */
+export function MessagesPanel({
+  subject,
+  readOnly = false,
+}: {
+  subject: WorkSubject;
+  readOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const formatDateTime = useFormatDateTime();
   const messages = useListSentMessages({ ...subject, pageSize: 100 });
@@ -28,28 +37,30 @@ export function MessagesPanel({ subject }: { subject: WorkSubject }) {
     <Card withBorder padding="lg">
       <Group justify="space-between" mb="md">
         <Title order={4}>{t("messaging.title")}</Title>
-        <Group gap="xs">
-          <Button
-            size="xs"
-            variant="light"
-            leftSection={<Mail size={14} />}
-            onClick={() => {
-              setWriting("EMAIL");
-            }}
-          >
-            {t("messaging.sendEmail")}
-          </Button>
-          <Button
-            size="xs"
-            variant="light"
-            leftSection={<MessageSquare size={14} />}
-            onClick={() => {
-              setWriting("SMS");
-            }}
-          >
-            {t("messaging.sendSms")}
-          </Button>
-        </Group>
+        {!readOnly && (
+          <Group gap="xs">
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={<Mail size={14} />}
+              onClick={() => {
+                setWriting("EMAIL");
+              }}
+            >
+              {t("messaging.sendEmail")}
+            </Button>
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={<MessageSquare size={14} />}
+              onClick={() => {
+                setWriting("SMS");
+              }}
+            >
+              {t("messaging.sendSms")}
+            </Button>
+          </Group>
+        )}
       </Group>
       {messages.isPending ? (
         <Loader size="xs" aria-label={t("common.loading")} />
@@ -85,6 +96,7 @@ export function MessagesPanel({ subject }: { subject: WorkSubject }) {
                   formatDateTime(message.createdAt),
                   message.sender ? t("messaging.sentBy", { name: message.sender.name }) : undefined,
                   message.quoteId ? t("messaging.quoteSent") : undefined,
+                  message.invoiceId ? t("messaging.invoiceSent") : undefined,
                 ]
                   .filter((part) => part !== undefined)
                   .join(" · ")}

@@ -156,6 +156,39 @@ describe("projects", () => {
     );
   });
 
+  it("are handed over from the action bar, which has Xero only for roles that may invoice", async () => {
+    let sent: unknown;
+    mockApi({
+      ...common,
+      "GET /api/v1/members": { body: page([{ id: "u-2", name: "Kim Lee" }]) },
+      "GET /api/v1/projects/board": {
+        body: { completedSince: "2026-11-19T00:00:00Z", cardsPerColumn: 50, columns: [] },
+      },
+      "GET /api/v1/projects/p-1": { body: project() },
+      "POST /api/v1/projects/p-1/hand-over": (body) => {
+        sent = body;
+        return { body: project({ owner: { id: "u-2", name: "Kim Lee" }, version: 3 }) };
+      },
+    });
+    renderApp("/projects/p-1");
+    const user = userEvent.setup();
+
+    const rail = await screen.findByRole("complementary", { name: "Project actions" });
+    expect(within(rail).queryByRole("button", { name: "Invoice" })).not.toBeInTheDocument();
+    expect(within(rail).queryByRole("button", { name: "Quote" })).not.toBeInTheDocument();
+    await user.click(within(rail).getByRole("button", { name: "Hand over" }));
+    await user.click(await screen.findByRole("combobox", { name: "New owner" }));
+    await user.click(await screen.findByRole("option", { name: "Kim Lee" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Hand over" }));
+
+    await waitFor(() => {
+      expect(sent).toEqual({ toUserId: "u-2", version: 2 });
+    });
+    expect(await screen.findByText("Project handed over to Kim Lee")).toBeInTheDocument();
+    // The member sees only their own records, so the project is out of reach: back to the list
+    expect(await screen.findByRole("heading", { name: "Projects" })).toBeInTheDocument();
+  });
+
   it("show when a project was completed, and a missing project as an error", async () => {
     mockApi({
       ...common,

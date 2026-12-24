@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Handing a customer or lead over gives the planned meetings of the old owner on that record to the new
+ * Handing a customer, lead or project over gives the planned meetings of the old owner on that record to the new
  * owner; done meetings stay (docs/domain-model.md, "Handing over").
  */
 @Component
@@ -31,6 +31,7 @@ class MoveMeetingsHandOverListener implements HandOverListener {
     public void handedOver(
             UUID customerId,
             Optional<UUID> leadId,
+            Optional<UUID> projectId,
             Optional<UUID> oldOwnerId,
             UUID newOwnerId,
             Optional<UUID> newTeamId,
@@ -41,7 +42,10 @@ class MoveMeetingsHandOverListener implements HandOverListener {
         }
         UUID tenantId = currentUser.requireMember().tenantId();
         UUID teamId = newTeamId.orElse(null);
-        if (leadId.isPresent()) {
+        if (projectId.isPresent()) {
+            meetingRepository.handOverOfProject(
+                    tenantId, projectId.get(), oldOwnerId.get(), newOwnerId, teamId, clock.instant());
+        } else if (leadId.isPresent()) {
             meetingRepository.handOverOfLead(
                     tenantId, leadId.get(), oldOwnerId.get(), newOwnerId, teamId, clock.instant());
         } else {

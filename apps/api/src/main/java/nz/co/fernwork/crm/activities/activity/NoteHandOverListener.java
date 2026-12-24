@@ -44,6 +44,7 @@ class NoteHandOverListener implements HandOverListener {
     public void handedOver(
             UUID customerId,
             Optional<UUID> leadId,
+            Optional<UUID> projectId,
             Optional<UUID> oldOwnerId,
             UUID newOwnerId,
             Optional<UUID> newTeamId,
@@ -60,7 +61,7 @@ class NoteHandOverListener implements HandOverListener {
         activityRepository.save(Activity.record(
                 customerId,
                 leadId,
-                Optional.empty(),
+                projectId,
                 ActivityType.NOTE,
                 content,
                 now,
@@ -69,7 +70,13 @@ class NoteHandOverListener implements HandOverListener {
                 member.userId(),
                 member.teamId()));
         activityRepository.flush();
-        if (!newOwnerId.equals(member.userId())) {
+        if (newOwnerId.equals(member.userId())) {
+            return;
+        }
+        if (projectId.isPresent()) {
+            notificationService.notify(
+                    newOwnerId, NotificationType.RECORD_ASSIGNED, NotificationEntityType.PROJECT, projectId.get());
+        } else {
             notificationService.notify(
                     newOwnerId,
                     NotificationType.RECORD_ASSIGNED,

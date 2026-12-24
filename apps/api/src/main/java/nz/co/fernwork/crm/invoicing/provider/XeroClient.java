@@ -35,11 +35,32 @@ public interface XeroClient {
     String createContact(
             String accessToken, String xeroTenantId, String name, Optional<String> email, Optional<String> phone);
 
+    /** What the invoice form of the organisation offers: themes, accounts, tax rates, items and tracking. */
+    XeroInvoiceSettings getInvoiceSettings(String accessToken, String xeroTenantId);
+
+    /** One invoice with its lines; empty when Xero does not know the id. */
+    Optional<XeroInvoiceDocument> getInvoice(String accessToken, String xeroTenantId, String invoiceId);
+
     /** Makes one sales invoice. The same idempotency key never makes a second one. */
     XeroInvoice createInvoice(String accessToken, String xeroTenantId, InvoiceDraft draft, String idempotencyKey);
 
     /** The invoices with these Xero ids (at most 40); ids Xero does not know are missing from the answer. */
     List<XeroInvoice> getInvoices(String accessToken, String xeroTenantId, List<String> invoiceIds);
+
+    /** Moves an invoice to another of Xero's statuses. REJECTED when Xero does not allow it. */
+    void changeInvoiceStatus(String accessToken, String xeroTenantId, String invoiceId, String status);
+
+    /** Books a payment on an approved invoice. The same idempotency key is not booked twice. */
+    void recordPayment(String accessToken, String xeroTenantId, PaymentDraft payment, String idempotencyKey);
+
+    /** Money received on a bank account of the organisation. */
+    record PaymentDraft(
+            String invoiceId, String accountId, LocalDate date, BigDecimal amount, Optional<String> reference) {
+
+        public PaymentDraft on(String otherInvoiceId) {
+            return new PaymentDraft(otherInvoiceId, accountId, date, amount, reference);
+        }
+    }
 
     record XeroTokens(
             String refreshToken, String accessToken, long expiresInSeconds, Optional<Organisation> organisation) {}
@@ -47,17 +68,35 @@ public interface XeroClient {
     /** The Xero organisation of a connection. */
     record Organisation(String xeroTenantId, String name) {}
 
-    /** A sales invoice to make, amounts excluding GST. */
+    /** A sales invoice to make. lineAmountTypes is Xero's word: Exclusive, Inclusive or NoTax. */
     record InvoiceDraft(
             String contactId,
             LocalDate date,
             LocalDate dueDate,
             String currency,
-            String accountCode,
-            String taxType,
-            List<DraftLine> lines) {}
+            Optional<String> reference,
+            Optional<String> brandingThemeId,
+            String lineAmountTypes,
+            boolean approved,
+            List<DraftLine> lines) {
 
-    record DraftLine(String description, BigDecimal quantity, BigDecimal unitPrice) {}
+        /** Xero's status for the new invoice. An approved one is in the accounts at once. */
+        String status() {
+            return approved ? "AUTHORISED" : "DRAFT";
+        }
+    }
+
+    record DraftLine(
+            Optional<String> itemCode,
+            String description,
+            BigDecimal quantity,
+            BigDecimal unitPrice,
+            BigDecimal discountPercent,
+            String accountCode,
+            Optional<String> taxType,
+            List<DraftTracking> tracking) {}
+
+    record DraftTracking(String categoryId, String category, String optionId, String option) {}
 
     /** An invoice as Xero has it. */
     record XeroInvoice(
@@ -69,5 +108,45 @@ public interface XeroClient {
             BigDecimal tax,
             BigDecimal total,
             BigDecimal amountDue,
-            BigDecimal amountPaid) {}
+            BigDecimal amountPaid) {
+
+        public boolean is(String otherStatus) {
+            return status.equals(otherStatus);
+        }
+
+        /** Nothing is paid or credited on it. */
+        public boolean unpaid() {
+            return amountDue.compareTo(total) == 0;
+        }
+
+        /** Nothing is due on a voided or deleted invoice. */
+        public XeroInvoice withStatus(String newStatus) {
+            boolean gone = "VOIDED".equals(newStatus) || "DELETED".equals(newStatus);
+            return new XeroInvoice(
+                    id,
+                    number,
+                    newStatus,
+                    dueDate,
+                    subtotal,
+                    tax,
+                    total,
+                    gone ? BigDecimal.ZERO : amountDue,
+                    amountPaid);
+        }
+
+        /** After a payment; Xero makes it PAID when nothing is left. */
+        public XeroInvoice withPayment(BigDecimal amount) {
+            BigDecimal left = amountDue.subtract(amount);
+            return new XeroInvoice(
+                    id,
+                    number,
+                    left.signum() == 0 ? "PAID" : status,
+                    dueDate,
+                    subtotal,
+                    tax,
+                    total,
+                    left,
+                    amountPaid.add(amount));
+        }
+    }
 }

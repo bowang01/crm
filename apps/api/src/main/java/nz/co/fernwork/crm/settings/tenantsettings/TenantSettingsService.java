@@ -210,6 +210,26 @@ public class TenantSettingsService {
         return new QuoteIssue(number, settings.isGstRegistered());
     }
 
+    /** Whether the business adds GST, read without loading the settings row, so it can still be locked later. */
+    @Transactional(readOnly = true)
+    public boolean gstRegistered() {
+        return tenantSettingsRepository.findGstRegistered().orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+    }
+
+    /** Locks the settings row, always the last lock of the transaction. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockForInvoice() {
+        findAndLockCurrent();
+    }
+
+    /** Takes the next free invoice number with the settings row locked, always the last lock of the transaction. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public String takeInvoiceNumber(Predicate<String> inUse) {
+        String number = findAndLockCurrent().takeInvoiceNumber(inUse);
+        tenantSettingsRepository.flush();
+        return number;
+    }
+
     /** A quote number just taken, and whether the business adds GST. */
     public record QuoteIssue(String number, boolean gstRegistered) {}
 

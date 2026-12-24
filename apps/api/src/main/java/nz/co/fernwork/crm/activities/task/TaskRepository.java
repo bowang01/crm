@@ -62,6 +62,16 @@ interface TaskRepository extends Repository<Task, UUID> {
             """, nativeQuery = true)
     int handOverOfLead(UUID tenantId, UUID leadId, UUID oldOwnerId, UUID newOwnerId, UUID newTeamId, Instant now);
 
+    /** Gives the open tasks of the old owner on a project, also those from its lead, to the new owner. Native. */
+    @Modifying
+    @Query(value = """
+            update tasks set owner_id = :newOwnerId, team_id = :newTeamId, updated_at = :now,
+                   version = version + 1
+            where tenant_id = :tenantId and project_id = :projectId and owner_id = :oldOwnerId
+              and status = 'OPEN' and deleted_at is null
+            """, nativeQuery = true)
+    int handOverOfProject(UUID tenantId, UUID projectId, UUID oldOwnerId, UUID newOwnerId, UUID newTeamId, Instant now);
+
     /** Gives the open tasks of the old owner that belong to the customer itself to the new owner. Native. */
     @Modifying
     @Query(value = """

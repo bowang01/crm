@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.sales.project.dto.ChangeProjectStageRequest;
 import nz.co.fernwork.crm.sales.project.dto.CreateProjectRequest;
+import nz.co.fernwork.crm.sales.project.dto.HandOverProjectRequest;
 import nz.co.fernwork.crm.sales.project.dto.ProjectBoardResponse;
 import nz.co.fernwork.crm.sales.project.dto.ProjectListItemResponse;
 import nz.co.fernwork.crm.sales.project.dto.ProjectResponse;
@@ -86,5 +87,10 @@ class ProjectController {
     @PutMapping("/{id}/stage")
     ProjectResponse changeProjectStage(@PathVariable UUID id, @Valid @RequestBody ChangeProjectStageRequest body) {
         return projectService.changeStage(id, body);
+    }
+
+    @PostMapping("/{id}/hand-over")
+    ProjectResponse handOverProject(@PathVariable UUID id, @Valid @RequestBody HandOverProjectRequest body) {
+        return projectService.handOver(id, body);
     }
 }

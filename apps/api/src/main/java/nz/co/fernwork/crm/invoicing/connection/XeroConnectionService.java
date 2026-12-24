@@ -2,6 +2,7 @@ package nz.co.fernwork.crm.invoicing.connection;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import nz.co.fernwork.crm.invoicing.connection.dto.UpdateXeroSettingsRequest;
 import nz.co.fernwork.crm.invoicing.connection.dto.XeroConnectionResponse;
@@ -79,6 +80,38 @@ public class XeroConnectionService {
                 .isPresent();
     }
 
+    /**
+     * Whether new invoices are made in Xero, also while the connection has to be made again. If not, because there is
+     * no connection or an admin chose so, the CRM makes them (docs/adr/0014).
+     */
+    @Transactional(readOnly = true)
+    public boolean newInvoicesInXero() {
+        return connectionRepository
+                .findCurrent()
+                .filter(XeroConnection::isNewInvoicesInXero)
+                .isPresent();
+    }
+
+    /** What the invoice form needs to know of a working connection. */
+    public record FormSettings(
+            String xeroTenantId,
+            Instant connectedAt,
+            String salesAccountCode,
+            List<InvoiceFormField> hiddenInvoiceFields) {}
+
+    /** Empty when the business has no connection that works. */
+    @Transactional(readOnly = true)
+    public Optional<FormSettings> formSettings() {
+        return connectionRepository
+                .findCurrent()
+                .filter(connection -> connection.getStatus() == XeroConnectionStatus.ACTIVE)
+                .map(connection -> new FormSettings(
+                        connection.getXeroTenantId(),
+                        connection.getConnectedAt(),
+                        connection.getSalesAccountCode(),
+                        connection.getHiddenInvoiceFields()));
+    }
+
     /** Who and which business a connection is started for; checked again when Xero sends the admin back. */
     private String binding() {
         CurrentMember member = currentUser.requireMember();
@@ -139,7 +172,7 @@ public class XeroConnectionService {
         });
     }
 
-    /** Changes the Xero account that invoice lines are booked to. */
+    /** Changes the default sales account, which fields the invoice form hides and where new invoices are made. */
     @Transactional
     public XeroConnectionResponse updateSettings(UpdateXeroSettingsRequest request) {
         currentUser.requireSettingsManager();
@@ -147,6 +180,8 @@ public class XeroConnectionService {
                 connectionRepository.findAndLockCurrent().orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         connection.checkVersion(request.version());
         connection.changeSalesAccountCode(request.salesAccountCode().strip());
+        connection.hideInvoiceFields(request.hiddenInvoiceFields());
+        connection.makeNewInvoicesInXero(request.newInvoicesInXero());
         connectionRepository.flush();
         return response(Optional.of(connection));
     }
@@ -234,6 +269,21 @@ public class XeroConnectionService {
         });
     }
 
+    /** The same, unless somebody has renewed the token meanwhile: theirs is kept. */
+    @Transactional
+    public void dropAccessToken(String refused) {
+        connectionRepository
+                .findAndLockCurrent()
+                .filter(connection -> connection
+                        .usableAccessToken(clock.instant(), 0)
+                        .filter(stored -> refused.equals(tokenCipher.decrypt(stored)))
+                        .isPresent())
+                .ifPresent(connection -> {
+                    connection.forgetAccessToken();
+                    connectionRepository.flush();
+                });
+    }
+
     private static Access ready(XeroConnection connection, String token) {
         return new Access(Access.Kind.READY, token, connection.getXeroTenantId(), connection.getSalesAccountCode());
     }
@@ -252,6 +302,8 @@ public class XeroConnectionService {
                 connection.map(XeroConnection::getStatus),
                 connection.flatMap(XeroConnection::getOrganisationName),
                 connection.map(XeroConnection::getSalesAccountCode),
+                connection.map(XeroConnection::getHiddenInvoiceFields).orElse(List.of()),
+                connection.filter(XeroConnection::isNewInvoicesInXero).isPresent(),
                 connection.map(XeroConnection::getVersion).orElse(0));
     }
 

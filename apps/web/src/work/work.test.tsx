@@ -136,7 +136,7 @@ describe("work on a project", () => {
       expect(newTask).toMatchObject({ projectId: "p-1", title: "Order stain", assigneeId: tom.id });
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Log activity" }));
+    await userEvent.click(screen.getByRole("button", { name: "Call" }));
     await userEvent.type(
       await screen.findByRole("textbox", { name: /What happened/ }),
       "Agreed the colour",

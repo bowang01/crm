@@ -51,6 +51,9 @@ public class SentMessage extends BaseEntity {
     @Column(name = "quote_id", updatable = false)
     private UUID quoteId;
 
+    @Column(name = "invoice_id", updatable = false)
+    private UUID invoiceId;
+
     @Column(name = "activity_id", nullable = false, updatable = false)
     private UUID activityId;
 
@@ -89,6 +92,7 @@ public class SentMessage extends BaseEntity {
             Optional<String> subject,
             String body,
             Optional<UUID> quoteId,
+            Optional<UUID> invoiceId,
             UUID activityId,
             Optional<String> replyToken,
             Optional<UUID> conversationId,
@@ -104,6 +108,7 @@ public class SentMessage extends BaseEntity {
         message.subject = subject.orElse(null);
         message.body = body;
         message.quoteId = quoteId.orElse(null);
+        message.invoiceId = invoiceId.orElse(null);
         message.activityId = activityId;
         message.replyToken = replyToken.orElse(null);
         message.conversationId = conversationId.orElse(null);
@@ -138,6 +143,7 @@ public class SentMessage extends BaseEntity {
             Optional<String> subject,
             String body,
             Optional<UUID> quoteId,
+            Optional<UUID> invoiceId,
             Optional<String> replyToken,
             UUID ownerId,
             Optional<UUID> conversationId,
@@ -151,6 +157,7 @@ public class SentMessage extends BaseEntity {
                 Optional.ofNullable(subject),
                 body,
                 Optional.ofNullable(quoteId),
+                Optional.ofNullable(invoiceId),
                 Optional.ofNullable(replyToken),
                 ownerId,
                 Optional.ofNullable(conversationId),

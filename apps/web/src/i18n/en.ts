@@ -19,6 +19,7 @@ export const en = {
     pool: "Pool",
     campaigns: "Campaigns",
     projects: "Projects",
+    invoices: "Invoices",
     tasks: "My tasks",
     settings: "Settings",
     collapse: "Collapse or expand the menu",
@@ -143,6 +144,7 @@ export const en = {
       QUOTE_DECLINED: "A quote was declined on {{name}}",
       REVIEW_RECEIVED: "A customer reviewed {{name}}",
       INVOICE_OVERDUE: "An invoice is overdue on {{name}}",
+      INVOICE_PAID: "An invoice was paid on {{name}}",
       REPLY_RECEIVED: "A customer replied to your email on {{name}}",
     },
   },
@@ -456,6 +458,29 @@ export const en = {
     ownerWhy:
       "This customer has no owner yet. The person you choose owns the customer and this project.",
     ownerRequired: "Choose who will own the customer and the project",
+    handOver: "Hand over",
+    handOverTitle: "Hand over {{name}}",
+    handOverText: "{{name}} looks after this project now. Choose who takes it over.",
+    handOverTo: "New owner",
+    alreadyOwner: "This member already looks after the project.",
+    handedOverTo: "Project handed over to {{name}}",
+  },
+  rail: {
+    title: "Project actions",
+    email: "Email",
+    sms: "SMS",
+    call: "Call",
+    note: "Note",
+    meeting: "Meeting",
+    invoice: "Invoice",
+    handOver: "Hand over",
+    file: "File",
+    activity: "Activity ({{total}})",
+    download: "Download",
+    pdf: "Print or save as PDF",
+    csv: "Activity as CSV",
+    when: "When",
+    who: "Who",
   },
   privacy: {
     label: "Privacy notice",
@@ -827,9 +852,26 @@ export const en = {
     failedClose:
       "Facebook could not be connected. Close this window and try again from the settings, signed in to the CRM.",
   },
+  invoicing: {
+    title: "Invoicing",
+    hint: "Invoices are made from the quotes of a project, in one of two ways: in your Xero organisation, or in the CRM.",
+    nowXero: "New invoices are made in Xero.",
+    inXero: "Make new invoices in Xero",
+    inXeroHint:
+      "Turn this off to make new invoices in the CRM and stay connected. Invoices already made stay where they are, and the status of those in Xero is still updated.",
+    toCrmTitle: "Make new invoices in the CRM?",
+    toCrmText:
+      "New invoices get the CRM's own numbers and are not in Xero. For your accounts and GST return, somebody has to add them to Xero by hand.",
+    toXeroTitle: "Make new invoices in Xero?",
+    toXeroText:
+      "New invoices get Xero's numbers. Invoices and drafts made in the CRM stay in the CRM and are not copied to Xero.",
+    change: "Change",
+    nowCrm:
+      "New invoices are made in the CRM, with your own numbers, a PDF and an email to the customer. Numbers and payment terms are under Quotes and invoices; the GST number and bank account are in the business details.",
+  },
   xero: {
     title: "Xero",
-    hint: "Invoices are made in your Xero organisation from the quotes of a project. They start as drafts in Xero, where you check and send them. The CRM then follows their status and tells the project owner when one is overdue.",
+    hint: "Invoices are made in your Xero organisation from the quotes of a project. They are made as drafts or approved at once, and you send them from Xero. The CRM then follows their status and tells the project owner when one is overdue.",
     privacy:
       "The name, email address and phone number of the customer, and the invoice lines, are sent to Xero. Tell your customers in your privacy statement. Accounting records stay in Xero when a person's data is purged here.",
     local:
@@ -841,16 +883,32 @@ export const en = {
     connected: "Connected",
     needsReconnect: "Needs reconnecting",
     needsReconnectText:
-      "Xero no longer accepts the saved connection, so invoices cannot be made or updated. Connect again to continue.",
+      "Xero no longer accepts the saved connection, so invoices in Xero cannot be made or updated. Connect again to continue.",
     disconnect: "Disconnect",
     disconnectTitle: "Disconnect Xero?",
     disconnectText:
-      "No more invoices can be made and the status of existing ones is no longer updated. Invoices already in Xero stay there.",
+      "New invoices will be made in the CRM, with its own numbers. The status of invoices already in Xero is no longer updated here; they stay in Xero.",
     disconnected: "Xero was disconnected",
     nowConnected: "Xero is connected",
     connectFailed: "Xero could not be connected. Try again.",
+    connectAgainHint:
+      "Connect again when the invoice form cannot read the accounts, tax rates and tracking categories of your organisation.",
+    formFields: "Fields on the invoice form",
+    formFieldsHint:
+      "Choose the same columns as in Xero. The choices inside each field come from Xero by themselves.",
+    formField: {
+      REFERENCE: "Reference",
+      BRANDING_THEME: "Branding theme",
+      ITEM: "Item",
+      DISCOUNT: "Discount",
+      ACCOUNT: "Account",
+      TAX_RATE: "Tax rate",
+      TAX_AMOUNT: "Tax amount",
+      TRACKING: "Tracking categories",
+    },
     accountCode: "Sales account code",
-    accountCodeHint: "The Xero account that invoice lines are booked to, for example 200.",
+    accountCodeHint:
+      "The Xero account that invoice lines are booked to unless another is chosen, for example 200.",
     accountInvalid:
       "Enter an account code of up to 10 letters, digits, dots, dashes or underscores",
   },
@@ -864,11 +922,139 @@ export const en = {
     quote: "Quote",
     noQuotes: "This project has no quote that can be invoiced.",
     share: "Share of the quote",
-    shareHint: "100% invoices the whole quote. Use less for a deposit or a progress payment.",
-    shareInvalid: "Enter a share above 0 and up to 100",
-    preview: "Invoice amount excluding GST: {{amount}}",
-    privacy: "The invoice is made as a draft in Xero. Check and send it there.",
+    shareHint:
+      "The quote fills the lines below. Use less than 100% for a deposit or a progress payment. Changing the quote or the share fills the lines again.",
+    shareLine: "{{percent}}% of quote {{number}}: {{title}}",
+    refreshLists: "Reload lists from Xero",
+    listsReconnect:
+      "The CRM may not read the accounts, tax rates and tracking categories of your Xero organisation yet. An admin can connect again in Settings, under Invoicing. Until then the invoice uses the default account and GST.",
+    listsOld: "Xero could not be read just now, so these lists may be out of date.",
+    defaultAccountMissing:
+      "Your Xero organisation has no usable account {{code}}, the default sales account. An admin can change it in Settings, under Invoicing.",
+    listsUnavailable:
+      "The lists of your Xero organisation could not be read just now, so the invoice uses the default account and GST.",
+    contact: "Contact",
+    issueDate: "Issue date",
+    dueDate: "Due date",
+    number: "Invoice number",
+    numberByXero: "Given by Xero",
+    reference: "Reference",
+    brandingTheme: "Branding theme",
+    currency: "Currency",
+    tax: "Tax",
+    taxMode: { EXCLUSIVE: "Tax exclusive", INCLUSIVE: "Tax inclusive", NO_TAX: "No tax" },
+    item: "Item",
+    description: "Description",
+    quantity: "Qty.",
+    price: "Price",
+    discount: "Disc.",
+    account: "Account",
+    taxRate: "Tax rate",
+    taxAmount: "Tax amount",
+    amountIn: "Amount {{currency}}",
+    addRow: "Add row",
+    removeLine: "Remove line",
+    subtotal: "Subtotal",
+    totalGst: "Total GST",
+    total: "Total",
+    paid: "Paid",
+    stillDue: "Amount due",
+    dateRequired: "Choose a date",
+    dueBeforeIssue: "The due date is before the issue date",
+    descriptionRequired: "Enter a description",
+    numberRequired: "Enter a number",
+    choose: "Choose one",
+    overQuote: "This invoice is {{over}} more than the quote, excluding GST.",
+    overQuoteWithEarlier:
+      "{{earlier}} of this quote is already invoiced. With this invoice the total is {{over}} more than the quote, excluding GST.",
+    notFromXero: "Xero could not be read just now. This is the invoice as the CRM sent it.",
+    privacy:
+      "A draft can still be changed or deleted in Xero. An approved invoice is in your accounts at once. Neither is sent to the customer: do that in Xero.",
+    saveDraft: "Save as draft",
+    approve: "Approve",
+    approveTitle: "Approve this invoice?",
+    approveText:
+      "The invoice of {{total}} for {{customer}} goes into your Xero accounts at once. After that it can be voided, but not deleted. It is not sent to the customer.",
+    approving: "The invoice is being made and approved in Xero",
     numberPending: "Waiting for Xero",
+    withoutNumber: "No number",
+    numberShort: "Number",
+    project: "Project",
+    statusTitle: "Status",
+    all: "All",
+    pageHint: "Invoices made from projects in the CRM. Invoices made in Xero itself are not here.",
+    export: "Export CSV",
+    projectDeleted: "Project deleted",
+    editTitle: "Change draft invoice",
+    own: {
+      hint: "A draft can still be changed or deleted. Approving gives the invoice its number and fixes it. You then email it to the customer yourself.",
+      numberAtApproval: "Given at approval",
+      noBankAccount:
+        "Your business details have no bank account, so the invoice does not tell the customer where to pay.",
+      saved: "The draft is saved",
+      approved: "The invoice is approved. You can now email it to the customer.",
+      approveText:
+        "The invoice of {{total}} for {{customer}} gets its number and can no longer be changed or deleted, only voided. It is not sent to the customer yet.",
+      ask: {
+        AUTHORISED:
+          "The invoice of {{total}} gets its number and can no longer be changed or deleted, only voided. It is not sent to the customer yet.",
+        VOIDED:
+          "Invoice {{number}} of {{total}} no longer counts. It stays in the list with its number. This cannot be undone.",
+        DELETED: "The draft of {{total}} is deleted. This cannot be undone.",
+      },
+      edit: "Change",
+      email: "Email to customer",
+      pdf: "Download PDF",
+      paymentHint: "Record money that is in your bank account.",
+      paymentAsk:
+        "{{amount}} is recorded on this invoice. A payment recorded by mistake can be removed on the invoice.",
+      payments: "Payments",
+      paymentRemove: "Remove",
+      paymentRemoveTitle: "Remove this payment?",
+      paymentRemoveText: "{{amount}} no longer counts as paid, and the invoice waits for it again.",
+      paymentRemoved: "The payment is removed",
+    },
+    more: "More actions",
+    changed: "The invoice is now: {{status}}",
+    changeTo: {
+      SUBMITTED: "Submit for approval",
+      AUTHORISED: "Approve",
+      DRAFT: "Back to draft",
+      VOIDED: "Void",
+      DELETED: "Delete",
+    },
+    ask: {
+      AUTHORISED: {
+        title: "Approve this invoice?",
+        text: "Invoice {{number}} of {{total}} goes into your Xero accounts at once. After that it can be voided, but not changed back to a draft or deleted. It is not sent to the customer.",
+      },
+      VOIDED: {
+        title: "Void this invoice?",
+        text: "Invoice {{number}} of {{total}} no longer counts in your Xero accounts. This cannot be undone.",
+      },
+      DELETED: {
+        title: "Delete this invoice?",
+        text: "Invoice {{number}} of {{total}} is deleted in Xero too. This cannot be undone.",
+      },
+    },
+    payment: {
+      title: "Record a payment on {{number}}",
+      record: "Record payment",
+      hint: "Record money that is in your bank account. Xero books it on that account, and matches it with the bank line when you reconcile.",
+      amount: "Amount paid",
+      date: "Date paid",
+      account: "Bank account",
+      amountRequired: "Enter an amount above zero",
+      tooMuch: "No more than the {{amount}} that is unpaid",
+      accountRequired: "Choose a bank account",
+      reload: "Reload accounts from Xero",
+      noAccounts: "Your Xero organisation has no bank account. Add one in Xero, then reload.",
+      askTitle: "Record this payment?",
+      askText:
+        "{{amount}} is booked on {{account}} in Xero. The CRM cannot take it back: a wrong payment is removed in Xero.",
+      paidInFull: "The payment is recorded and the invoice is paid",
+      recorded: "The payment is recorded. {{amount}} is still unpaid",
+    },
     due: "Due {{date}}",
     shareOf: "{{percent}}% of the quote",
     amountDue: "{{amount}} unpaid",
@@ -880,7 +1066,7 @@ export const en = {
       CREATING: "Being made",
       FAILED: "Failed",
       DRAFT: "Draft",
-      SUBMITTED: "Waiting for approval",
+      SUBMITTED: "Awaiting approval",
       AUTHORISED: "Awaiting payment",
       PAID: "Paid",
       VOIDED: "Voided",
@@ -1161,7 +1347,9 @@ export const en = {
     quoteTerms: "Terms on quotes",
     quoteTermsHint: "Printed under every quote your customers open.",
     invoiceNote: "Note on invoices",
-    invoiceNoteHint: "Sent to Xero with each invoice.",
+    invoicesHint:
+      "For invoices made in the CRM. Xero has its own numbers. A number is given when an invoice is approved, so numbers follow each other without gaps.",
+    invoiceNoteHint: "Printed at the bottom of invoices made in the CRM.",
     saved: "Quote and invoice settings saved",
   },
   privacyRequest: {
@@ -1196,7 +1384,7 @@ export const en = {
     purge: "Delete for good",
     purgeTitle: "Delete everything about {{name}} for good?",
     purgeText:
-      "The customer, leads, quotes, projects, notes, tasks, meetings and files are removed and cannot be restored. Download their data first if they want a copy.",
+      "The customer, leads, quotes, projects, notes, tasks, meetings and files are removed and cannot be restored. Download their data first if they want a copy. Approved invoices made in the CRM are kept, because tax law asks for them for seven years; only admins see them.",
     purged: "Everything about this person was deleted",
     decline: "Decline",
     reason: "Reason",
@@ -1263,6 +1451,11 @@ export const en = {
     },
     sentBy: "by {{name}}",
     quoteSent: "with quote",
+    invoiceSent: "with invoice",
+    invoiceSubject: "Invoice {{number}}",
+    invoiceBody:
+      "Hello,\n\nPlease find attached invoice {{number}} of {{total}}, due on {{due}}. The payment details are on the invoice.\n\nThank you.",
+    invoiceAttached: "The PDF of invoice {{number}} is attached.",
   },
   inbox: {
     title: "Inbox",
@@ -1369,7 +1562,24 @@ export const en = {
     FILE_TOO_LARGE: "This file is bigger than 20 MB.",
     INTEGRATION_NOT_CONFIGURED:
       "This connection is not set up on the server yet. Ask the person who runs the CRM.",
-    XERO_NOT_CONNECTED: "Xero is not connected. An admin can connect it in Settings, under Xero.",
+    XERO_NOT_CONNECTED:
+      "Xero is not connected. An admin can connect it in Settings, under Invoicing.",
+    XERO_RECONNECT_NEEDED:
+      "The Xero connection does not allow this yet. An admin can connect again in Settings, under Invoicing.",
+    XERO_REFUSED: "Xero refused this. Look at the invoice in Xero.",
+    XERO_UNAVAILABLE:
+      "Xero could not be reached. Check how the invoice stands before you try again.",
+    INVOICE_CHANGED:
+      "The invoice stands differently than you saw, so nothing more was done. You now see how it stands. A payment you just tried to record may already be in it.",
+    INVOICE_SOURCE_CHANGED:
+      "An admin has just changed where new invoices are made, so nothing was made. The form has started again.",
+    INVOICE_GST_DETAILS:
+      "The GST details do not fit. A business registered for GST needs its GST number in the business details; one that is not registered must not charge GST on the invoice.",
+    INVOICE_BUYER_DETAILS:
+      "An invoice above $1,000 has to show who the buyer is. Add an email address, phone number or address to the customer first.",
+    INVOICE_BUSY: "This invoice is being changed right now. Wait a moment and look at it again.",
+    INVOICE_HAS_PAYMENTS:
+      "An invoice with payments cannot be voided. Remove the payments first, in Xero for an invoice in Xero.",
     FILE_TYPE_NOT_ALLOWED:
       "This type of file is not allowed. Use a photo (JPG, PNG, GIF, WebP, HEIC), PDF, Word, Excel, PowerPoint, TXT or CSV.",
     INTERNAL_ERROR: "Something went wrong. Please try again.",

@@ -19,6 +19,8 @@ import { type WorkSubject, refreshWork } from "./workCache";
 export function ActivityModal(props: {
   subject: WorkSubject;
   activity?: ActivityResponse;
+  /** The type a new activity starts with. */
+  newType?: ActivityResponseType;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -38,7 +40,7 @@ export function ActivityModal(props: {
   const update = useUpdateActivity({ mutation: done });
   const form = useForm({
     initialValues: {
-      type: activity?.type ?? ActivityResponseType.CALL,
+      type: activity?.type ?? props.newType ?? ActivityResponseType.CALL,
       content: activity?.content ?? "",
       mentionIds: [] as string[],
     },

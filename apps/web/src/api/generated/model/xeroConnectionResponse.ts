@@ -4,12 +4,15 @@
  * Fernwork CRM API
  * OpenAPI spec version: v1
  */
+import type { XeroConnectionResponseHiddenInvoiceFieldsItem } from './xeroConnectionResponseHiddenInvoiceFieldsItem';
 import type { XeroConnectionResponseStatus } from './xeroConnectionResponseStatus';
 
 export interface XeroConnectionResponse {
   available: boolean;
   connected: boolean;
+  hiddenInvoiceFields: XeroConnectionResponseHiddenInvoiceFieldsItem[];
   local: boolean;
+  newInvoicesInXero: boolean;
   organisationName?: string;
   salesAccountCode?: string;
   status?: XeroConnectionResponseStatus;

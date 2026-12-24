@@ -239,18 +239,34 @@ Design: docs/adr/0010-delivery-wrap-up.md.
 - The customer opens the link (no sign-in), sees the business and project name, and answers. The project's owner gets a notification
 - Stars and comment show on the project page only. The comment is personal information: privacy access and purge of the customer include reviews; correction does not change it
 
-## Invoices (Xero, phase 2)
+## Invoices (phase 2)
+
+A business with a Xero connection makes its invoices in Xero, unless it switched new invoices to the CRM in the Invoicing settings; one without makes them in the CRM. Every invoice remembers where it was made; connecting or disconnecting Xero changes nothing for existing invoices. The rules below are for invoices in Xero; the last block says what differs in the CRM.
 
 - A business connects one Xero organisation; only an admin or a role that may manage settings connects or disconnects it
-- A member whose role has "create invoices" makes an invoice from a project they may open: they choose one of the project's quotes and a share of it (1–100%, default 100%). The invoice is created in Xero as a draft with the quote's GST rate and a due date of today plus the tenant's payment days
+- A member whose role has "create invoices" makes an invoice from a project they may open: one of the project's quotes, or a share of it, fills a form laid out like Xero's, and the member can change the dates, reference, branding theme, tax setting and every line. By default the due date is today plus the tenant's payment days, the reference is the quote's number, and the lines have the default sales account and the quote's GST. The member saves it as a draft in Xero or approves it at once, after a confirmation; everybody who may make invoices may approve. An approved invoice is in the business's accounts and can be voided but not deleted. The CRM never sends an invoice to the customer; that is done in Xero
+- The accounts, tax rates, items, branding themes and tracking categories to choose from are those of the business's Xero organisation. The business chooses in the Xero settings which fields the form shows; what is hidden gets its default
 - The invoice is in the CRM as soon as it is accepted for sending; until Xero answers it is Creating, and it is Failed when Xero refuses it (the member can retry)
-- Amounts are the CRM's calculation from the quote (rounded to cents, half-up, GST on the subtotal, like quotes). After that Xero is the source of truth: status, number, due date and the amounts paid are copied from Xero every hour and cannot be edited in the CRM
+- Amounts are calculated like Xero does: each line is rounded to cents half-up after its discount, and so is the GST of each line (quotes round GST once on the subtotal, so the two can differ by a cent or more). An invoice must come to more than zero. After that Xero is the source of truth: status, number, due date and the amounts paid are copied from Xero every hour (a paid invoice for 60 days more, because a payment can be taken back there). The CRM changes only the status and records payments, both in Xero first
 - Status: Creating, Failed, Draft, Submitted, Authorised, Paid, Voided, Deleted (Xero's words). Only Authorised invoices can be overdue
+- Status changes in the CRM, for everybody who may make invoices: Draft → Submitted, Authorised or Deleted; Submitted → Authorised, Draft or Deleted; Authorised → Voided when nothing is paid on it. An approved invoice never goes back to Draft. Approving, voiding and deleting ask first
+- Payments: a member whose role has "record payments" (new default Admin and Manager) records money received on an Authorised invoice: the amount (at most what is unpaid), the date (not in the future) and the bank account in Xero. When nothing is left to pay it is Paid. A wrong payment is removed in Xero
+- When Xero has something else than the member saw, a change or payment is not made; the member is told and sees how the invoice stands in Xero
 - Overdue: Authorised, an amount due above zero, and a due date before today in the tenant's time zone. The project's owner gets one INVOICE_OVERDUE notification; moving the due date to the future in Xero allows a new one
-- Only invoices made from the CRM are listed; the project page shows its invoices with their status and amount due, and links to the invoice in Xero
-- An invoice cannot be deleted in the CRM; delete or void it in Xero. A project or customer with an invoice can still be deleted in the CRM (the invoice rows are hidden with them); the invoice in Xero stays
-- An invoice is an accounting record: correcting a customer's details in the CRM does not change invoices already made, and one quote can be invoiced up to 100% in total (failed, voided and deleted invoices do not count). The purge of a person deletes them from the CRM
+- Paid: when Xero says so, which is when the payment is recorded there or from the CRM. The project's owner gets one INVOICE_PAID notification, unless they recorded the payment themselves; an invoice settled by a credit note alone sends none
+- Only invoices made from the CRM are listed; the project page shows its invoices with their status and amount due, opens the whole invoice as Xero has it now, and links to the invoice in Xero. The Invoices page lists the invoices of all projects the member may open, in Xero's tabs All, Draft, Awaiting approval, Awaiting payment and Paid
+- Deleting or voiding an invoice in the CRM does so in Xero; the row stays in the CRM with that status. A project or customer with an invoice can still be deleted in the CRM (the invoice rows are hidden with them); the invoice in Xero stays
+- An invoice is an accounting record: correcting a customer's details in the CRM does not change invoices already made, and the invoices of a quote may come to more than the quote: the form warns the member but does not refuse (failed, voided and deleted invoices do not count). The purge of a person deletes them from the CRM
 - The same customer becomes a Xero contact once: found by email, otherwise created. The contact's data in Xero is not updated when the customer changes
+
+Invoices made in the CRM (docs/adr/0014-own-invoices.md):
+
+- Same form, roles, statuses and confirmations, without the Xero-only fields. A business not registered for GST invoices without GST
+- A draft can be changed. Approving gives it the next number of the business and copies the business's and the customer's details into it; after that it never changes, only voids
+- Approving needs the business's GST number when it is registered, and for a total above $1,000 an email, phone number or address of the customer
+- Payments are recorded in the CRM, and one recorded by mistake can be removed; a paid invoice then waits for payment again
+- The member emails it to the customer with the PDF attached; approving does not send it
+- The purge of a person keeps approved invoices without their links to customer, project and quote. Only admins see them, and those of deleted projects
 
 ## Home page and notifications
 
@@ -264,6 +280,7 @@ Design: docs/adr/0010-delivery-wrap-up.md.
 - The open tasks and planned meetings of the old owner on that record move along. Done work stays with whoever did it
 - The record's email conversations always move to the new owner (Sprint 16)
 - For a customer, the user can choose to move its open leads and unfinished projects of the old owner too
+- A project can be handed over at any status, also when completed. Its invoices and review move along, so the new owner is told when an invoice is overdue or the customer answers
 - A customer's owner and team always move together
 - The new owner gets a notification, and the handover is saved as a note
 

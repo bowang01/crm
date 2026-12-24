@@ -8,6 +8,7 @@ public enum NotificationType {
     QUOTE_ACCEPTED,
     QUOTE_DECLINED,
     INVOICE_OVERDUE,
+    INVOICE_PAID,
     REPLY_RECEIVED,
     REVIEW_RECEIVED
 }

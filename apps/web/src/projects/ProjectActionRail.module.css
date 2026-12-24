@@ -1,0 +1,80 @@
+/* The page of a project with its actions in a narrow bar on the right, in reach while the page scrolls */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+.content {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+/* First in the page source, so the keyboard order fits the bar on top of a small screen */
+.rail {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  /* Below the app header */
+  top: 72px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
+}
+
+.button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 8px 4px;
+  border-radius: var(--mantine-radius-md);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  transition: background-color 150ms ease;
+}
+
+.button:hover:not(:disabled) {
+  color: var(--mantine-primary-color-light-color);
+  background: var(--mantine-primary-color-light);
+}
+
+.button:disabled {
+  opacity: 0.4;
+}
+
+/* On a phone or small tablet the bar lies across the top and scrolls sideways */
+@media (max-width: 62em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .content {
+    grid-row: 2;
+  }
+
+  .rail {
+    grid-column: 1;
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .button {
+    min-width: 72px;
+  }
+}
+
+@media print {
+  .layout {
+    display: block;
+  }
+
+  .rail {
+    display: none;
+  }
+}

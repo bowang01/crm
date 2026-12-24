@@ -33,6 +33,17 @@ class XeroConnectionTests {
     }
 
     @Test
+    void newInvoicesGoToXeroUntilTheBusinessChoosesTheCrmAndReconnectingKeepsTheChoice() {
+        XeroConnection connection = connected("org-1");
+        assertThat(connection.isNewInvoicesInXero()).isTrue();
+
+        connection.makeNewInvoicesInXero(false);
+        connection.reconnect("org-1", Optional.of("Demo"), "r2", "a2", NOW.plusSeconds(1800), NOW);
+
+        assertThat(connection.isNewInvoicesInXero()).isFalse();
+    }
+
+    @Test
     void connectingAnotherOrganisationStartsAgainWithTheDefaultAccount() {
         XeroConnection connection = connected("org-1");
         connection.changeSalesAccountCode("260");

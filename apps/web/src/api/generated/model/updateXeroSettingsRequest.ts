@@ -4,8 +4,15 @@
  * Fernwork CRM API
  * OpenAPI spec version: v1
  */
+import type { UpdateXeroSettingsRequestHiddenInvoiceFieldsItem } from './updateXeroSettingsRequestHiddenInvoiceFieldsItem';
 
 export interface UpdateXeroSettingsRequest {
+  /**
+     * @minItems 0
+     * @maxItems 8
+     */
+  hiddenInvoiceFields: UpdateXeroSettingsRequestHiddenInvoiceFieldsItem[];
+  newInvoicesInXero: boolean;
   /**
      * @minLength 1
      * @pattern [A-Za-z0-9._-]{1,10}

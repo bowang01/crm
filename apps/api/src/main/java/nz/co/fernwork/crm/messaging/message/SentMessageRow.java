@@ -12,6 +12,7 @@ record SentMessageRow(
         String subject,
         String body,
         UUID quoteId,
+        UUID invoiceId,
         SentMessageStatus status,
         String errorCode,
         UUID ownerId,

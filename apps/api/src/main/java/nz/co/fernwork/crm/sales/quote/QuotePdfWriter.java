@@ -1,31 +1,22 @@
 package nz.co.fernwork.crm.sales.quote;
 
-import java.awt.Color;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import nz.co.fernwork.crm.sales.quote.dto.QuoteResponse;
 import nz.co.fernwork.crm.sales.quote.dto.QuoteResponse.QuoteLineResponse;
 import nz.co.fernwork.crm.settings.spi.QuoteLetterheadService.Letterhead;
+import nz.co.fernwork.crm.shared.pdf.PdfDocumentWriter;
 import org.openpdf.text.Document;
 import org.openpdf.text.DocumentException;
 import org.openpdf.text.Element;
-import org.openpdf.text.Font;
 import org.openpdf.text.PageSize;
 import org.openpdf.text.Paragraph;
-import org.openpdf.text.Phrase;
-import org.openpdf.text.Rectangle;
-import org.openpdf.text.pdf.BaseFont;
 import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfWriter;
@@ -37,20 +28,7 @@ import org.springframework.stereotype.Component;
  * app; amounts and dates use the en-NZ formats.
  */
 @Component
-class QuotePdfWriter {
-
-    private static final Locale LOCALE = Locale.forLanguageTag("en-NZ");
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final Color MUTED = new Color(0x6b, 0x72, 0x80);
-    private static final Color RULE = new Color(0xd1, 0xd5, 0xdb);
-
-    private final BaseFont regular;
-    private final BaseFont bold;
-
-    QuotePdfWriter() {
-        regular = font("fonts/NotoSans-Regular.ttf");
-        bold = font("fonts/NotoSans-Bold.ttf");
-    }
+class QuotePdfWriter extends PdfDocumentWriter {
 
     /** The PDF of the quote; customerName is empty when the customer was deleted. */
     byte[] write(QuoteResponse quote, Optional<String> customerName, Letterhead business) {
@@ -148,92 +126,5 @@ class QuotePdfWriter {
         }
         table.setSpacingAfter(8);
         return table;
-    }
-
-    private void addTotal(PdfPTable table, String label, String amount, boolean strong) {
-        Font font = strong ? bold(10) : text(10);
-        PdfPCell name = cell(new Phrase(label, font));
-        name.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        PdfPCell value = cell(new Phrase(amount, font));
-        value.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        table.addCell(name);
-        table.addCell(value);
-    }
-
-    private static void addText(Document document, String text, Font font, float spacingBefore) {
-        Paragraph paragraph = new Paragraph(text, font);
-        paragraph.setSpacingBefore(spacingBefore);
-        document.add(paragraph);
-    }
-
-    private PdfPCell heading(String text, int alignment) {
-        PdfPCell cell = cell(new Phrase(text, bold(9)));
-        cell.setHorizontalAlignment(alignment);
-        cell.setBorder(Rectangle.BOTTOM);
-        cell.setBorderColor(RULE);
-        cell.setPaddingBottom(6);
-        return cell;
-    }
-
-    private PdfPCell row(String text, int alignment) {
-        PdfPCell cell = cell(new Phrase(text, text(10)));
-        cell.setHorizontalAlignment(alignment);
-        cell.setBorder(Rectangle.BOTTOM);
-        cell.setBorderColor(RULE);
-        cell.setPaddingTop(5);
-        cell.setPaddingBottom(6);
-        return cell;
-    }
-
-    private static PdfPTable table(int columns, float[] widths) {
-        PdfPTable table = new PdfPTable(columns);
-        table.setWidthPercentage(100);
-        table.setWidths(widths);
-        return table;
-    }
-
-    private static PdfPCell cell() {
-        PdfPCell cell = new PdfPCell();
-        cell.setBorder(Rectangle.NO_BORDER);
-        cell.setPadding(0);
-        return cell;
-    }
-
-    private static PdfPCell cell(Phrase phrase) {
-        PdfPCell cell = new PdfPCell(phrase);
-        cell.setBorder(Rectangle.NO_BORDER);
-        cell.setPadding(2);
-        return cell;
-    }
-
-    private static Paragraph right(Paragraph paragraph) {
-        paragraph.setAlignment(Element.ALIGN_RIGHT);
-        return paragraph;
-    }
-
-    private Font text(float size) {
-        return new Font(regular, size);
-    }
-
-    private Font text(float size, Color color) {
-        return new Font(regular, size, Font.NORMAL, color);
-    }
-
-    private Font bold(float size) {
-        return new Font(bold, size);
-    }
-
-    /** A font of the classpath, embedded as a subset with Unicode (Identity-H) encoding. */
-    private static BaseFont font(String path) {
-        try (InputStream in = QuotePdfWriter.class.getClassLoader().getResourceAsStream(path)) {
-            if (in == null) {
-                throw new IllegalStateException("Missing font " + path);
-            }
-            return BaseFont.createFont(path, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, in.readAllBytes(), null);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        } catch (DocumentException e) {
-            throw new IllegalStateException("Font " + path + " could not be read", e);
-        }
     }
 }

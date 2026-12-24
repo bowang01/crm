@@ -95,6 +95,7 @@ export function sessionIn(
               canUseCampaigns: true,
               canUseInbox: true,
               canCreateInvoices: false,
+              canRecordPayments: false,
               canCorrectStage: false,
               canDelete: true,
               canManageSettings: false,

@@ -17,23 +17,19 @@ import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, FileText, Trash2, Upload } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   getDownloadAttachmentUrl,
   getListAttachmentsQueryKey,
   getShowThumbnailUrl,
-  uploadAttachment,
   useDeleteAttachment,
   useListAttachments,
 } from "../api/generated/endpoints/attachment-controller/attachment-controller";
 import type { AttachmentResponse } from "../api/generated/model";
-import { ApiError, apiErrorKey } from "../api/http";
+import { apiErrorKey } from "../api/http";
 import { useFormatDate } from "../shared/format";
+import { useUploadFiles } from "./useUploadFiles";
 import type { WorkSubject } from "./workCache";
-
-/** The server refuses bigger files (docs/adr/0005-file-storage.md); checking here saves the upload. */
-const MAX_BYTES = 20 * 1024 * 1024;
 
 /** 1 MB = 1000 kB, as the file managers of the people who use this show it. */
 function fileSize(bytes: number): string {
@@ -42,13 +38,22 @@ function fileSize(bytes: number): string {
     : `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
-/** The files and photos of a customer, lead or project: upload by button or by dropping them on the card. */
-export function FilesPanel({ subject }: { subject: WorkSubject }) {
+/**
+ * The files and photos of a customer, lead or project: upload by button (not when readOnly: the page has it
+ * elsewhere) or by dropping them on the card.
+ */
+export function FilesPanel({
+  subject,
+  readOnly = false,
+}: {
+  subject: WorkSubject;
+  readOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const formatDate = useFormatDate();
   const files = useListAttachments({ ...subject, pageSize: 100 });
-  const [uploading, setUploading] = useState(false);
+  const { upload, uploading } = useUploadFiles(subject);
   const refresh = () => queryClient.invalidateQueries({ queryKey: getListAttachmentsQueryKey() });
   const remove = useDeleteAttachment({
     mutation: {
@@ -61,34 +66,6 @@ export function FilesPanel({ subject }: { subject: WorkSubject }) {
       },
     },
   });
-
-  /** One request per file, so one refused file does not stop the others. */
-  const upload = async (chosen: File[]) => {
-    if (chosen.length === 0) return;
-    setUploading(true);
-    let uploaded = 0;
-    for (const file of chosen) {
-      if (file.size > MAX_BYTES) {
-        notifications.show({
-          color: "red",
-          message: `${file.name}: ${t("errors.FILE_TOO_LARGE")}`,
-        });
-        continue;
-      }
-      try {
-        await uploadAttachment({ file }, subject);
-        uploaded += 1;
-      } catch (error) {
-        const message = error instanceof ApiError ? t(apiErrorKey(error)) : t("errors.UNKNOWN");
-        notifications.show({ color: "red", message: `${file.name}: ${message}` });
-      }
-    }
-    setUploading(false);
-    if (uploaded > 0) {
-      notifications.show({ color: "green", message: t("file.uploaded", { count: uploaded }) });
-      await refresh();
-    }
-  };
 
   const items = files.data?.items ?? [];
   const photos = items.filter((file) => file.hasThumbnail);
@@ -135,24 +112,26 @@ export function FilesPanel({ subject }: { subject: WorkSubject }) {
     >
       <Group justify="space-between" mb="md">
         <Title order={4}>{t("file.title")}</Title>
-        <FileButton
-          multiple
-          onChange={(chosen) => {
-            void upload(chosen);
-          }}
-        >
-          {(button) => (
-            <Button
-              size="xs"
-              variant="light"
-              loading={uploading}
-              leftSection={<Upload size={14} />}
-              {...button}
-            >
-              {t("file.upload")}
-            </Button>
-          )}
-        </FileButton>
+        {!readOnly && (
+          <FileButton
+            multiple
+            onChange={(chosen) => {
+              void upload(chosen);
+            }}
+          >
+            {(button) => (
+              <Button
+                size="xs"
+                variant="light"
+                loading={uploading}
+                leftSection={<Upload size={14} />}
+                {...button}
+              >
+                {t("file.upload")}
+              </Button>
+            )}
+          </FileButton>
+        )}
       </Group>
       <Text size="xs" c="dimmed" mb="sm">
         {t("file.hint")}

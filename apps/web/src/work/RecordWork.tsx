@@ -52,17 +52,23 @@ import { MeetingModal, MeetingResultModal } from "./MeetingModal";
 import { TaskModal } from "./TaskModal";
 import { type WorkSubject, refreshWork } from "./workCache";
 
+interface PanelProps {
+  subject: WorkSubject;
+  /** Without the buttons to add something, for a page that has them elsewhere (ProjectActionRail). */
+  readOnly?: boolean;
+}
+
 /** The tasks, meetings, activities and files of a customer, lead or project. */
-export function RecordWork({ subject }: { subject: WorkSubject }) {
+export function RecordWork({ subject, readOnly = false }: PanelProps) {
   return (
     <Stack gap="md">
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         <TaskPanel subject={subject} />
-        <MeetingPanel subject={subject} />
+        <MeetingPanel subject={subject} readOnly={readOnly} />
       </SimpleGrid>
-      <MessagesPanel subject={subject} />
-      <ActivityPanel subject={subject} />
-      <FilesPanel subject={subject} />
+      <MessagesPanel subject={subject} readOnly={readOnly} />
+      <ActivityPanel subject={subject} readOnly={readOnly} />
+      <FilesPanel subject={subject} readOnly={readOnly} />
     </Stack>
   );
 }
@@ -144,7 +150,7 @@ function MeetingSyncStatus({
   );
 }
 
-function MeetingPanel({ subject }: { subject: WorkSubject }) {
+function MeetingPanel({ subject, readOnly = false }: PanelProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const formatDateTime = useFormatDateTime();
@@ -178,16 +184,18 @@ function MeetingPanel({ subject }: { subject: WorkSubject }) {
     <Card withBorder padding="lg">
       <Group justify="space-between" mb="md">
         <Title order={4}>{t("meeting.title")}</Title>
-        <Button
-          size="xs"
-          variant="light"
-          leftSection={<CalendarPlus size={14} />}
-          onClick={() => {
-            setEditing("new");
-          }}
-        >
-          {t("meeting.plan")}
-        </Button>
+        {!readOnly && (
+          <Button
+            size="xs"
+            variant="light"
+            leftSection={<CalendarPlus size={14} />}
+            onClick={() => {
+              setEditing("new");
+            }}
+          >
+            {t("meeting.plan")}
+          </Button>
+        )}
       </Group>
       <PanelState query={meetings} empty={items.length === 0 ? t("meeting.empty") : null} />
       <Stack gap="sm">
@@ -473,7 +481,8 @@ export function TaskItem({
   );
 }
 
-function ActivityPanel({ subject }: { subject: WorkSubject }) {
+/** What was logged on a record, newest first. */
+export function ActivityPanel({ subject, readOnly = false }: PanelProps) {
   const { t } = useTranslation();
   const activities = useListActivities({ ...subject, pageSize: 100 });
   const [editing, setEditing] = useState<ActivityResponse | "new" | null>(null);
@@ -483,16 +492,18 @@ function ActivityPanel({ subject }: { subject: WorkSubject }) {
     <Card withBorder padding="lg">
       <Group justify="space-between" mb="md">
         <Title order={4}>{t("activity.title")}</Title>
-        <Button
-          size="xs"
-          variant="light"
-          leftSection={<MessageSquarePlus size={14} />}
-          onClick={() => {
-            setEditing("new");
-          }}
-        >
-          {t("activity.log")}
-        </Button>
+        {!readOnly && (
+          <Button
+            size="xs"
+            variant="light"
+            leftSection={<MessageSquarePlus size={14} />}
+            onClick={() => {
+              setEditing("new");
+            }}
+          >
+            {t("activity.log")}
+          </Button>
+        )}
       </Group>
       <PanelState query={activities} empty={items.length === 0 ? t("activity.empty") : null} />
       <Stack gap="md">

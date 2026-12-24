@@ -36,6 +36,8 @@ export function SendMessageModal(props: {
   subject: WorkSubject;
   channel: "EMAIL" | "SMS";
   quote?: { id: string; number: string; title: string; link?: string };
+  /** Attaches the PDF of an issued invoice made in the CRM. total and due are texts for the message. */
+  invoice?: { id: string; number: string; total: string; due: string };
   /** Overrides the address and subject that the record would give, e.g. when answering a received email. */
   defaults?: { to?: string; subject?: string };
   /** Sends the email as a reply in this inbox conversation. */
@@ -75,6 +77,8 @@ function MessageForm(props: {
   subject: WorkSubject;
   channel: "EMAIL" | "SMS";
   quote?: { id: string; number: string; title: string; link?: string };
+  /** Attaches the PDF of an issued invoice made in the CRM. total and due are texts for the message. */
+  invoice?: { id: string; number: string; total: string; due: string };
   initialTo: string;
   defaults?: { to?: string; subject?: string };
   /** Sends the email as a reply in this inbox conversation. */
@@ -85,15 +89,21 @@ function MessageForm(props: {
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { channel, quote } = props;
+  const { channel, quote, invoice } = props;
   const templates = useListMessageTemplates({ channel, pageSize: 100 });
   const form = useForm({
     initialValues: {
       to: props.initialTo,
       subject: quote
         ? t("messaging.quoteSubject", { number: quote.number, title: quote.title })
-        : (props.defaults?.subject ?? ""),
-      body: quote?.link ? t("messaging.quoteLinkLine", { link: quote.link }) : "",
+        : invoice
+          ? t("messaging.invoiceSubject", { number: invoice.number })
+          : (props.defaults?.subject ?? ""),
+      body: quote?.link
+        ? t("messaging.quoteLinkLine", { link: quote.link })
+        : invoice
+          ? t("messaging.invoiceBody", invoice)
+          : "",
     },
     validate: {
       to: (value) =>
@@ -147,6 +157,7 @@ function MessageForm(props: {
               subject: values.subject.trim(),
               body,
               ...(quote ? { quoteId: quote.id } : {}),
+              ...(invoice ? { invoiceId: invoice.id } : {}),
               ...(props.conversationId ? { conversationId: props.conversationId } : {}),
             },
           });
@@ -199,6 +210,11 @@ function MessageForm(props: {
         {quote && (
           <Text size="sm" c="dimmed">
             {t("messaging.quoteAttached", { number: quote.number })}
+          </Text>
+        )}
+        {invoice && (
+          <Text size="sm" c="dimmed">
+            {t("messaging.invoiceAttached", { number: invoice.number })}
           </Text>
         )}
         <Group justify="flex-end">

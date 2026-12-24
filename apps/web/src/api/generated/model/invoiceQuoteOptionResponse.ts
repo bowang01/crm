@@ -4,10 +4,14 @@
  * Fernwork CRM API
  * OpenAPI spec version: v1
  */
+import type { InvoiceQuoteLine } from './invoiceQuoteLine';
 
 export interface InvoiceQuoteOptionResponse {
+  gstRate: number;
   id: string;
+  invoicedExclGst: number;
   issueDate: string;
+  lines: InvoiceQuoteLine[];
   number: string;
   status: string;
   subtotalExclGst: number;

@@ -443,7 +443,14 @@ public class LeadService {
                 .map(String::strip)
                 .filter(text -> !text.isEmpty());
         handOverListeners.forEach(listener -> listener.handedOver(
-                lead.getCustomerId(), Optional.of(id), oldOwnerId, owner.userId(), owner.teamId(), note, true));
+                lead.getCustomerId(),
+                Optional.of(id),
+                Optional.empty(),
+                oldOwnerId,
+                owner.userId(),
+                owner.teamId(),
+                note,
+                true));
         // The new owner may be outside the scope of the member who handed it over
         return response(leadQueries.findAfterOwnerChange(id));
     }

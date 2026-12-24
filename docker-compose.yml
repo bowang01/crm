@@ -60,11 +60,16 @@ services:
       # The address customers open links on (quote answer and review pages, docs/adr/0010-delivery-wrap-up.md)
       CRM_PUBLIC_BASE_URL: http://localhost:8082
       # Meta lead ads (docs/adr/0013-lead-ad-intake.md). Set them in .env; left empty, a local stand-in pretends.
-      # The token key encrypts Page tokens; it is needed once a Meta app id is set
+      # The token key encrypts the stored tokens; it is needed once a Meta or Xero app id is set
       CRM_INTEGRATIONS_TOKEN_KEY: ${CRM_INTEGRATIONS_TOKEN_KEY:-}
       CRM_INTEGRATIONS_META_APP_ID: ${CRM_INTEGRATIONS_META_APP_ID:-}
       CRM_INTEGRATIONS_META_APP_SECRET: ${CRM_INTEGRATIONS_META_APP_SECRET:-}
       CRM_INTEGRATIONS_META_VERIFY_TOKEN: ${CRM_INTEGRATIONS_META_VERIFY_TOKEN:-}
+      # Xero invoices (docs/adr/0009-outlook-calendar-and-xero-invoices.md). Set them in .env; left empty, a local
+      # stand-in pretends. Needs the token key above. The redirect address to register at Xero is
+      # CRM_PUBLIC_BASE_URL + /api/v1/integrations/xero/callback
+      CRM_INTEGRATIONS_XERO_CLIENT_ID: ${CRM_INTEGRATIONS_XERO_CLIENT_ID:-}
+      CRM_INTEGRATIONS_XERO_CLIENT_SECRET: ${CRM_INTEGRATIONS_XERO_CLIENT_SECRET:-}
     volumes:
       # Attachments (docs/adr/0005-file-storage.md); part of the backups
       - files-data:/data/files

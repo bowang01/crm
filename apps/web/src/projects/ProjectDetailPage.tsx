@@ -26,6 +26,8 @@ import type { ProjectResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { useSelectState } from "../customers/selectState";
 import { useFormatDate, useFormatDay, useFormatMoney } from "../shared/format";
+import { ProjectActionRail } from "./ProjectActionRail";
+import classes from "./ProjectActionRail.module.css";
 import { EditProjectModal } from "./ProjectModals";
 import { refreshProjects } from "./projectCache";
 import { InvoicesPanel } from "../invoices/InvoicesPanel";
@@ -93,13 +95,18 @@ export function ProjectDetailPage() {
           </Button>
         </Group>
       </Group>
-      <CompletedBanner project={data} />
-      <Details project={data} />
-      <CustomerCard project={data} />
-      <ChecklistPanel projectId={data.id} />
-      <InvoicesPanel projectId={data.id} />
-      <ReviewPanel projectId={data.id} />
-      <RecordWork subject={{ projectId: data.id }} />
+      <div className={classes.layout}>
+        <ProjectActionRail project={data} />
+        <Stack gap="lg" className={classes.content}>
+          <CompletedBanner project={data} />
+          <Details project={data} />
+          <CustomerCard project={data} />
+          <ChecklistPanel projectId={data.id} />
+          <InvoicesPanel project={data} />
+          <ReviewPanel projectId={data.id} />
+          <RecordWork subject={{ projectId: data.id }} readOnly />
+        </Stack>
+      </div>
       {editing && (
         <EditProjectModal
           project={data}

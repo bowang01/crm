@@ -45,6 +45,26 @@ public class UnavailableXeroClient implements XeroClient {
     }
 
     @Override
+    public void changeInvoiceStatus(String accessToken, String xeroTenantId, String invoiceId, String status) {
+        throw notConfigured();
+    }
+
+    @Override
+    public void recordPayment(String accessToken, String xeroTenantId, PaymentDraft payment, String idempotencyKey) {
+        throw notConfigured();
+    }
+
+    @Override
+    public XeroInvoiceSettings getInvoiceSettings(String accessToken, String xeroTenantId) {
+        throw notConfigured();
+    }
+
+    @Override
+    public Optional<XeroInvoiceDocument> getInvoice(String accessToken, String xeroTenantId, String invoiceId) {
+        throw notConfigured();
+    }
+
+    @Override
     public XeroInvoice createInvoice(
             String accessToken, String xeroTenantId, InvoiceDraft draft, String idempotencyKey) {
         throw notConfigured();

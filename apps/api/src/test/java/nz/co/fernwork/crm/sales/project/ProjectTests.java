@@ -55,6 +55,22 @@ class ProjectTests {
                         CrmException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_FAILED));
     }
 
+    @Test
+    void aProjectIsHandedOverWithTheTeamAlsoWhenCompletedButNotToItsOwner() {
+        UUID newOwner = UUID.randomUUID();
+        UUID newTeam = UUID.randomUUID();
+        Project project = project(UUID.randomUUID());
+        project.moveTo(STAGES, COMPLETED.id(), NOW);
+
+        project.handOver(newOwner, Optional.of(newTeam));
+
+        assertThat(project.getOwnerId()).contains(newOwner);
+        assertThat(project.getTeamId()).contains(newTeam);
+        assertThatThrownBy(() -> project.handOver(newOwner, Optional.of(newTeam)))
+                .isInstanceOfSatisfying(
+                        CrmException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.CONFLICT));
+    }
+
     private static Project project(UUID owner) {
         return Project.create(
                 UUID.randomUUID(),

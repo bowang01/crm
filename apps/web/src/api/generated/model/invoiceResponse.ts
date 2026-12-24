@@ -4,6 +4,7 @@
  * Fernwork CRM API
  * OpenAPI spec version: v1
  */
+import type { InvoiceResponseSource } from './invoiceResponseSource';
 import type { InvoiceResponseStatus } from './invoiceResponseStatus';
 
 export interface InvoiceResponse {
@@ -18,9 +19,10 @@ export interface InvoiceResponse {
   issueDate: string;
   lastSyncedAt?: string;
   overdue: boolean;
-  projectId: string;
-  quoteId: string;
+  projectId?: string;
+  quoteId?: string;
   sharePercent: number;
+  source: InvoiceResponseSource;
   status: InvoiceResponseStatus;
   subtotalExclGst: number;
   totalInclGst: number;

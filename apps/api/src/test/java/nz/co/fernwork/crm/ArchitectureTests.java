@@ -183,7 +183,7 @@ class ArchitectureTests {
             Map.entry("imports", List.of("shared", "tenancy", "settings", "sales")),
             Map.entry("campaigns", List.of("shared", "tenancy", "settings", "sales", "messaging")),
             Map.entry("calendar", List.of("shared", "tenancy", "settings", "sales", "activities")),
-            Map.entry("invoicing", List.of("shared", "tenancy", "settings", "sales", "activities")),
+            Map.entry("invoicing", List.of("shared", "tenancy", "settings", "sales", "activities", "messaging")),
             Map.entry("delivery", List.of("shared", "tenancy", "settings", "sales", "activities", "messaging")));
 
     @ArchTest

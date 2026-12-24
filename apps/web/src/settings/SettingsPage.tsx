@@ -48,7 +48,7 @@ interface Section {
     | "sources.title"
     | "messageTemplate.title"
     | "inboxSettings.title"
-    | "xero.title"
+    | "invoicing.title"
     | "meta.title"
     | "deliverySettings.title"
     | "lifecycle.lead"
@@ -91,7 +91,7 @@ const groups: {
         icon: Inbox,
         content: <InboxAddressSettings />,
       },
-      { key: "xero", labelKey: "xero.title", icon: Landmark, content: <XeroSettings /> },
+      { key: "xero", labelKey: "invoicing.title", icon: Landmark, content: <XeroSettings /> },
       {
         key: "reviews",
         labelKey: "deliverySettings.title",

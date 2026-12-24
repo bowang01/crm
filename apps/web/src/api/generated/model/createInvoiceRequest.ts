@@ -4,13 +4,24 @@
  * Fernwork CRM API
  * OpenAPI spec version: v1
  */
+import type { CreateInvoiceRequestSource } from './createInvoiceRequestSource';
+import type { CreateInvoiceRequestTaxMode } from './createInvoiceRequestTaxMode';
+import type { InvoiceLineRequest } from './invoiceLineRequest';
 
 export interface CreateInvoiceRequest {
+  approve: boolean;
+  brandingThemeId?: string;
+  dueDate: string;
+  issueDate: string;
+  /**
+     * @minItems 0
+     * @maxItems 100
+     */
+  lines: InvoiceLineRequest[];
   projectId: string;
   quoteId: string;
-  /**
-     * @minimum 0.01
-     * @maximum 100
-     */
-  sharePercent: number;
+  reference?: string;
+  requestId: string;
+  source: CreateInvoiceRequestSource;
+  taxMode: CreateInvoiceRequestTaxMode;
 }

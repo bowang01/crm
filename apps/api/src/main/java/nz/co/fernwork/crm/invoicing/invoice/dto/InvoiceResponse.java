@@ -8,16 +8,18 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.invoicing.invoice.InvoiceSource;
 import nz.co.fernwork.crm.invoicing.invoice.InvoiceStatus;
 
 /**
- * An invoice made from a project. Amounts are in the business's currency; the status, number, due date and
+ * An invoice made from a project. sharePercent is its subtotal as a percentage of the quote's. Amounts are in the business's currency; the status, number, due date and
  * amounts come from Xero once it has answered. overdue is worked out for today in the business's time zone.
  */
 public record InvoiceResponse(
         @Schema(requiredMode = REQUIRED) UUID id,
-        @Schema(requiredMode = REQUIRED) UUID projectId,
-        @Schema(requiredMode = REQUIRED) UUID quoteId,
+        @Schema(requiredMode = REQUIRED) InvoiceSource source,
+        Optional<UUID> projectId,
+        Optional<UUID> quoteId,
         @Schema(requiredMode = REQUIRED) InvoiceStatus status,
         Optional<String> invoiceNumber,
         Optional<String> xeroInvoiceId,

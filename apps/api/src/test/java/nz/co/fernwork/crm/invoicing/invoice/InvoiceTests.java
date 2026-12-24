@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import nz.co.fernwork.crm.invoicing.invoice.InvoiceAmounts.InvoiceLine;
+import nz.co.fernwork.crm.invoicing.invoice.InvoiceAmounts.LineAmount;
 import nz.co.fernwork.crm.invoicing.provider.XeroClient.XeroInvoice;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
@@ -25,12 +25,14 @@ class InvoiceTests {
                 new BigDecimal("100.00"),
                 new BigDecimal("15.00"),
                 new BigDecimal("115.00"),
-                List.of(new InvoiceLine("Work", BigDecimal.ONE, new BigDecimal("100.00"))));
+                List.of(new LineAmount(new BigDecimal("100.00"), new BigDecimal("15.00"))));
         return Invoice.creating(
                 UUID.randomUUID(),
                 UUID.randomUUID(),
                 UUID.randomUUID(),
+                UUID.randomUUID(),
                 new BigDecimal("100"),
+                new InvoiceContent(Optional.empty(), Optional.empty(), InvoiceTaxMode.EXCLUSIVE, false, List.of()),
                 TODAY,
                 TODAY.plusDays(20),
                 new BigDecimal("0.1500"),
@@ -143,6 +145,55 @@ class InvoiceTests {
         // ... and it is late again later
         LocalDate later = LocalDate.parse("2027-02-02");
         assertThat(invoice.overdueNoticeDue(later)).isTrue();
+    }
+
+    @Test
+    void theOwnerIsToldOnceWhenTheCustomerHasPaidInFull() {
+        Invoice invoice = waiting();
+        invoice.markCreated(xero("AUTHORISED", "2027-01-11", "115.00", "0.00"), NOW, TODAY);
+
+        assertThat(invoice.applyFromXero(xero("AUTHORISED", "2027-01-11", "65.00", "50.00"), NOW, TODAY))
+                .isFalse();
+        assertThat(invoice.applyFromXero(xero("PAID", "2027-01-11", "0.00", "115.00"), NOW, TODAY))
+                .isTrue();
+        assertThat(invoice.applyFromXero(xero("PAID", "2027-01-11", "0.00", "115.00"), NOW, TODAY))
+                .isFalse();
+
+        Invoice credited = waiting();
+        credited.markCreated(xero("AUTHORISED", "2027-01-11", "115.00", "0.00"), NOW, TODAY);
+        assertThat(credited.applyFromXero(xero("PAID", "2027-01-11", "0.00", "0.00"), NOW, TODAY))
+                .isFalse();
+    }
+
+    @Test
+    void onlyTheChangesXeroAllowsAreAllowed() {
+        assertThat(InvoiceStatus.DRAFT.mayBecome(InvoiceStatus.AUTHORISED)).isTrue();
+        assertThat(InvoiceStatus.SUBMITTED.mayBecome(InvoiceStatus.DRAFT)).isTrue();
+        assertThat(InvoiceStatus.AUTHORISED.mayBecome(InvoiceStatus.VOIDED)).isTrue();
+        // An approved invoice cannot go back or be deleted, and nobody chooses Paid
+        assertThat(InvoiceStatus.AUTHORISED.mayBecome(InvoiceStatus.DRAFT)).isFalse();
+        assertThat(InvoiceStatus.AUTHORISED.mayBecome(InvoiceStatus.DELETED)).isFalse();
+        assertThat(InvoiceStatus.AUTHORISED.mayBecome(InvoiceStatus.PAID)).isFalse();
+        assertThat(InvoiceStatus.PAID.mayBecome(InvoiceStatus.VOIDED)).isFalse();
+    }
+
+    @Test
+    void oneChangeAtATimeUntilItEndsOrWasCutOff() {
+        Invoice invoice = waiting();
+        invoice.startChange(NOW);
+        assertThatThrownBy(() -> invoice.startChange(NOW.plusSeconds(60))).isInstanceOf(CrmException.class);
+        invoice.startChange(NOW.plusSeconds(181));
+        invoice.endChange();
+        invoice.startChange(NOW.plusSeconds(182));
+    }
+
+    @Test
+    void anAnswerXeroGaveBeforeAChangeIsOldNews() {
+        Invoice invoice = waiting();
+        invoice.markCreated(xero("AUTHORISED", "2027-01-11", "115.00", "0.00"), NOW, TODAY);
+
+        assertThat(invoice.syncedAfter(NOW.minusSeconds(5))).isTrue();
+        assertThat(invoice.syncedAfter(NOW)).isFalse();
     }
 
     @Test
