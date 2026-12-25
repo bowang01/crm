@@ -6,7 +6,7 @@
 
 A multi-tenant SaaS CRM for businesses in New Zealand to manage customers, leads with quotes, projects, activities, tasks and meetings. Built for trades and service businesses that quote for a job, win it and then do the work.
 Each customer business is a tenant; tenants must never see each other's data.
-Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; 0003 package layout inside a model; 0004 quote PDF; 0005 file storage; 0006 pool intake; 0007 email, SMS and the inbox; 0008 campaigns and marketing consent; 0009 Outlook calendar, Teams links and Xero invoices; 0010 online quote answer, reviews, checklist and sign-off; 0011 conversations, personal mailboxes and pool assignment; 0012 optional source and enquiry type; 0013 lead ads from Google Ads and Meta; 0014 invoices made in the CRM without Xero; 0015 Xero webhook, incremental sync and recovery from failed syncs; new decisions start at 0016)
+Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; 0003 package layout inside a model; 0004 quote PDF; 0005 file storage; 0006 pool intake; 0007 email, SMS and the inbox; 0008 campaigns and marketing consent; 0009 Outlook calendar, Teams links and Xero invoices; 0010 online quote answer, reviews, checklist and sign-off; 0011 conversations, personal mailboxes and pool assignment; 0012 optional source and enquiry type; 0013 lead ads from Google Ads and Meta; 0014 invoices made in the CRM without Xero; 0015 Xero webhook, incremental sync and recovery from failed syncs; 0016 production on the shared VPS; new decisions start at 0017)
 
 ## Which doc to read
 
@@ -30,7 +30,7 @@ Read only the docs that match the task; they are not loaded automatically.
   - Maven, Spring MVC, Spring Data JPA / Hibernate 7 (JdbcClient only for complex reports), Flyway, Jakarta Validation, Spring Security with Microsoft and Google sign-in, Spring Session JDBC, springdoc-openapi 3, Jackson 3, Spring Boot Actuator (health only), Logback, JobRunr (PostgreSQL storage), JUnit 6 + Testcontainers, ArchUnit, Spotless (palantir-java-format). No Lombok
 - Database: PostgreSQL, shared database with tenant_id on every business table
 - Containers: Docker; docker compose for local dev and production
-- Hosting: one Hostinger KVM VPS running Caddy (HTTPS), web (nginx), api and PostgreSQL; CI/CD with GitHub Actions → GHCR → SSH deploy
+- Hosting: one Hostinger KVM VPS shared with other projects; their global-nginx terminates HTTPS and passes crm.bowang.tech to web (nginx), api and PostgreSQL (deploy/docker-compose.prod.yml). Deploys are started by hand: GitHub Actions "Deploy" with Hostinger's action, the VPS builds the images (docs/adr/0016)
 - UI language: English. All user-facing text goes through react-i18next (keys like t("customer.create"), English resource files) so more languages can be added later
 
 ## Commands
@@ -67,6 +67,7 @@ During development run ./mvnw test for the backend and all checks for the fronte
   - src/api/generated: the API client generated from the backend OpenAPI spec. Never edit by hand; regenerate instead
 - apps/api: one Maven project, root package nz.co.fernwork.crm; packages by business module, then by model, e.g. sales/lead (details in docs/architecture.md). Flyway migrations in src/main/resources/db/migration. So far: sign-in, sessions and tenancy (tenancy), business settings (settings) and customers (sales)
   - openapi/crm-api.json: the OpenAPI spec written by the tests. Never edit by hand
+- deploy/: the production compose file, deployed by .github/workflows/deploy.yml (docs/adr/0016)
 - prototype/: throwaway clickable prototype with invented data, used to agree on pages and flows (prototype/README.md). Never copy its code into apps/web; its English texts may be reused
 - docs/: shared docs (see "Which doc to read"); docs/adr/ holds architecture decision records
 - docker-compose.yml: local PostgreSQL, api, web, Flyway and the prototype

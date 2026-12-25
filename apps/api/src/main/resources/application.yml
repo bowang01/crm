@@ -107,3 +107,11 @@ logging:
   structured:
     format:
       console: ecs
+# Behind global-nginx and the web container (docs/adr/0016): Tomcat takes the client address and https from
+# X-Forwarded-For and X-Forwarded-Proto, trusting only private addresses (the Docker networks) as proxies. The
+# limits per address of the public pages and the audit log need the real address
+server:
+  request:
+    header:
+      forwarded:
+        strategy: web-server

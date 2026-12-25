@@ -1,0 +1,67 @@
+name: Deploy
+
+# Deploys a branch (develop for now) to the Hostinger VPS, started by hand: Actions → Deploy → Run workflow,
+# then pick the branch (docs/adr/0016-production-on-the-shared-vps.md). Hostinger's action hands
+# deploy/docker-compose.prod.yml and the values below to the VPS, which builds the images from this repository.
+#
+# Repository settings → Environments → production:
+#   Deployment branches: develop and main only, so a feature branch cannot reach production
+#   secrets   HOSTINGER_API_KEY (hPanel → API), DB_PASSWORD, and the integration secrets used below
+#   variables HOSTINGER_VM_ID, optional CRM_PUBLIC_BASE_URL and the non-secret integration values used below
+# Kept in the environment, not in the repository, so no other workflow can read them. A secret or variable
+# that is not set arrives empty, which leaves that integration switched off.
+# The values become KEY=value lines for compose: use letters and digits only in passwords and secrets (base64
+# with + / = is fine), never $ # quotes or line breaks. DB_PASSWORD only counts when the database is first
+# created; changing it later locks the api out of the database.
+#
+# The VPS builds the commit this run started from (github.sha), so the code always matches the compose file.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a second one waits instead of building next to the first
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The next step is a third-party action: it gets no token through .git/config
+          persist-credentials: false
+      - name: Deploy to the Hostinger VPS
+        # Pinned to the commit of tag v2: this action receives every production secret
+        uses: hostinger/deploy-on-vps@b0868cec74bfa63af6bfa7bdb0dfee2f9bef13ea # v2
+        with:
+          api-key: ${{ secrets.HOSTINGER_API_KEY }}
+          virtual-machine: ${{ vars.HOSTINGER_VM_ID }}
+          project-name: crm
+          docker-compose-path: deploy/docker-compose.prod.yml
+          environment-variables: |
+            CRM_GIT_REF=${{ github.sha }}
+            DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+            CRM_PUBLIC_BASE_URL=${{ vars.CRM_PUBLIC_BASE_URL || 'https://crm.bowang.tech' }}
+            CRM_INTEGRATIONS_TOKEN_KEY=${{ secrets.CRM_INTEGRATIONS_TOKEN_KEY }}
+            CRM_INTEGRATIONS_XERO_CLIENT_ID=${{ vars.CRM_INTEGRATIONS_XERO_CLIENT_ID }}
+            CRM_INTEGRATIONS_XERO_CLIENT_SECRET=${{ secrets.CRM_INTEGRATIONS_XERO_CLIENT_SECRET }}
+            CRM_INTEGRATIONS_XERO_WEBHOOK_KEY=${{ secrets.CRM_INTEGRATIONS_XERO_WEBHOOK_KEY }}
+            CRM_INTEGRATIONS_META_APP_ID=${{ vars.CRM_INTEGRATIONS_META_APP_ID }}
+            CRM_INTEGRATIONS_META_APP_SECRET=${{ secrets.CRM_INTEGRATIONS_META_APP_SECRET }}
+            CRM_INTEGRATIONS_META_VERIFY_TOKEN=${{ secrets.CRM_INTEGRATIONS_META_VERIFY_TOKEN }}
+            CRM_INTEGRATIONS_MICROSOFT_CLIENT_ID=${{ vars.CRM_INTEGRATIONS_MICROSOFT_CLIENT_ID }}
+            CRM_INTEGRATIONS_MICROSOFT_CLIENT_SECRET=${{ secrets.CRM_INTEGRATIONS_MICROSOFT_CLIENT_SECRET }}
+            CRM_MESSAGING_FROM_ADDRESS=${{ vars.CRM_MESSAGING_FROM_ADDRESS }}
+            CRM_MESSAGING_INBOUND_DOMAIN=${{ vars.CRM_MESSAGING_INBOUND_DOMAIN }}
+            CRM_MESSAGING_POSTMARK_SERVER_TOKEN=${{ secrets.CRM_MESSAGING_POSTMARK_SERVER_TOKEN }}
+            CRM_MESSAGING_POSTMARK_BROADCAST_STREAM=${{ vars.CRM_MESSAGING_POSTMARK_BROADCAST_STREAM }}
+            CRM_MESSAGING_POSTMARK_INBOUND_SECRET=${{ secrets.CRM_MESSAGING_POSTMARK_INBOUND_SECRET }}
+            CRM_MESSAGING_POSTMARK_WEBHOOK_SECRET=${{ secrets.CRM_MESSAGING_POSTMARK_WEBHOOK_SECRET }}
+            CRM_MESSAGING_TWILIO_ACCOUNT_SID=${{ vars.CRM_MESSAGING_TWILIO_ACCOUNT_SID }}
+            CRM_MESSAGING_TWILIO_AUTH_TOKEN=${{ secrets.CRM_MESSAGING_TWILIO_AUTH_TOKEN }}

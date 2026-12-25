@@ -1,0 +1,110 @@
+# Production on the shared Hostinger VPS (docs/adr/0016-production-on-the-shared-vps.md).
+# Deployed by .github/workflows/deploy.yml through Hostinger's API; every value below comes from the variables
+# that workflow passes, which come from the repository's Actions secrets and variables. Nothing secret is here.
+#
+# The images are built on the VPS straight from this public repository at CRM_GIT_REF, so the deploy does not
+# depend on how Hostinger stores the repository. pull_policy: build rebuilds them on every deploy.
+# Nothing is published on a host port: global-nginx (another project on the VPS) reaches crm-web on its network
+# and terminates HTTPS for crm.bowang.tech. Compose registers a service name on every network the service joins,
+# so the service on that shared network is called crm-web, never just web.
+name: crm
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crm
+      POSTGRES_USER: crm
+      # Used only when db-data is created: changing DB_PASSWORD later does not change the database password
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 768m
+    networks:
+      - internal
+
+  # Flyway runs the migrations when the api starts
+  api:
+    build:
+      context: https://github.com/bowang01/crm.git#${CRM_GIT_REF:-develop}:apps/api
+    pull_policy: build
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/crm
+      DB_USER: crm
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      # The address customers open links on, and the base of every callback registered at Xero, Meta and Microsoft
+      CRM_PUBLIC_BASE_URL: ${CRM_PUBLIC_BASE_URL:-https://crm.bowang.tech}
+      # Encrypts the stored Xero, Meta and Microsoft tokens. Keep a copy outside the VPS: without it every
+      # connection has to be made again. Needed once any app id below is set
+      CRM_INTEGRATIONS_TOKEN_KEY: ${CRM_INTEGRATIONS_TOKEN_KEY:-}
+      # Xero invoices (docs/adr/0009, 0015)
+      CRM_INTEGRATIONS_XERO_CLIENT_ID: ${CRM_INTEGRATIONS_XERO_CLIENT_ID:-}
+      CRM_INTEGRATIONS_XERO_CLIENT_SECRET: ${CRM_INTEGRATIONS_XERO_CLIENT_SECRET:-}
+      CRM_INTEGRATIONS_XERO_WEBHOOK_KEY: ${CRM_INTEGRATIONS_XERO_WEBHOOK_KEY:-}
+      # Meta lead ads (docs/adr/0013)
+      CRM_INTEGRATIONS_META_APP_ID: ${CRM_INTEGRATIONS_META_APP_ID:-}
+      CRM_INTEGRATIONS_META_APP_SECRET: ${CRM_INTEGRATIONS_META_APP_SECRET:-}
+      CRM_INTEGRATIONS_META_VERIFY_TOKEN: ${CRM_INTEGRATIONS_META_VERIFY_TOKEN:-}
+      # Outlook calendar, Teams links and personal mailboxes (docs/adr/0009, 0011)
+      CRM_INTEGRATIONS_MICROSOFT_CLIENT_ID: ${CRM_INTEGRATIONS_MICROSOFT_CLIENT_ID:-}
+      CRM_INTEGRATIONS_MICROSOFT_CLIENT_SECRET: ${CRM_INTEGRATIONS_MICROSOFT_CLIENT_SECRET:-}
+      # Email through Postmark and SMS through Twilio (docs/adr/0007, 0008)
+      CRM_MESSAGING_FROM_ADDRESS: ${CRM_MESSAGING_FROM_ADDRESS:-}
+      CRM_MESSAGING_INBOUND_DOMAIN: ${CRM_MESSAGING_INBOUND_DOMAIN:-}
+      CRM_MESSAGING_POSTMARK_SERVER_TOKEN: ${CRM_MESSAGING_POSTMARK_SERVER_TOKEN:-}
+      CRM_MESSAGING_POSTMARK_BROADCAST_STREAM: ${CRM_MESSAGING_POSTMARK_BROADCAST_STREAM:-}
+      CRM_MESSAGING_POSTMARK_INBOUND_SECRET: ${CRM_MESSAGING_POSTMARK_INBOUND_SECRET:-}
+      CRM_MESSAGING_POSTMARK_WEBHOOK_SECRET: ${CRM_MESSAGING_POSTMARK_WEBHOOK_SECRET:-}
+      CRM_MESSAGING_TWILIO_ACCOUNT_SID: ${CRM_MESSAGING_TWILIO_ACCOUNT_SID:-}
+      CRM_MESSAGING_TWILIO_AUTH_TOKEN: ${CRM_MESSAGING_TWILIO_AUTH_TOKEN:-}
+    volumes:
+      # Attachments (docs/adr/0005-file-storage.md); part of the backups
+      - files-data:/data/files
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      start_period: 90s
+      retries: 3
+    # The heap is 60% of this (apps/api/Dockerfile)
+    mem_limit: 1g
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      internal:
+        aliases: [crm-api]
+
+  # nginx serves the built app and passes /api/ to crm-api (apps/web/nginx.conf). No health check of its own:
+  # it waits for a healthy api, so a deploy whose api does not start fails instead of updating web
+  crm-web:
+    build:
+      context: https://github.com/bowang01/crm.git#${CRM_GIT_REF:-develop}:apps/web
+    pull_policy: build
+    restart: unless-stopped
+    mem_limit: 128m
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+      - proxy
+
+networks:
+  internal: {}
+  # The network of global-nginx (its own project creates it as proxy); it must exist before the first deploy
+  proxy:
+    external: true
+    name: proxy
+
+volumes:
+  db-data:
+  files-data:
