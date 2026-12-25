@@ -101,6 +101,7 @@ class InvoiceActionServiceTests {
                 new XeroRequests(connection),
                 xero,
                 mock(InvoiceNotificationService.class),
+                mock(XeroInvoiceCopier.class),
                 mock(AuditLogService.class),
                 profile,
                 user,

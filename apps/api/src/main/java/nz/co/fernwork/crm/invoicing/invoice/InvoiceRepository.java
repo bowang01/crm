@@ -4,6 +4,7 @@ import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,12 +44,26 @@ interface InvoiceRepository extends Repository<Invoice, UUID> {
                                      nz.co.fernwork.crm.invoicing.invoice.InvoiceStatus.DRAFT,
                                      nz.co.fernwork.crm.invoicing.invoice.InvoiceStatus.SUBMITTED,
                                      nz.co.fernwork.crm.invoicing.invoice.InvoiceStatus.AUTHORISED))
-              and invoice.xeroInvoiceId is not null
+              and invoice.source = nz.co.fernwork.crm.invoicing.invoice.InvoiceSource.XERO
+              and invoice.sourceInvoiceId is not null
               and exists (select 1 from Project project where project.id = invoice.projectId)
               and exists (select 1 from Customer customer where customer.id = invoice.customerId)
             order by invoice.lastSyncedAt asc nulls first, invoice.id
             """)
     List<Invoice> findOpen(Instant paidSince, Limit limit);
+
+    /**
+     * The invoices kept in Xero with these Xero ids; ids of invoices made outside the CRM find nothing. Like
+     * {@link #findOpen}, not those whose project was deleted or whose customer was purged.
+     */
+    @Query("""
+            select invoice from Invoice invoice
+            where invoice.source = nz.co.fernwork.crm.invoicing.invoice.InvoiceSource.XERO
+              and invoice.sourceInvoiceId in :xeroIds
+              and exists (select 1 from Project project where project.id = invoice.projectId)
+              and exists (select 1 from Customer customer where customer.id = invoice.customerId)
+            """)
+    List<Invoice> findByXeroIds(Collection<String> xeroIds);
 
     /** Invoices that have waited for Xero for a long time: the job was lost, or its result could not be saved. */
     @Query("""

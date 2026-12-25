@@ -10,5 +10,7 @@ public enum NotificationType {
     INVOICE_OVERDUE,
     INVOICE_PAID,
     REPLY_RECEIVED,
-    REVIEW_RECEIVED
+    REVIEW_RECEIVED,
+    /** About no record: invoices are no longer updated from Xero (docs/adr/0015). */
+    XERO_SYNC_FAILING
 }

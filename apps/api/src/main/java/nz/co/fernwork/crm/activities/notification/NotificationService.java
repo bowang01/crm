@@ -44,6 +44,12 @@ public class NotificationService {
         notificationRepository.save(Notification.of(userId, type, entityType, entityId));
     }
 
+    /** Tells a member about something that is about no record, in the caller's transaction. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void notify(UUID userId, NotificationType type) {
+        notificationRepository.save(Notification.of(userId, type, null, null));
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<NotificationResponse> list(boolean unreadOnly, PageParams page) {
         PageResponse<NotificationRow> rows =

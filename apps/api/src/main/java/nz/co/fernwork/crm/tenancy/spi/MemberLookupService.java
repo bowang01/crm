@@ -68,6 +68,12 @@ public class MemberLookupService {
         }
     }
 
+    /** The active members who may manage settings, admins included: who is told about trouble with an integration. */
+    @Transactional(readOnly = true)
+    public List<UUID> listSettingsManagers() {
+        return memberQueries.settingsManagerIds();
+    }
+
     /** The active member with this user id and their access; empty for anybody else. */
     @Transactional(readOnly = true)
     public Optional<MemberAccess> findActiveAccess(UUID userId) {

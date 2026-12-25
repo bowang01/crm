@@ -1991,6 +1991,17 @@
         "tags" : [ "invoice-controller" ]
       }
     },
+    "/api/v1/invoices/full-sync" : {
+      "post" : {
+        "operationId" : "fullSyncInvoices",
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
     "/api/v1/invoices/overview" : {
       "get" : {
         "operationId" : "listAllInvoices",
@@ -2288,6 +2299,33 @@
                 "schema" : {
                   "type" : "string",
                   "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/invoices/{id}/refresh" : {
+      "post" : {
+        "operationId" : "refreshInvoice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
                 }
               }
             },
@@ -5315,6 +5353,35 @@
           }
         },
         "tags" : [ "public-unsubscribe-controller" ]
+      }
+    },
+    "/api/v1/public/xero/webhook" : {
+      "post" : {
+        "operationId" : "receiveXeroWebhook",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "x-xero-signature",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "byte"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "xero-webhook-controller" ]
       }
     },
     "/api/v1/quote-packages" : {
@@ -8631,6 +8698,9 @@
             "type" : "string",
             "enum" : [ "XERO", "CRM" ]
           },
+          "sourceInvoiceId" : {
+            "type" : "string"
+          },
           "status" : {
             "type" : "string",
             "enum" : [ "CREATING", "FAILED", "DRAFT", "SUBMITTED", "AUTHORISED", "PAID", "VOIDED", "DELETED" ]
@@ -8644,9 +8714,6 @@
           "version" : {
             "type" : "integer",
             "format" : "int32"
-          },
-          "xeroInvoiceId" : {
-            "type" : "string"
           }
         },
         "required" : [ "amountDue", "amountPaid", "createdAt", "dueDate", "gstAmount", "id", "issueDate", "overdue", "sharePercent", "source", "status", "subtotalExclGst", "totalInclGst", "version" ]
@@ -9576,7 +9643,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "TASK_DUE", "RECORD_ASSIGNED", "MENTION", "QUOTE_ACCEPTED", "QUOTE_DECLINED", "INVOICE_OVERDUE", "INVOICE_PAID", "REPLY_RECEIVED", "REVIEW_RECEIVED" ]
+            "enum" : [ "TASK_DUE", "RECORD_ASSIGNED", "MENTION", "QUOTE_ACCEPTED", "QUOTE_DECLINED", "INVOICE_OVERDUE", "INVOICE_PAID", "REPLY_RECEIVED", "REVIEW_RECEIVED", "XERO_SYNC_FAILING" ]
           }
         },
         "required" : [ "createdAt", "id", "read", "type" ]
@@ -12577,6 +12644,13 @@
               "enum" : [ "REFERENCE", "BRANDING_THEME", "ITEM", "DISCOUNT", "ACCOUNT", "TAX_RATE", "TAX_AMOUNT", "TRACKING" ]
             }
           },
+          "lastSyncErrorCode" : {
+            "type" : "string"
+          },
+          "lastSyncSucceededAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "local" : {
             "type" : "boolean"
           },
@@ -12593,12 +12667,15 @@
             "type" : "string",
             "enum" : [ "ACTIVE", "NEEDS_RECONNECT" ]
           },
+          "syncFailing" : {
+            "type" : "boolean"
+          },
           "version" : {
             "type" : "integer",
             "format" : "int32"
           }
         },
-        "required" : [ "available", "connected", "hiddenInvoiceFields", "local", "newInvoicesInXero", "version" ]
+        "required" : [ "available", "connected", "hiddenInvoiceFields", "local", "newInvoicesInXero", "syncFailing", "version" ]
       }
     }
   }

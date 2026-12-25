@@ -2,6 +2,8 @@ package nz.co.fernwork.crm.invoicing.provider;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -192,5 +194,20 @@ class RealXeroClientTests {
         assertThat(half.amountDue()).isEqualByComparingTo("65.00");
         assertThat(half.withPayment(half.amountDue()).status()).isEqualTo("PAID");
         assertThat(half.withStatus("VOIDED").amountDue()).isZero();
+    }
+
+    @Test
+    void retryAfterIsANumberOfSecondsAndAnythingElseIsIgnored() {
+        assertThat(RealXeroClient.retryAfter("24")).contains(Duration.ofSeconds(24));
+        assertThat(RealXeroClient.retryAfter(" 3600 ")).contains(Duration.ofHours(1));
+        assertThat(RealXeroClient.retryAfter(null)).isEmpty();
+        assertThat(RealXeroClient.retryAfter("Wed, 10 Dec 2025 12:42:55 GMT")).isEmpty();
+        assertThat(RealXeroClient.retryAfter("-5")).isEmpty();
+    }
+
+    @Test
+    void ifModifiedSinceIsAUtcTimestampToTheSecond() {
+        assertThat(RealXeroClient.modifiedSince(Instant.parse("2026-12-25T01:55:07.999Z")))
+                .isEqualTo("2026-12-25T01:55:07");
     }
 }

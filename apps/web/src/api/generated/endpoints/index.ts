@@ -40,3 +40,4 @@ export * from './session-controller/session-controller';
 export * from './task-controller/task-controller';
 export * from './tenant-settings-controller/tenant-settings-controller';
 export * from './xero-connection-controller/xero-connection-controller';
+export * from './xero-webhook-controller/xero-webhook-controller';

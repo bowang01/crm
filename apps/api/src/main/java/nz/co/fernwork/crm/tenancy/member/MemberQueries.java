@@ -125,6 +125,22 @@ public class MemberQueries {
                 .toList();
     }
 
+    /** The user ids of the active members whose role may manage settings (admins included). */
+    @Transactional(readOnly = true)
+    public List<UUID> settingsManagerIds() {
+        return entityManager
+                .createQuery(
+                        "select account.id from TenantMembership membership"
+                                + " join UserAccount account on account.id = membership.userId"
+                                + " join Role role on role.id = membership.roleId"
+                                + " where membership.status = :active and account.active = true"
+                                + " and (role.admin = true or role.canManageSettings = true)"
+                                + " order by account.id",
+                        UUID.class)
+                .setParameter("active", MembershipStatus.ACTIVE)
+                .getResultList();
+    }
+
     /** The active member with this user id, with their access scope; empty for anybody else. */
     @Transactional(readOnly = true)
     public Optional<MemberAccessRow> findAccess(UUID userId) {

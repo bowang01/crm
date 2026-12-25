@@ -448,7 +448,74 @@ export function useGetInvoiceForm<TData = Awaited<ReturnType<typeof getInvoiceFo
 
 
 
-export const getListAllInvoicesUrl = (params?: ListAllInvoicesParams,) => {
+export const getFullSyncInvoicesUrl = () => {
+
+
+
+
+  return `/api/v1/invoices/full-sync`
+}
+
+export const fullSyncInvoices = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getFullSyncInvoicesUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getFullSyncInvoicesMutationKey = () => ['fullSyncInvoices'] as const;
+
+export const getFullSyncInvoicesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fullSyncInvoices>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof fullSyncInvoices>>, TError,void, TContext> => {
+
+const mutationKey = getFullSyncInvoicesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fullSyncInvoices>>, void> = () => {
+
+
+          return  fullSyncInvoices(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FullSyncInvoicesMutationResult = NonNullable<Awaited<ReturnType<typeof fullSyncInvoices>>>
+
+    export type FullSyncInvoicesMutationError = unknown
+
+
+    export const useFullSyncInvoices = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fullSyncInvoices>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof fullSyncInvoices>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getFullSyncInvoicesMutationOptions(options), queryClient);
+    }
+    export const getListAllInvoicesUrl = (params?: ListAllInvoicesParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1219,7 +1286,74 @@ export function useGetInvoicePdf<TData = Awaited<ReturnType<typeof getInvoicePdf
 
 
 
-export const getRetryInvoiceUrl = (id: string,) => {
+export const getRefreshInvoiceUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/invoices/${id}/refresh`
+}
+
+export const refreshInvoice = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<InvoiceResponse> => {
+
+  return apiFetch<InvoiceResponse>(getRefreshInvoiceUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRefreshInvoiceMutationKey = () => ['refreshInvoice'] as const;
+
+export const getRefreshInvoiceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshInvoice>>, TError,RefreshInvoiceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof refreshInvoice>>, TError,RefreshInvoiceMutationVariables, TContext> => {
+
+const mutationKey = getRefreshInvoiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refreshInvoice>>, RefreshInvoiceMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  refreshInvoice(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefreshInvoiceMutationResult = NonNullable<Awaited<ReturnType<typeof refreshInvoice>>>
+
+    export type RefreshInvoiceMutationError = unknown
+    export type RefreshInvoiceMutationVariables = {id: string}
+
+    export const useRefreshInvoice = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshInvoice>>, TError,RefreshInvoiceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refreshInvoice>>,
+        TError,
+        RefreshInvoiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRefreshInvoiceMutationOptions(options), queryClient);
+    }
+    export const getRetryInvoiceUrl = (id: string,) => {
 
 
 

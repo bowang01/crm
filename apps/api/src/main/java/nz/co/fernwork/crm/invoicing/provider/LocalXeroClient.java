@@ -2,7 +2,9 @@ package nz.co.fernwork.crm.invoicing.provider;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -38,6 +40,9 @@ public class LocalXeroClient implements XeroClient {
     private final Map<String, String> contactsByEmail = new ConcurrentHashMap<>();
     private final Set<String> payments = ConcurrentHashMap.newKeySet();
     private final Map<String, InvoiceDraft> drafts = new ConcurrentHashMap<>();
+    /** When each invoice last changed, for the incremental sync. */
+    private final Map<String, Instant> changedAt = new ConcurrentHashMap<>();
+
     private int counter;
 
     @Override
@@ -183,6 +188,7 @@ public class LocalXeroClient implements XeroClient {
         byIdempotencyKey.put(idempotencyKey, invoice);
         invoices.put(invoice.id(), invoice);
         drafts.put(invoice.id(), draft);
+        changedAt.put(invoice.id(), Instant.now());
         LOG.info("Local Xero: invoice {} created", invoice.id());
         return invoice;
     }
@@ -193,6 +199,7 @@ public class LocalXeroClient implements XeroClient {
         if (invoices.computeIfPresent(invoiceId, (id, invoice) -> invoice.withStatus(status)) == null) {
             throw new XeroException(XeroException.REJECTED, false);
         }
+        changedAt.put(invoiceId, Instant.now());
     }
 
     @Override
@@ -204,6 +211,7 @@ public class LocalXeroClient implements XeroClient {
         }
         if (payments.add(idempotencyKey)) {
             invoices.put(invoice.id(), invoice.withPayment(payment.amount()));
+            changedAt.put(invoice.id(), Instant.now());
         }
     }
 
@@ -217,5 +225,18 @@ public class LocalXeroClient implements XeroClient {
             }
         }
         return found;
+    }
+
+    @Override
+    public synchronized ChangedInvoices getChangedInvoices(
+            String accessToken, String xeroTenantId, Instant since, int page) {
+        List<XeroInvoice> changed = changedAt.entrySet().stream()
+                .filter(entry -> entry.getValue().isAfter(since))
+                .sorted(Map.Entry.comparingByValue(Comparator.naturalOrder()))
+                .map(entry -> invoices.get(entry.getKey()))
+                .toList();
+        int from = Math.min((page - 1) * CHANGED_PAGE_SIZE, changed.size());
+        int to = Math.min(from + CHANGED_PAGE_SIZE, changed.size());
+        return new ChangedInvoices(changed.subList(from, to), to < changed.size());
     }
 }

@@ -825,21 +825,30 @@ Shared: one live row per member, visible only to that member (access is checked 
 
 Shared: at most one live row per tenant.
 
-| Column                  | Type         | Null | Notes                                                                                                                                                     |
-| ----------------------- | ------------ | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| xero_tenant_id          | varchar(40)  | no   | The Xero organisation id, sent as Xero-tenant-id                                                                                                          |
-| organisation_name       | varchar(200) | yes  | Shown in the settings                                                                                                                                     |
-| refresh_token_encrypted | text         | no   |                                                                                                                                                           |
-| access_token_encrypted  | text         | yes  |                                                                                                                                                           |
-| access_token_expires_at | timestamptz  | yes  |                                                                                                                                                           |
-| status                  | varchar(30)  | no   | ACTIVE, NEEDS_RECONNECT                                                                                                                                   |
-| sales_account_code      | varchar(10)  | no   | Default 200                                                                                                                                               |
-| hidden_invoice_fields   | varchar(200) | no   | Fields hidden on the invoice form, separated by commas: REFERENCE, BRANDING_THEME, ITEM, DISCOUNT, ACCOUNT, TAX_RATE, TAX_AMOUNT, TRACKING. Default empty |
-| new_invoices_in_xero    | boolean      | no   | Default true. False: the CRM makes new invoices (ADR 0014) while those in Xero are still followed (V28)                                                   |
-| connected_at            | timestamptz  | no   |                                                                                                                                                           |
-| connected_by_id         | uuid         | no   | FK (tenant_id, connected_by_id) to tenant_memberships                                                                                                     |
+| Column                              | Type         | Null | Notes                                                                                                                                                     |
+| ----------------------------------- | ------------ | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| xero_tenant_id                      | varchar(40)  | no   | The Xero organisation id, sent as Xero-tenant-id                                                                                                          |
+| organisation_name                   | varchar(200) | yes  | Shown in the settings                                                                                                                                     |
+| refresh_token_encrypted             | text         | no   |                                                                                                                                                           |
+| access_token_encrypted              | text         | yes  |                                                                                                                                                           |
+| access_token_expires_at             | timestamptz  | yes  |                                                                                                                                                           |
+| status                              | varchar(30)  | no   | ACTIVE, NEEDS_RECONNECT                                                                                                                                   |
+| sales_account_code                  | varchar(10)  | no   | Default 200                                                                                                                                               |
+| hidden_invoice_fields               | varchar(200) | no   | Fields hidden on the invoice form, separated by commas: REFERENCE, BRANDING_THEME, ITEM, DISCOUNT, ACCOUNT, TAX_RATE, TAX_AMOUNT, TRACKING. Default empty |
+| new_invoices_in_xero                | boolean      | no   | Default true. False: the CRM makes new invoices (ADR 0014) while those in Xero are still followed (V28)                                                   |
+| connected_at                        | timestamptz  | no   |                                                                                                                                                           |
+| connected_by_id                     | uuid         | no   | FK (tenant_id, connected_by_id) to tenant_memberships                                                                                                     |
+| **Sync state (V30, docs/adr/0015)** |              |      |                                                                                                                                                           |
+| sync_cursor                         | timestamptz  | yes  | Start of the last sync that succeeded; the next one asks Xero for changes since 5 minutes before it. Null: the next sync follows the open invoices by id  |
+| last_full_sync_at                   | timestamptz  | yes  | Start of the last pass by id that covered every open invoice; one is due once a day                                                                       |
+| last_sync_succeeded_at              | timestamptz  | yes  | Shown in the settings                                                                                                                                     |
+| sync_failing_since                  | timestamptz  | yes  | When the failed syncs in a row began; null while syncing works                                                                                            |
+| sync_failures                       | integer      | no   | Failed syncs in a row. Default 0                                                                                                                          |
+| last_sync_error_code                | varchar(50)  | yes  | Why the last sync failed: AUTH, RATE_LIMITED, UNAVAILABLE, REJECTED, RECONNECT_NEEDED; never a message from Xero                                          |
+| sync_paused_until                   | timestamptz  | yes  | Xero asked to wait (429 Retry-After); no sync before then                                                                                                 |
+| sync_alerted_at                     | timestamptz  | yes  | When the admins were told that syncing fails; cleared by the next sync that succeeds                                                                      |
 
-- Unique: (tenant_id) where deleted_at is null. The refresh token is replaced and saved before the new access token is used, with the row locked.
+- Unique: (tenant_id) where deleted_at is null. Index: (xero_tenant_id) where deleted_at is null, for the webhook (V31). The refresh token is replaced and saved before the new access token is used, with the row locked.
 
 ### xero_contacts
 
@@ -855,46 +864,52 @@ Child of customers: access follows the customer.
 
 ### invoices
 
-Owned: the owner is the project's owner at the time; access follows the project, like quotes follow their lead.
+Owned: the owner is the project's owner at the time; access follows the project, like quotes follow their lead. The columns are listed in groups by meaning; their physical order in PostgreSQL differs (docs/adr/0015).
 
-| Column              | Type          | Null | Notes                                                                                                                         |
-| ------------------- | ------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------- |
-| customer_id         | uuid          | no   | FK to customers                                                                                                               |
-| project_id          | uuid          | no   | FK to projects                                                                                                                |
-| quote_id            | uuid          | no   | FK to quotes: the quote it was made from                                                                                      |
-| share_percent       | numeric(9,2)  | no   | The subtotal as a percentage of the quote's when the invoice was made; above 100 when work was added                          |
-| approve             | boolean       | no   | The member asked for an approved invoice; false makes a draft. Default false                                                  |
-| request_id          | uuid          | yes  | Made up by the form; the same form sent twice makes one invoice. Unique per tenant where not null                             |
-| reference           | varchar(255)  | yes  |                                                                                                                               |
-| branding_theme_id   | varchar(40)   | yes  | Xero's id; null for the default theme                                                                                         |
-| tax_mode            | varchar(30)   | no   | EXCLUSIVE, INCLUSIVE, NO_TAX. Default EXCLUSIVE                                                                               |
-| status              | varchar(30)   | no   | CREATING, FAILED, DRAFT, SUBMITTED, AUTHORISED, PAID, VOIDED, DELETED                                                         |
-| xero_invoice_id     | varchar(40)   | yes  | Set when Xero accepted it. Unique per tenant where not null                                                                   |
-| invoice_number      | varchar(50)   | yes  | Given by Xero                                                                                                                 |
-| issue_date          | date          | no   |                                                                                                                               |
-| due_date            | date          | no   | Copied from Xero on every sync                                                                                                |
-| gst_rate            | numeric(5,4)  | no   | From the quote                                                                                                                |
-| subtotal_excl_gst   | numeric(18,2) | no   | The CRM's amounts at creation; Xero's are used from the first sync                                                            |
-| gst_amount          | numeric(18,2) | no   |                                                                                                                               |
-| total_incl_gst      | numeric(18,2) | no   |                                                                                                                               |
-| amount_due          | numeric(18,2) | no   | Total at creation, then from Xero                                                                                             |
-| paid_at             | timestamptz   | yes  | When the CRM saw that it was paid; null while it is not. The sync follows it for 60 days more                                 |
-| change_started_at   | timestamptz   | yes  | A member's change is being made in Xero since then; ignored after three minutes                                               |
-| payment_request_id  | uuid          | yes  | Request id of the last payment sent to Xero, to recognise it when it is sent again                                            |
-| amount_paid         | numeric(18,2) | no   | Default 0                                                                                                                     |
-| error_code          | varchar(50)   | yes  | Why it Failed; never a message from Xero                                                                                      |
-| last_synced_at      | timestamptz   | yes  |                                                                                                                               |
-| overdue_notified_at | timestamptz   | yes  | Cleared when the due date moves to a day that is not overdue                                                                  |
-| lines               | jsonb         | no   | The invoice lines sent to Xero: item, description, quantity, unit price, discount, account, tax rate, tracking. Written once  |
-| contact             | jsonb         | no   | Name, email and phone of the customer when the invoice was made, to make the Xero contact. Written once; personal information |
+| Column               | Type          | Null | Notes                                                                                                                                                                                         |
+| -------------------- | ------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Links**            |               |      |                                                                                                                                                                                               |
+| customer_id          | uuid          | yes  | FK to customers. Null only for source CRM, after the privacy purge of the customer                                                                                                            |
+| project_id           | uuid          | yes  | FK to projects. Null only for source CRM, after the privacy purge                                                                                                                             |
+| quote_id             | uuid          | yes  | FK to quotes: the quote it was made from. Null only for source CRM, after the privacy purge                                                                                                   |
+| share_percent        | numeric(9,2)  | no   | The subtotal as a percentage of the quote's when the invoice was made; above 100 when work was added                                                                                          |
+| **Source**           |               |      |                                                                                                                                                                                               |
+| source               | varchar(30)   | no   | Where the invoice is kept: XERO, CRM. Default XERO; never changes                                                                                                                             |
+| source_invoice_id    | varchar(40)   | yes  | The invoice's id where it is kept (Xero's InvoiceID), set when Xero accepted it; null for CRM. Renamed from xero_invoice_id (V29)                                                             |
+| **The form**         |               |      |                                                                                                                                                                                               |
+| request_id           | uuid          | yes  | Made up by the form; the same form sent twice makes one invoice. Unique per tenant where not null                                                                                             |
+| approve              | boolean       | no   | The member asked for an approved invoice; false makes a draft. Default false                                                                                                                  |
+| reference            | varchar(255)  | yes  |                                                                                                                                                                                               |
+| branding_theme_id    | varchar(40)   | yes  | Xero's id; null for the default theme                                                                                                                                                         |
+| tax_mode             | varchar(30)   | no   | EXCLUSIVE, INCLUSIVE, NO_TAX. Default EXCLUSIVE                                                                                                                                               |
+| **Status and dates** |               |      |                                                                                                                                                                                               |
+| status               | varchar(30)   | no   | CREATING, FAILED, DRAFT, SUBMITTED, AUTHORISED, PAID, VOIDED, DELETED                                                                                                                         |
+| invoice_number       | varchar(50)   | yes  | Given by Xero, or by the business's own numbering when an invoice made in the CRM is approved                                                                                                 |
+| issue_date           | date          | no   |                                                                                                                                                                                               |
+| due_date             | date          | no   | Copied from Xero on every sync                                                                                                                                                                |
+| issued_at            | timestamptz   | yes  | When an invoice made in the CRM was approved                                                                                                                                                  |
+| paid_at              | timestamptz   | yes  | When the CRM saw that it was paid; null while it is not. The sync follows it for 60 days more                                                                                                 |
+| **Amounts**          |               |      |                                                                                                                                                                                               |
+| gst_rate             | numeric(5,4)  | no   | From the quote                                                                                                                                                                                |
+| subtotal_excl_gst    | numeric(18,2) | no   | The CRM's amounts at creation; Xero's are used from the first sync                                                                                                                            |
+| gst_amount           | numeric(18,2) | no   |                                                                                                                                                                                               |
+| total_incl_gst       | numeric(18,2) | no   |                                                                                                                                                                                               |
+| amount_due           | numeric(18,2) | no   | Total at creation, then from Xero                                                                                                                                                             |
+| amount_paid          | numeric(18,2) | no   | Default 0                                                                                                                                                                                     |
+| **Content**          |               |      |                                                                                                                                                                                               |
+| lines                | jsonb         | no   | The invoice lines sent to Xero: item, description, quantity, unit price, discount, account, tax rate, tracking. Written once                                                                  |
+| contact              | jsonb         | no   | Name, email and phone of the customer when the invoice was made, to make the Xero contact. Written once; personal information. When a CRM invoice is approved it becomes the buyer as printed |
+| issuer               | jsonb         | yes  | The business as printed (name, GST number, address, bank account, note), copied at approval; null for drafts and for Xero                                                                     |
+| **Sync and changes** |               |      |                                                                                                                                                                                               |
+| error_code           | varchar(50)   | yes  | Why it Failed; never a message from Xero                                                                                                                                                      |
+| last_synced_at       | timestamptz   | yes  |                                                                                                                                                                                               |
+| change_started_at    | timestamptz   | yes  | A member's change is being made in Xero since then; ignored after three minutes                                                                                                               |
+| payment_request_id   | uuid          | yes  | Request id of the last payment sent to Xero, to recognise it when it is sent again                                                                                                            |
+| overdue_notified_at  | timestamptz   | yes  | Cleared when the due date moves to a day that is not overdue                                                                                                                                  |
 
-- Indexes: (tenant_id, project_id), (tenant_id, customer_id), (tenant_id, quote_id), (tenant_id, owner_id), (tenant_id, team_id); a partial index on status in (CREATING, DRAFT, SUBMITTED, AUTHORISED) for the hourly sync.
-- V26 (docs/adr/0014-own-invoices.md):
-  - source (varchar(30), not null, default XERO): XERO, CRM
-  - issuer (jsonb, null): the business as printed (name, GST number, address, bank account, note), copied at approval; null for drafts and for Xero. At approval contact becomes the buyer as printed
-  - issued_at (timestamptz, null): when an invoice made in the CRM was approved
-  - customer_id, project_id and quote_id may be null, only for source CRM: the privacy purge clears them on issued invoices
-  - CHECK: an AUTHORISED, PAID or VOIDED CRM invoice has a number and an issuer. Unique: (tenant_id, invoice_number) for source CRM. Index: (tenant_id, invoice_number) where it is set (V27)
+- Indexes: (tenant_id, project_id), (tenant_id, customer_id), (tenant_id, quote_id), (tenant_id, owner_id), (tenant_id, team_id); a partial index on status in (CREATING, DRAFT, SUBMITTED, AUTHORISED) for the hourly sync; (tenant_id, invoice_number) where it is set (V27).
+- Unique: (tenant_id, source, source_invoice_id) where source_invoice_id is not null (V29); (tenant_id, invoice_number) for source CRM (V26).
+- CHECK: an invoice that is not source CRM has a customer, a project and a quote; an AUTHORISED, PAID or VOIDED CRM invoice has a number and an issuer (V26, docs/adr/0014-own-invoices.md).
 
 ### invoice_payments
 
@@ -963,13 +978,13 @@ Child of project_checklists; replaced as a whole when the list is saved, like qu
 
 ### notifications
 
-| Column      | Type        | Null | Notes                                                                                                              |
-| ----------- | ----------- | ---- | ------------------------------------------------------------------------------------------------------------------ |
-| user_id     | uuid        | no   | Recipient                                                                                                          |
-| type        | varchar(30) | no   | TASK_DUE, RECORD_ASSIGNED, MENTION, QUOTE_ACCEPTED, QUOTE_DECLINED, INVOICE_OVERDUE, INVOICE_PAID, REVIEW_RECEIVED |
-| entity_type | varchar(30) | yes  | CUSTOMER, LEAD, PROJECT, TASK, QUOTE                                                                               |
-| entity_id   | uuid        | yes  | The UI builds the text and the link from type and entity                                                           |
-| read_at     | timestamptz | yes  |                                                                                                                    |
+| Column      | Type        | Null | Notes                                                                                                                                                                   |
+| ----------- | ----------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| user_id     | uuid        | no   | Recipient                                                                                                                                                               |
+| type        | varchar(30) | no   | TASK_DUE, RECORD_ASSIGNED, MENTION, QUOTE_ACCEPTED, QUOTE_DECLINED, INVOICE_OVERDUE, INVOICE_PAID, REPLY_RECEIVED, REVIEW_RECEIVED, XERO_SYNC_FAILING (about no record) |
+| entity_type | varchar(30) | yes  | CUSTOMER, LEAD, PROJECT, TASK, QUOTE                                                                                                                                    |
+| entity_id   | uuid        | yes  | The UI builds the text and the link from type and entity                                                                                                                |
+| read_at     | timestamptz | yes  |                                                                                                                                                                         |
 
 Index: (tenant_id, user_id, read_at, created_at desc).
 
