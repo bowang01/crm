@@ -47,6 +47,8 @@ class SecurityConfiguration {
     private static final String PUBLIC_GOOGLE_LEADS_PATH = "/api/v1/public/google-leads";
 
     private static final String PUBLIC_META_WEBHOOK_PATH = "/api/v1/public/meta/webhook";
+    /** Signed by Xero with the webhook key (docs/adr/0015). */
+    private static final String PUBLIC_XERO_WEBHOOK_PATH = "/api/v1/public/xero/webhook";
 
     /** The pages of a quote link and of a review link (docs/adr/0010-delivery-wrap-up.md); the secret is in the path. */
     private static final String[] PUBLIC_LINK_PATHS = {"/api/v1/public/quotes/**", "/api/v1/public/reviews/**"};
@@ -106,7 +108,8 @@ class SecurityConfiguration {
                                 PUBLIC_UNSUBSCRIBE_PATH,
                                 PUBLIC_UNSUBSCRIBE_PATH + "/*",
                                 PUBLIC_GOOGLE_LEADS_PATH,
-                                PUBLIC_META_WEBHOOK_PATH)
+                                PUBLIC_META_WEBHOOK_PATH,
+                                PUBLIC_XERO_WEBHOOK_PATH)
                         .ignoringRequestMatchers(PUBLIC_LINK_PATHS))
                 .cors(cors -> cors.configurationSource(publicIntakeCors()))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
@@ -118,7 +121,8 @@ class SecurityConfiguration {
                                 PUBLIC_MESSAGES_PATH,
                                 PUBLIC_INBOUND_PATH,
                                 PUBLIC_GOOGLE_LEADS_PATH,
-                                PUBLIC_META_WEBHOOK_PATH)
+                                PUBLIC_META_WEBHOOK_PATH,
+                                PUBLIC_XERO_WEBHOOK_PATH)
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_META_WEBHOOK_PATH)
                         .permitAll()

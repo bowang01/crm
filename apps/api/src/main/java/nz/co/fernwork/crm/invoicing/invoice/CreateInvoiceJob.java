@@ -185,7 +185,11 @@ public class CreateInvoiceJob {
                 });
                 retryOrFail(tenantId, invoiceId, attempt, RECONNECT_NEEDED, true);
             } else {
-                retryOrFail(tenantId, invoiceId, attempt, e.code(), e.retryable());
+                // A rate limit is shown on the invoice like any other pause of Xero. Its Retry-After is not used:
+                // the job's own waits (1 and 2 minutes) outlast Xero's minute limit; after a daily limit the
+                // invoice fails like after any pause that lasts
+                String code = e.rateLimited() ? XeroException.UNAVAILABLE : e.code();
+                retryOrFail(tenantId, invoiceId, attempt, code, e.retryable());
             }
         } catch (RuntimeException unexpected) {
             LOG.error(

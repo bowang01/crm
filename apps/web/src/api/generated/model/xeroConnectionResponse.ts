@@ -11,10 +11,13 @@ export interface XeroConnectionResponse {
   available: boolean;
   connected: boolean;
   hiddenInvoiceFields: XeroConnectionResponseHiddenInvoiceFieldsItem[];
+  lastSyncErrorCode?: string;
+  lastSyncSucceededAt?: string;
   local: boolean;
   newInvoicesInXero: boolean;
   organisationName?: string;
   salesAccountCode?: string;
   status?: XeroConnectionResponseStatus;
+  syncFailing: boolean;
   version: number;
 }

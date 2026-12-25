@@ -3,7 +3,12 @@ package nz.co.fernwork.crm.invoicing.provider;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
@@ -27,6 +33,10 @@ import tools.jackson.databind.JsonNode;
 public class RealXeroClient implements XeroClient {
 
     private static final Pattern XERO_ID = Pattern.compile("(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
+
+    /** If-Modified-Since as the Accounting API documents it: a UTC timestamp, yyyy-mm-ddThh:mm:ss. */
+    private static final DateTimeFormatter MODIFIED_SINCE =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss").withZone(ZoneOffset.UTC);
 
     private final RestClient identityClient;
     private final RestClient apiClient;
@@ -238,6 +248,27 @@ public class RealXeroClient implements XeroClient {
     }
 
     @Override
+    public ChangedInvoices getChangedInvoices(String accessToken, String xeroTenantId, Instant since, int page) {
+        // Xero answers 304 without a body when nothing changed
+        JsonNode answer = api(() -> apiClient
+                .get()
+                .uri("/Invoices?page={page}&pageSize={size}&createdByMyApp=true", page, CHANGED_PAGE_SIZE)
+                .headers(headers -> {
+                    auth(headers, accessToken, xeroTenantId);
+                    headers.add("If-Modified-Since", modifiedSince(since));
+                })
+                .retrieve()
+                .body(JsonNode.class));
+        int returned = answer == null ? 0 : answer.path("Invoices").size();
+        return new ChangedInvoices(parseInvoices(answer), returned >= CHANGED_PAGE_SIZE);
+    }
+
+    /** The header value for a moment, to the second. Package-private for the unit test. */
+    static String modifiedSince(Instant since) {
+        return MODIFIED_SINCE.format(since.truncatedTo(ChronoUnit.SECONDS));
+    }
+
+    @Override
     public XeroInvoiceSettings getInvoiceSettings(String accessToken, String xeroTenantId) {
         JsonNode accounts = list("/Accounts", accessToken, xeroTenantId);
         return new XeroInvoiceSettings(
@@ -386,7 +417,7 @@ public class RealXeroClient implements XeroClient {
                     answer.path("expires_in").asLong(1800),
                     Optional.empty());
         } catch (RestClientResponseException e) {
-            throw failure(e.getStatusCode(), true);
+            throw failure(e.getStatusCode(), e.getResponseHeaders(), true);
         } catch (RestClientException e) {
             throw new XeroException(XeroException.UNAVAILABLE, true);
         }
@@ -425,7 +456,7 @@ public class RealXeroClient implements XeroClient {
         try {
             return call.get();
         } catch (RestClientResponseException e) {
-            throw failure(e.getStatusCode(), false);
+            throw failure(e.getStatusCode(), e.getResponseHeaders(), false);
         } catch (RestClientException e) {
             throw new XeroException(XeroException.UNAVAILABLE, true);
         }
@@ -437,16 +468,28 @@ public class RealXeroClient implements XeroClient {
         headers.add("Accept", "application/json");
     }
 
-    private static XeroException failure(HttpStatusCode status, boolean tokenEndpoint) {
+    private static XeroException failure(HttpStatusCode status, HttpHeaders headers, boolean tokenEndpoint) {
         int code = status.value();
         // 403: the connection lacks the scope, for example one made before the CRM recorded payments
         if (code == 401 || code == 403 || (tokenEndpoint && code == 400)) {
             return new XeroException(XeroException.AUTH, false);
         }
-        if (code == 429 || code >= 500 || code == 408) {
+        if (code == 429) {
+            return XeroException.rateLimited(
+                    retryAfter(headers == null ? null : headers.getFirst(HttpHeaders.RETRY_AFTER)));
+        }
+        if (code >= 500 || code == 408) {
             return new XeroException(XeroException.UNAVAILABLE, true);
         }
         return new XeroException(XeroException.REJECTED, false);
+    }
+
+    /** Xero's Retry-After is a number of seconds. Package-private for the unit test. */
+    static Optional<Duration> retryAfter(String header) {
+        if (header == null || !header.strip().matches("\\d{1,6}")) {
+            return Optional.empty();
+        }
+        return Optional.of(Duration.ofSeconds(Long.parseLong(header.strip())));
     }
 
     private static String encode(String value) {

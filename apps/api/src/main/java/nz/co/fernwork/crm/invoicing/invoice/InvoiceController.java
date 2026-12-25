@@ -164,4 +164,17 @@ class InvoiceController {
     void syncInvoices() {
         invoiceService.syncNow();
     }
+
+    /** Clears the sync cursor and asks Xero about every open invoice by id now; for members who manage settings. */
+    @PostMapping("/full-sync")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void fullSyncInvoices() {
+        invoiceService.fullSyncNow();
+    }
+
+    /** Asks Xero about this invoice now and returns what it says. */
+    @PostMapping("/{id}/refresh")
+    InvoiceResponse refreshInvoice(@PathVariable UUID id) {
+        return invoiceActionService.refresh(id);
+    }
 }

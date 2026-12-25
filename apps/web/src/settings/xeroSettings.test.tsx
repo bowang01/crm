@@ -22,6 +22,7 @@ it("asks before new invoices are made in the CRM, and keeps the other Xero setti
     salesAccountCode: "260",
     hiddenInvoiceFields: ["ITEM"],
     newInvoicesInXero: true,
+    syncFailing: false,
     version: 3,
   };
   let sent: unknown;

@@ -29,8 +29,11 @@ import {
   type XeroConnectionResponse,
   XeroConnectionResponseHiddenInvoiceFieldsItem,
 } from "../api/generated/model";
+import { useFullSyncInvoices } from "../api/generated/endpoints/invoice-controller/invoice-controller";
 import { apiErrorKey } from "../api/http";
 import { refreshInvoices } from "../invoices/invoiceCache";
+import { useFormatDateTime } from "../shared/format";
+import { syncProblem } from "./xeroSync";
 
 /** Where the business makes its invoices: in its Xero organisation (docs/adr/0009) or in the CRM (docs/adr/0014). */
 export function XeroSettings() {
@@ -117,6 +120,12 @@ export function XeroSettings() {
           {data.status === "NEEDS_RECONNECT" && (
             <Alert color="red">{t("xero.needsReconnectText")}</Alert>
           )}
+          <SyncStatus
+            data={data}
+            onQueued={() => {
+              void refresh();
+            }}
+          />
           <NewInvoicesSwitch data={data} onSaved={onSaved} />
           <InvoiceSettingsForm data={data} onSaved={onSaved} />
           <Text size="xs" c="dimmed">
@@ -168,6 +177,52 @@ export function XeroSettings() {
           </div>
         </>
       )}
+    </Stack>
+  );
+}
+
+/**
+ * When invoices were last updated from Xero, and what is wrong once syncing keeps failing (docs/adr/0015). A full
+ * resync asks Xero about every open invoice by id, for an admin who thinks something was missed.
+ */
+function SyncStatus({ data, onQueued }: { data: XeroConnectionResponse; onQueued: () => void }) {
+  const { t } = useTranslation();
+  const formatDateTime = useFormatDateTime();
+  const fullSync = useFullSyncInvoices({
+    mutation: {
+      onSuccess: () => {
+        notifications.show({ color: "green", message: t("xero.sync.fullQueued") });
+        onQueued();
+      },
+      onError: (error) => {
+        notifications.show({ color: "red", message: t(apiErrorKey(error)) });
+      },
+    },
+  });
+  return (
+    <Stack gap="xs">
+      <Text size="sm">
+        {data.lastSyncSucceededAt === undefined
+          ? t("xero.sync.never")
+          : t("xero.sync.last", { time: formatDateTime(data.lastSyncSucceededAt) })}
+      </Text>
+      {data.syncFailing && data.status !== "NEEDS_RECONNECT" && (
+        <Alert color="red">
+          {t(`xero.sync.problem.${syncProblem(data.lastSyncErrorCode ?? "")}`)}
+        </Alert>
+      )}
+      <div>
+        <Button
+          size="xs"
+          variant="default"
+          loading={fullSync.isPending}
+          onClick={() => {
+            fullSync.mutate();
+          }}
+        >
+          {t("xero.sync.full")}
+        </Button>
+      </div>
     </Stack>
   );
 }

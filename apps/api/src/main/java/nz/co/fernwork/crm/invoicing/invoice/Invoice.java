@@ -32,11 +32,15 @@ class Invoice extends BaseEntity {
 
     private static final BigDecimal BUYER_DETAILS_ABOVE = new BigDecimal("1000");
 
+    // Who it belongs to; access follows the project
+
     @Column(name = "owner_id", nullable = false, updatable = false)
     private UUID ownerId;
 
     @Column(name = "team_id", updatable = false)
     private UUID teamId;
+
+    // What it was made from
 
     @Column(name = "customer_id", updatable = false)
     private UUID customerId;
@@ -50,11 +54,22 @@ class Invoice extends BaseEntity {
     @Column(name = "share_percent", nullable = false, precision = 9, scale = 2)
     private BigDecimal sharePercent;
 
-    @Column(name = "approve", nullable = false, updatable = false)
-    private boolean approve;
+    // Where it is kept, and its id there
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source", nullable = false, updatable = false, length = 30)
+    private InvoiceSource source = InvoiceSource.XERO;
+
+    @Column(name = "source_invoice_id", length = 40)
+    private String sourceInvoiceId;
+
+    // What the member chose in the form
 
     @Column(name = "request_id", updatable = false)
     private UUID requestId;
+
+    @Column(name = "approve", nullable = false, updatable = false)
+    private boolean approve;
 
     @Column(name = "reference")
     private String reference;
@@ -66,12 +81,11 @@ class Invoice extends BaseEntity {
     @Column(name = "tax_mode", nullable = false, length = 30)
     private InvoiceTaxMode taxMode;
 
+    // Status and dates
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     private InvoiceStatus status;
-
-    @Column(name = "xero_invoice_id", length = 40)
-    private String xeroInvoiceId;
 
     @Column(name = "invoice_number", length = 50)
     private String invoiceNumber;
@@ -81,6 +95,14 @@ class Invoice extends BaseEntity {
 
     @Column(name = "due_date", nullable = false)
     private LocalDate dueDate;
+
+    @Column(name = "issued_at")
+    private Instant issuedAt;
+
+    @Column(name = "paid_at")
+    private Instant paidAt;
+
+    // Amounts
 
     @Column(name = "gst_rate", nullable = false, updatable = false, precision = 5, scale = 4)
     private BigDecimal gstRate;
@@ -100,6 +122,8 @@ class Invoice extends BaseEntity {
     @Column(name = "amount_paid", nullable = false, precision = 18, scale = 2)
     private BigDecimal amountPaid;
 
+    // Content: the lines, the buyer, and the business as printed once an invoice made in the CRM is approved
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "lines", nullable = false)
     private String lines;
@@ -108,16 +132,11 @@ class Invoice extends BaseEntity {
     @Column(name = "contact", nullable = false)
     private String contact;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "source", nullable = false, updatable = false, length = 30)
-    private InvoiceSource source = InvoiceSource.XERO;
-
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "issuer")
     private String issuer;
 
-    @Column(name = "issued_at")
-    private Instant issuedAt;
+    // Sync with Xero and changes in progress
 
     @Column(name = "error_code", length = 50)
     private String errorCode;
@@ -130,9 +149,6 @@ class Invoice extends BaseEntity {
 
     @Column(name = "payment_request_id")
     private UUID paymentRequestId;
-
-    @Column(name = "paid_at")
-    private Instant paidAt;
 
     @Column(name = "overdue_notified_at")
     private Instant overdueNotifiedAt;
@@ -314,7 +330,7 @@ class Invoice extends BaseEntity {
         if (status != InvoiceStatus.CREATING) {
             return;
         }
-        xeroInvoiceId = xero.id();
+        sourceInvoiceId = xero.id();
         errorCode = null;
         applyFromXero(xero, now, today);
     }
@@ -455,8 +471,14 @@ class Invoice extends BaseEntity {
         return status;
     }
 
-    Optional<String> getXeroInvoiceId() {
-        return Optional.ofNullable(xeroInvoiceId);
+    /** The invoice's id where it is kept, as named by source; empty for one made in the CRM. */
+    Optional<String> getSourceInvoiceId() {
+        return Optional.ofNullable(sourceInvoiceId);
+    }
+
+    /** The id to ask Xero with: empty unless the invoice is kept in Xero and Xero has accepted it. */
+    Optional<String> xeroInvoiceId() {
+        return source == InvoiceSource.XERO ? Optional.ofNullable(sourceInvoiceId) : Optional.empty();
     }
 
     Optional<String> getInvoiceNumber() {

@@ -212,7 +212,7 @@ public class InvoiceService {
         Optional<Lists> lists =
                 xeroConnectionService.ready() ? Optional.of(invoiceFormService.lists(false)) : Optional.empty();
         Optional<XeroInvoiceDocument> fromXero =
-                lists.isPresent() ? invoice.getXeroInvoiceId().flatMap(invoiceFormService::document) : Optional.empty();
+                lists.isPresent() ? invoice.xeroInvoiceId().flatMap(invoiceFormService::document) : Optional.empty();
         return fromXero.map(document -> InvoiceDocuments.fromXero(invoice, document, lists))
                 .orElseGet(() -> fromCrm(invoice, lists, List.of()));
     }
@@ -315,7 +315,17 @@ public class InvoiceService {
     /** Asks Xero about the open invoices of the business now, instead of at the next hour. */
     public void syncNow() {
         CurrentMember member = currentUser.requireInvoiceMaker();
-        invoiceSyncJob.enqueue(member.tenantId());
+        invoiceSyncJob.enqueueForMember(member.tenantId());
+    }
+
+    /**
+     * An admin's full resync: the next sync, queued now, follows every open invoice by id (docs/adr/0015). Needs the
+     * role switch for settings.
+     */
+    public void fullSyncNow() {
+        CurrentMember member = currentUser.requireSettingsManager();
+        xeroConnectionService.requestFullSync();
+        invoiceSyncJob.enqueueFullSync(member.tenantId());
     }
 
     private static Subject project(UUID projectId) {
@@ -339,11 +349,11 @@ public class InvoiceService {
         return new InvoiceResponse(
                 invoice.getId(),
                 invoice.getSource(),
+                invoice.getSourceInvoiceId(),
                 invoice.getProjectId(),
                 invoice.getQuoteId(),
                 invoice.getStatus(),
                 invoice.getInvoiceNumber(),
-                invoice.getXeroInvoiceId(),
                 invoice.getSharePercent(),
                 invoice.getIssueDate(),
                 invoice.getDueDate(),

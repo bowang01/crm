@@ -146,8 +146,7 @@ function NotificationRow(props: {
   const formatDateTime = useFormatDateTime();
   const { notification } = props;
   const markRead = useMarkNotificationRead();
-  // A record the member can no longer open has no name, so there is nothing to open
-  const path = notification.recordName === undefined ? undefined : notificationPath(notification);
+  const path = notificationPath(notification);
   const text = t(`notification.types.${notification.type}`, {
     name: notification.recordName ?? t("notification.recordGone"),
   });

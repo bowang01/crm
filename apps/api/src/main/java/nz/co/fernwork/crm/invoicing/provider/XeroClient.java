@@ -1,6 +1,7 @@
 package nz.co.fernwork.crm.invoicing.provider;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -46,6 +47,18 @@ public interface XeroClient {
 
     /** The invoices with these Xero ids (at most 40); ids Xero does not know are missing from the answer. */
     List<XeroInvoice> getInvoices(String accessToken, String xeroTenantId, List<String> invoiceIds);
+
+    /** How many invoices one page of {@link #getChangedInvoices} holds. */
+    int CHANGED_PAGE_SIZE = 100;
+
+    /**
+     * One page (from 1) of the sales invoices this app made that changed since the moment (If-Modified-Since,
+     * docs/adr/0015). Invoices made in Xero itself or by other apps are not in it. {@code more} is true when the
+     * page was full, so the next one may hold more.
+     */
+    ChangedInvoices getChangedInvoices(String accessToken, String xeroTenantId, Instant since, int page);
+
+    record ChangedInvoices(List<XeroInvoice> invoices, boolean more) {}
 
     /** Moves an invoice to another of Xero's statuses. REJECTED when Xero does not allow it. */
     void changeInvoiceStatus(String accessToken, String xeroTenantId, String invoiceId, String status);

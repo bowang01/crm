@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import {
   getGetInvoicePdfUrl,
   useChangeInvoiceStatus,
+  useRefreshInvoice,
 } from "../api/generated/endpoints/invoice-controller/invoice-controller";
 import type { InvoiceResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
@@ -62,14 +63,29 @@ export function InvoiceActions({
       onSettled: () => refreshInvoices(queryClient),
     },
   });
+  const refresh = useRefreshInvoice({
+    mutation: {
+      onSuccess: () => {
+        notifications.show({ color: "green", message: t("invoice.refreshedOne") });
+      },
+      onError: (error) => {
+        notifications.show({ color: "red", message: t(apiErrorKey(error)) });
+      },
+      onSettled: () => refreshInvoices(queryClient),
+    },
+  });
   const changes = mayChange ? statusChanges(invoice) : [];
+  // Asks Xero now instead of waiting for the next sync (docs/adr/0015)
+  const refreshable =
+    mayChange && invoice.source === "XERO" && invoice.sourceInvoiceId !== undefined;
+  const busy = change.isPending || refresh.isPending;
   const others = changes.filter((to) => to !== "AUTHORISED");
   const payable = mayRecordPayments && invoice.status === "AUTHORISED" && invoice.amountDue > 0;
   const mayEdit = own && mayChange && project !== undefined && invoice.status === "DRAFT";
   const mayEmail =
     own && project !== undefined && (invoice.status === "AUTHORISED" || invoice.status === "PAID");
   const hasPdf = own && invoice.status !== "DELETED";
-  if (changes.length === 0 && !payable && !hasPdf) {
+  if (changes.length === 0 && !payable && !hasPdf && !refreshable) {
     return null;
   }
 
@@ -125,7 +141,7 @@ export function InvoiceActions({
         <Button
           size="compact-xs"
           variant="light"
-          disabled={change.isPending}
+          disabled={busy}
           onClick={() => {
             setDialog("pay");
           }}
@@ -133,14 +149,14 @@ export function InvoiceActions({
           {t("invoice.payment.record")}
         </Button>
       )}
-      {(others.length > 0 || hasPdf) && (
+      {(others.length > 0 || hasPdf || refreshable) && (
         <Menu position="bottom-end">
           <Menu.Target>
             <ActionIcon
               size="sm"
               variant="subtle"
               color="gray"
-              disabled={change.isPending}
+              disabled={busy}
               aria-label={t("invoice.more")}
             >
               <EllipsisVertical size={16} />
@@ -163,6 +179,15 @@ export function InvoiceActions({
                 }}
               >
                 {t("invoice.own.email")}
+              </Menu.Item>
+            )}
+            {refreshable && (
+              <Menu.Item
+                onClick={() => {
+                  refresh.mutate({ id: invoice.id });
+                }}
+              >
+                {t("invoice.refreshOne")}
               </Menu.Item>
             )}
             {hasPdf && (

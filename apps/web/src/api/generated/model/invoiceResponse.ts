@@ -23,9 +23,9 @@ export interface InvoiceResponse {
   quoteId?: string;
   sharePercent: number;
   source: InvoiceResponseSource;
+  sourceInvoiceId?: string;
   status: InvoiceResponseStatus;
   subtotalExclGst: number;
   totalInclGst: number;
   version: number;
-  xeroInvoiceId?: string;
 }

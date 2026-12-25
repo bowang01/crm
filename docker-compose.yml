@@ -70,6 +70,7 @@ services:
       # CRM_PUBLIC_BASE_URL + /api/v1/integrations/xero/callback
       CRM_INTEGRATIONS_XERO_CLIENT_ID: ${CRM_INTEGRATIONS_XERO_CLIENT_ID:-}
       CRM_INTEGRATIONS_XERO_CLIENT_SECRET: ${CRM_INTEGRATIONS_XERO_CLIENT_SECRET:-}
+      CRM_INTEGRATIONS_XERO_WEBHOOK_KEY: ${CRM_INTEGRATIONS_XERO_WEBHOOK_KEY:-}
     volumes:
       # Attachments (docs/adr/0005-file-storage.md); part of the backups
       - files-data:/data/files

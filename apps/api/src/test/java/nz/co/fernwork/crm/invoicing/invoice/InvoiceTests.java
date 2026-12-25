@@ -64,7 +64,7 @@ class InvoiceTests {
         assertThat(invoice.getTotal()).isEqualByComparingTo("115.00");
         assertThat(invoice.getAmountDue()).isEqualByComparingTo("115.00");
         assertThat(invoice.getAmountPaid()).isEqualByComparingTo("0");
-        assertThat(invoice.getXeroInvoiceId()).isEmpty();
+        assertThat(invoice.getSourceInvoiceId()).isEmpty();
     }
 
     @Test
@@ -74,10 +74,21 @@ class InvoiceTests {
         invoice.markCreated(xero("DRAFT", "2027-01-11", "115.00", "0.00"), NOW, TODAY);
 
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.DRAFT);
-        assertThat(invoice.getXeroInvoiceId()).contains("xero-1");
+        assertThat(invoice.getSourceInvoiceId()).contains("xero-1");
+        assertThat(invoice.xeroInvoiceId()).contains("xero-1");
         assertThat(invoice.getInvoiceNumber()).contains("INV-0001");
         assertThat(invoice.getDueDate()).isEqualTo(LocalDate.parse("2027-01-11"));
         assertThat(invoice.getLastSyncedAt()).contains(NOW);
+    }
+
+    @Test
+    void anInvoiceKeptInTheCrmHasNoIdToAskXeroWith() {
+        Invoice invoice = waiting().keptInCrm();
+
+        invoice.markCreated(xero("DRAFT", "2027-01-11", "115.00", "0.00"), NOW, TODAY);
+
+        assertThat(invoice.getSourceInvoiceId()).isEmpty();
+        assertThat(invoice.xeroInvoiceId()).isEmpty();
     }
 
     @Test

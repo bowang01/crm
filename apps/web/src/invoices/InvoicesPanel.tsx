@@ -179,10 +179,11 @@ export function InvoicesPanel({
                     }
                   />
                 )}
-                {invoice.xeroInvoiceId !== undefined &&
-                  !invoice.xeroInvoiceId.startsWith("li-") && (
+                {invoice.source === "XERO" &&
+                  invoice.sourceInvoiceId !== undefined &&
+                  !invoice.sourceInvoiceId.startsWith("li-") && (
                     <Anchor
-                      href={`https://go.xero.com/AccountsReceivable/View.aspx?InvoiceID=${invoice.xeroInvoiceId}`}
+                      href={`https://go.xero.com/AccountsReceivable/View.aspx?InvoiceID=${invoice.sourceInvoiceId}`}
                       target="_blank"
                       rel="noreferrer"
                       size="xs"

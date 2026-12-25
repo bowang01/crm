@@ -49,6 +49,7 @@ class InvoiceActionService {
     private final XeroRequests xeroRequests;
     private final XeroClient xeroClient;
     private final InvoiceNotificationService invoiceNotificationService;
+    private final XeroInvoiceCopier xeroInvoiceCopier;
     private final AuditLogService auditLogService;
     private final TenantProfileService tenantProfileService;
     private final CurrentUser currentUser;
@@ -63,6 +64,7 @@ class InvoiceActionService {
             XeroRequests xeroRequests,
             XeroClient xeroClient,
             InvoiceNotificationService invoiceNotificationService,
+            XeroInvoiceCopier xeroInvoiceCopier,
             AuditLogService auditLogService,
             TenantProfileService tenantProfileService,
             CurrentUser currentUser,
@@ -75,6 +77,7 @@ class InvoiceActionService {
         this.xeroRequests = xeroRequests;
         this.xeroClient = xeroClient;
         this.invoiceNotificationService = invoiceNotificationService;
+        this.xeroInvoiceCopier = xeroInvoiceCopier;
         this.auditLogService = auditLogService;
         this.tenantProfileService = tenantProfileService;
         this.currentUser = currentUser;
@@ -222,7 +225,7 @@ class InvoiceActionService {
     private InvoiceResponse claimed(UUID id, Function<Claim, InvoiceResponse> action) {
         Claim claim = transactionTemplate.execute(status -> {
             Invoice invoice = invoiceAccess.lock(id);
-            String xeroId = invoice.getXeroInvoiceId()
+            String xeroId = invoice.xeroInvoiceId()
                     .orElseThrow(() -> new CrmException(ErrorCode.CONFLICT, "The invoice is not in Xero yet"));
             invoice.startChange(clock.instant());
             return new Claim(xeroId, invoice.getPaymentRequestId());
@@ -316,6 +319,37 @@ class InvoiceActionService {
                                 projectId -> invoiceNotificationService.invoicePaid(invoice.getOwnerId(), projectId));
             }
             also.run();
+            invoiceRepository.flush();
+            return InvoiceService.response(invoice, today);
+        });
+    }
+
+    /**
+     * Asks Xero about one invoice now and saves its answer, instead of waiting for the sync (docs/adr/0015).
+     * CONFLICT when the invoice is not in Xero. No transaction is open while Xero is asked.
+     */
+    InvoiceResponse refresh(UUID id) {
+        currentUser.requireInvoiceMaker();
+        String xeroId = transactionTemplate.execute(status -> invoiceAccess
+                .open(id)
+                .xeroInvoiceId()
+                .orElseThrow(() -> new CrmException(ErrorCode.CONFLICT, "The invoice is not in Xero")));
+        Instant asked = clock.instant();
+        Optional<XeroInvoice> answer;
+        try {
+            answer =
+                    xeroRequests
+                            .call(access ->
+                                    xeroClient.getInvoices(access.token(), access.xeroTenantId(), List.of(xeroId)))
+                            .stream()
+                            .findFirst();
+        } catch (XeroException e) {
+            throw XeroRequests.forMember(e);
+        }
+        return transactionTemplate.execute(status -> {
+            LocalDate today = today();
+            Invoice invoice = invoiceAccess.lock(id);
+            xeroInvoiceCopier.copy(invoice, answer, asked, today);
             invoiceRepository.flush();
             return InvoiceService.response(invoice, today);
         });

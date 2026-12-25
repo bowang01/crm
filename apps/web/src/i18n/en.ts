@@ -146,6 +146,8 @@ export const en = {
       INVOICE_OVERDUE: "An invoice is overdue on {{name}}",
       INVOICE_PAID: "An invoice was paid on {{name}}",
       REPLY_RECEIVED: "A customer replied to your email on {{name}}",
+      XERO_SYNC_FAILING:
+        "Invoices are no longer updated from Xero. Open the Xero settings to see why.",
     },
   },
   notFound: {
@@ -911,11 +913,29 @@ export const en = {
       "The Xero account that invoice lines are booked to unless another is chosen, for example 200.",
     accountInvalid:
       "Enter an account code of up to 10 letters, digits, dots, dashes or underscores",
+    sync: {
+      never: "Invoices have not been updated from Xero yet.",
+      last: "Invoices were last updated from Xero at {{time}}.",
+      full: "Update all invoices from Xero",
+      fullQueued: "Asking Xero about every open invoice",
+      problem: {
+        RECONNECT:
+          "Xero no longer accepts the connection, so invoices are not updated. Connect again to continue.",
+        RATE_LIMITED:
+          "Xero has asked the CRM to slow down for a while, so invoices are updated later than usual.",
+        UNAVAILABLE:
+          "Xero could not be reached for a few hours, so invoices are not up to date. The CRM keeps trying.",
+        REFUSED:
+          "Xero refused to send the invoices, so they are not up to date. Try again later or contact support.",
+      },
+    },
   },
   invoice: {
     title: "Invoices",
     create: "Make invoice",
     refresh: "Refresh from Xero",
+    refreshOne: "Refresh from Xero",
+    refreshedOne: "The invoice now shows what Xero has",
     syncQueued: "Asking Xero for the latest status",
     created: "The invoice is being made in Xero",
     empty: "No invoices yet",

@@ -2,6 +2,7 @@ package nz.co.fernwork.crm.invoicing.provider;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,5 +45,16 @@ class XeroConfiguration {
                 clientId,
                 clientSecret,
                 scopes);
+    }
+
+    @Bean
+    XeroWebhookKey xeroWebhookKey(
+            @Value("${crm.integrations.xero.client-id:}") String clientId,
+            @Value("${crm.integrations.xero.webhook-key:}") String webhookKey,
+            Environment environment) {
+        if (clientId.isBlank() && webhookKey.isBlank() && environment.acceptsProfiles(Profiles.of("dev", "test"))) {
+            return new XeroWebhookKey(Optional.of(XeroWebhookKey.LOCAL_KEY));
+        }
+        return new XeroWebhookKey(Optional.of(webhookKey.strip()).filter(text -> !text.isEmpty()));
     }
 }

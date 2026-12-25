@@ -1,5 +1,6 @@
 package nz.co.fernwork.crm.invoicing.provider;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import nz.co.fernwork.crm.shared.web.CrmException;
@@ -72,6 +73,11 @@ public class UnavailableXeroClient implements XeroClient {
 
     @Override
     public List<XeroInvoice> getInvoices(String accessToken, String xeroTenantId, List<String> invoiceIds) {
+        throw notConfigured();
+    }
+
+    @Override
+    public ChangedInvoices getChangedInvoices(String accessToken, String xeroTenantId, Instant since, int page) {
         throw notConfigured();
     }
 
