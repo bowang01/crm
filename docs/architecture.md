@@ -234,12 +234,12 @@ A lifecycle stage, lead source, enquiry type or service in use cannot be deleted
 
 ## Logging
 
-Request logs leave out the query string because search terms can be personal information. The production proxies (Caddy, nginx) must do the same. Do not log SQL parameters.
+Request logs leave out the query string because search terms can be personal information. The production proxies (global-nginx, the web container's nginx) must do the same, and must not log the path of `/api/v1/public/`, `/q/` and `/r/`, which carry keys and tokens (docs/adr/0016). Do not log SQL parameters.
 
 ## Before the first production deployment
 
-- Configure forwarded headers for the proxies, so the audit log stores the real IP address
+- Done (docs/adr/0016): forwarded headers, so the audit log and the limits per address see the real IP address. global-nginx overwrites `X-Forwarded-For` with `$remote_addr`, the web container appends its own, and Tomcat in the prod profile trusts only private addresses as proxies. The web container logs `/api/v1/public/` requests without their path; global-nginx must not log them either
 - Add a rate limit per IP address to the login endpoint (it needs the real address)
 - The delivery webhooks of the email and SMS providers (ADR 0007) are reachable from the internet over HTTPS at `/api/v1/public/messages/`; the proxies must not write the path of `/api/v1/public/` requests to their access logs
-- The pool intake (ADR 0006) needs the same real address for its limit per source and address. The proxies must overwrite the forwarded address with the one they see (`$remote_addr`, not `$proxy_add_x_forwarded_for`, which keeps what a client sent), and must not write the path of `/api/v1/public/` requests to their access logs, because the intake key is in it
+- The pool intake (ADR 0006) needs the same real address for its limit per source and address. The proxy at the edge (global-nginx) must overwrite the forwarded address with the one it sees (`$remote_addr`, not `$proxy_add_x_forwarded_for`, which keeps what a client sent), and must not write the path of `/api/v1/public/` requests to their access logs, because the intake key is in it
 - Lead ads (ADR 0013): `/api/v1/public/google-leads` and `/api/v1/public/meta/webhook` must be reachable over HTTPS. The Meta app needs App Review (Advanced Access for the Page and lead permissions) and Business Verification before businesses other than the app's own testers can connect

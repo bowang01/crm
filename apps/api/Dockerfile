@@ -17,5 +17,7 @@ WORKDIR /app
 COPY --from=build /build/target/crm-api-*.jar app.jar
 USER app
 EXPOSE 8080
-# The VPS is shared with PostgreSQL and the web server: size the heap from the container limit
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+# The VPS is shared with other projects: size the heap from the container limit (1 GB in
+# deploy/docker-compose.prod.yml). 60% leaves room for metaspace, threads and buffers, so the container
+# is not killed for going over its limit
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-jar", "/app/app.jar"]

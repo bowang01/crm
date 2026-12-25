@@ -1,4 +1,4 @@
-# Local development services. Production has its own compose file.
+# Local development services. Production: deploy/docker-compose.prod.yml (docs/adr/0016).
 # The whole app: docker compose up -d --build, then http://localhost:8082
 name: crm
 
@@ -74,6 +74,10 @@ services:
     volumes:
       # Attachments (docs/adr/0005-file-storage.md); part of the backups
       - files-data:/data/files
+    # web reaches the api as crm-api (apps/web/nginx.conf), the same name as in production
+    networks:
+      default:
+        aliases: [crm-api]
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
     healthcheck:
