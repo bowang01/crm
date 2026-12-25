@@ -113,6 +113,8 @@ class SessionMemberFilter extends OncePerRequestFilter {
         return path.startsWith("/api/")
                 && !path.startsWith("/api/v1/auth/")
                 && !path.equals("/api/v1/session")
-                && !path.startsWith("/api/v1/session/");
+                && !path.startsWith("/api/v1/session/")
+                // The platform area works with no tenant; PlatformService checks the platform admin (ADR 0017)
+                && !path.startsWith("/api/v1/platform/");
     }
 }

@@ -423,6 +423,27 @@
         "tags" : [ "attachment-controller" ]
       }
     },
+    "/api/v1/auth/account-setup" : {
+      "post" : {
+        "operationId" : "setUpAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountSetupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -3979,6 +4000,146 @@
         "tags" : [ "notification-controller" ]
       }
     },
+    "/api/v1/platform/tenants" : {
+      "get" : {
+        "operationId" : "listTenants",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePlatformTenantResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      },
+      "post" : {
+        "operationId" : "openTenant",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenTenantRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpenTenantResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/admins/{userId}/setup-link" : {
+      "post" : {
+        "operationId" : "newSetupLink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SetupLinkResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/status" : {
+      "put" : {
+        "operationId" : "changeStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeTenantStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
     "/api/v1/pool" : {
       "get" : {
         "operationId" : "listPoolEnquiries",
@@ -6442,6 +6603,22 @@
   },
   "components" : {
     "schemas" : {
+      "AccountSetupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password", "token" ]
+      },
       "ActivityResponse" : {
         "type" : "object",
         "properties" : {
@@ -6501,6 +6678,26 @@
           }
         },
         "required" : [ "id", "name" ]
+      },
+      "Admin" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "passwordSet" : {
+            "type" : "boolean",
+            "description" : "False until the admin has used their set-up link"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "email", "name", "passwordSet", "userId" ]
       },
       "AnswerQuoteRequest" : {
         "type" : "object",
@@ -6897,6 +7094,16 @@
           }
         },
         "required" : [ "status", "version" ]
+      },
+      "ChangeTenantStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "TRIAL", "ACTIVE", "SUSPENDED" ]
+          }
+        },
+        "required" : [ "status" ]
       },
       "ChecklistItemRequest" : {
         "type" : "object",
@@ -9648,6 +9855,49 @@
         },
         "required" : [ "createdAt", "id", "read", "type" ]
       },
+      "OpenTenantRequest" : {
+        "type" : "object",
+        "properties" : {
+          "adminEmail" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 256,
+            "minLength" : 0
+          },
+          "adminName" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "TRIAL or ACTIVE; a business is not opened suspended",
+            "enum" : [ "TRIAL", "ACTIVE", "SUSPENDED" ]
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "adminEmail", "adminName", "name", "status" ]
+      },
+      "OpenTenantResponse" : {
+        "type" : "object",
+        "properties" : {
+          "setupToken" : {
+            "type" : "string"
+          },
+          "tenantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "tenantId" ]
+      },
       "PackageLine" : {
         "type" : "object",
         "properties" : {
@@ -10180,6 +10430,30 @@
         },
         "required" : [ "items", "page", "pageSize", "total" ]
       },
+      "PageResponsePlatformTenantResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlatformTenantResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
       "PageResponsePoolEnquiryResponse" : {
         "type" : "object",
         "properties" : {
@@ -10420,6 +10694,44 @@
           }
         },
         "required" : [ "deleted", "id", "name" ]
+      },
+      "PlatformTenantResponse" : {
+        "type" : "object",
+        "properties" : {
+          "activeMembers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "admins" : {
+            "type" : "array",
+            "description" : "The active members with the Admin role, the operator's contacts",
+            "items" : {
+              "$ref" : "#/components/schemas/Admin"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "TRIAL", "ACTIVE", "SUSPENDED" ]
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "activeMembers", "admins", "createdAt", "id", "name", "plan", "status", "timeZone" ]
       },
       "PoolEnquiryResponse" : {
         "type" : "object",
@@ -11870,6 +12182,15 @@
         },
         "required" : [ "tenants", "user" ]
       },
+      "SetupLinkResponse" : {
+        "type" : "object",
+        "properties" : {
+          "setupToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "setupToken" ]
+      },
       "SignChecklistRequest" : {
         "type" : "object",
         "properties" : {
@@ -12601,9 +12922,13 @@
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "platformAdmin" : {
+            "type" : "boolean",
+            "description" : "May open the platform area (docs/adr/0017)"
           }
         },
-        "required" : [ "displayName", "email", "id" ]
+        "required" : [ "displayName", "email", "id", "platformAdmin" ]
       },
       "WinLeadRequest" : {
         "type" : "object",

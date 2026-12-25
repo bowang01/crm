@@ -50,6 +50,11 @@ jobrunr:
 crm:
   files:
     root: ${CRM_FILES_ROOT:/data/files}
+  # The first platform admin (docs/adr/0017), made at start only while there is none; empty does nothing
+  platform-admin:
+    email: ${CRM_PLATFORM_ADMIN_EMAIL:}
+    name: ${CRM_PLATFORM_ADMIN_NAME:}
+    password: ${CRM_PLATFORM_ADMIN_PASSWORD:}
 
 server:
   port: 8080

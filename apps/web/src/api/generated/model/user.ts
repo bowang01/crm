@@ -9,4 +9,6 @@ export interface User {
   displayName: string;
   email: string;
   id: string;
+  /** May open the platform area (docs/adr/0017) */
+  platformAdmin: boolean;
 }

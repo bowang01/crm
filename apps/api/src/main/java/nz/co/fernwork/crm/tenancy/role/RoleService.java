@@ -25,6 +25,12 @@ public class RoleService {
         roleRepository.save(Role.administrator());
     }
 
+    /** The fixed Admin role of the current tenant, found by its admin flag, not by its name. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID administratorRoleId() {
+        return roleRepository.findAdministratorId().orElseThrow(() -> new IllegalStateException("No Admin role"));
+    }
+
     /** Role ids by name, for setting up members. */
     @Transactional(readOnly = true)
     public Map<String, UUID> findRoleIdsByName() {

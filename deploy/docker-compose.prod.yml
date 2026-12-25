@@ -42,6 +42,11 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       # The address customers open links on, and the base of every callback registered at Xero, Meta and Microsoft
       CRM_PUBLIC_BASE_URL: ${CRM_PUBLIC_BASE_URL:-https://crm.bowang.tech}
+      # The first platform admin, made at start only while there is none (docs/adr/0017); can be emptied after
+      # the first start. The password needs 12 characters or more
+      CRM_PLATFORM_ADMIN_EMAIL: ${CRM_PLATFORM_ADMIN_EMAIL:-}
+      CRM_PLATFORM_ADMIN_NAME: ${CRM_PLATFORM_ADMIN_NAME:-}
+      CRM_PLATFORM_ADMIN_PASSWORD: ${CRM_PLATFORM_ADMIN_PASSWORD:-}
       # Encrypts the stored Xero, Meta and Microsoft tokens. Keep a copy outside the VPS: without it every
       # connection has to be made again. Needed once any app id below is set
       CRM_INTEGRATIONS_TOKEN_KEY: ${CRM_INTEGRATIONS_TOKEN_KEY:-}

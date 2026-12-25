@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.web.ClientAddress;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.auth.dto.SessionResponse;
@@ -41,7 +42,7 @@ class SessionController {
     SessionResponse switchTenant(
             @Valid @RequestBody SwitchTenantRequest body, HttpServletRequest request, HttpServletResponse response) {
         UUID userId = userId();
-        sessionService.enterTenant(userId, body.tenantId(), HttpSessionService.clientAddress(request));
+        sessionService.enterTenant(userId, body.tenantId(), ClientAddress.of(request));
         httpSessionService.enterTenant(body.tenantId(), request, response);
         return sessionService.describeSession(userId, Optional.of(body.tenantId()));
     }

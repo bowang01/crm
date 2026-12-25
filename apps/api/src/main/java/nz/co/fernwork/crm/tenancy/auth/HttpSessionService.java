@@ -3,8 +3,6 @@ package nz.co.fernwork.crm.tenancy.auth;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -97,14 +95,5 @@ class HttpSessionService {
     static boolean isExpired(HttpSession session, Instant now) {
         return !(session.getAttribute(SIGNED_IN_AT_ATTRIBUTE) instanceof Long signedInAt)
                 || Instant.ofEpochMilli(signedInAt).plus(MAX_AGE).isBefore(now);
-    }
-
-    /** The client address for the audit log. Behind the proxies this needs forwarded headers (architecture.md). */
-    static Optional<InetAddress> clientAddress(HttpServletRequest request) {
-        try {
-            return Optional.of(InetAddress.getByName(request.getRemoteAddr()));
-        } catch (UnknownHostException e) {
-            return Optional.empty();
-        }
     }
 }

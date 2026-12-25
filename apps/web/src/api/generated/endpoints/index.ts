@@ -21,6 +21,7 @@ export * from './message-template-controller/message-template-controller';
 export * from './meta-page-controller/meta-page-controller';
 export * from './meta-webhook-controller/meta-webhook-controller';
 export * from './notification-controller/notification-controller';
+export * from './platform-controller/platform-controller';
 export * from './pool-controller/pool-controller';
 export * from './pool-intake-controller/pool-intake-controller';
 export * from './privacy-request-controller/privacy-request-controller';

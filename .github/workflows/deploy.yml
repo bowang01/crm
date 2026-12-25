@@ -6,8 +6,8 @@ name: Deploy
 #
 # Repository settings → Environments → production:
 #   Deployment branches: develop and main only, so a feature branch cannot reach production
-#   secrets   HOSTINGER_API_KEY (hPanel → API), DB_PASSWORD, and the integration secrets used below
-#   variables HOSTINGER_VM_ID, optional CRM_PUBLIC_BASE_URL and the non-secret integration values used below
+#   secrets   HOSTINGER_API_KEY (hPanel → API), DB_PASSWORD, CRM_PLATFORM_ADMIN_PASSWORD, and the integration secrets used below
+#   variables HOSTINGER_VM_ID, CRM_PLATFORM_ADMIN_EMAIL and _NAME, optional CRM_PUBLIC_BASE_URL and the non-secret integration values used below
 # Kept in the environment, not in the repository, so no other workflow can read them. A secret or variable
 # that is not set arrives empty, which leaves that integration switched off.
 # The values become KEY=value lines for compose: use letters and digits only in passwords and secrets (base64
@@ -48,6 +48,9 @@ jobs:
             CRM_GIT_REF=${{ github.sha }}
             DB_PASSWORD=${{ secrets.DB_PASSWORD }}
             CRM_PUBLIC_BASE_URL=${{ vars.CRM_PUBLIC_BASE_URL || 'https://crm.bowang.tech' }}
+            CRM_PLATFORM_ADMIN_EMAIL=${{ vars.CRM_PLATFORM_ADMIN_EMAIL }}
+            CRM_PLATFORM_ADMIN_NAME=${{ vars.CRM_PLATFORM_ADMIN_NAME }}
+            CRM_PLATFORM_ADMIN_PASSWORD=${{ secrets.CRM_PLATFORM_ADMIN_PASSWORD }}
             CRM_INTEGRATIONS_TOKEN_KEY=${{ secrets.CRM_INTEGRATIONS_TOKEN_KEY }}
             CRM_INTEGRATIONS_XERO_CLIENT_ID=${{ vars.CRM_INTEGRATIONS_XERO_CLIENT_ID }}
             CRM_INTEGRATIONS_XERO_CLIENT_SECRET=${{ secrets.CRM_INTEGRATIONS_XERO_CLIENT_SECRET }}

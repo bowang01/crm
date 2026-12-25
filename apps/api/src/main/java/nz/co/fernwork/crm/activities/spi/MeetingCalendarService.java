@@ -87,8 +87,9 @@ public class MeetingCalendarService {
         return jdbcClient
                 .sql("""
                         select distinct tenant_id from meetings
-                        where calendar_sync_state = 'PENDING'
-                           or (calendar_sync_state = 'SYNCING' and updated_at < :stale)
+                        where (calendar_sync_state = 'PENDING'
+                           or (calendar_sync_state = 'SYNCING' and updated_at < :stale))
+                          and tenant_id in (select id from tenants where deleted_at is null and status <> 'SUSPENDED')
                         """)
                 .param("stale", utc(clock.instant().minusSeconds(STALE_MINUTES * 60)))
                 .query(UUID.class)

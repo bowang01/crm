@@ -9,6 +9,8 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
 
 /** A customer business. A platform table: it has no tenant_id and is not filtered by tenant. */
 @Entity
@@ -66,6 +68,37 @@ public class Tenant {
         this.locale = "en-NZ";
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    /**
+     * A business a platform admin opens (docs/adr/0017): its name, time zone and whether it starts on trial.
+     * SUSPENDED is not a way to start.
+     */
+    static Tenant open(UUID id, String name, String timeZone, TenantStatus status, Instant now) {
+        if (status == TenantStatus.SUSPENDED) {
+            throw new IllegalArgumentException("A business is opened on trial or active");
+        }
+        Tenant tenant = new Tenant(id, name, now);
+        tenant.timeZone = timeZone;
+        tenant.status = status;
+        return tenant;
+    }
+
+    /**
+     * A platform admin moves the business between trial, active and suspended. Returns whether anything changed.
+     * Suspended, nobody can enter it and its jobs and public addresses stop; nothing is deleted.
+     */
+    boolean changeStatus(TenantStatus newStatus, Instant now) {
+        if (status == newStatus) {
+            return false;
+        }
+        // A trial becomes active, either is suspended, a suspended one comes back as either; active never goes back
+        if (status == TenantStatus.ACTIVE && newStatus == TenantStatus.TRIAL) {
+            throw new CrmException(ErrorCode.CONFLICT, "An active business does not go back to trial");
+        }
+        status = newStatus;
+        updatedAt = now;
+        return true;
     }
 
     /** The business name; the caller checks it. Only TenantProfileService calls it. */

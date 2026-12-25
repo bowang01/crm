@@ -335,6 +335,11 @@ function UserMenu() {
               {t(accepting ? "nav.pauseEnquiries" : "nav.resumeEnquiries")}
             </Menu.Item>
           )}
+          {user.platformAdmin && (
+            <Menu.Item component={Link} to="/platform">
+              {t("platform.title")}
+            </Menu.Item>
+          )}
           <Menu.Item onClick={signOut}>{t("nav.signOut")}</Menu.Item>
         </Menu.Dropdown>
       </Menu>

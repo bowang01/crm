@@ -39,6 +39,8 @@ public enum ErrorCode {
     INVOICE_GST_DETAILS(HttpStatus.CONFLICT),
     INVOICE_BUYER_DETAILS(HttpStatus.CONFLICT),
     INVOICE_SOURCE_CHANGED(HttpStatus.CONFLICT),
+    /** A set-up link that is unknown, used, replaced or expired (docs/adr/0017). */
+    SETUP_LINK_INVALID(HttpStatus.GONE),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final HttpStatus status;

@@ -20,6 +20,24 @@ interface UserAccountRepository extends Repository<UserAccount, UUID> {
     @Query("select count(u) > 0 from UserAccount u where u.id = :id and u.active and u.deletedAt is null")
     boolean isActive(UUID id);
 
+    /** Active, not deleted and a platform admin; checked on every request to the platform area. */
+    @Query("""
+            select count(u) > 0 from UserAccount u
+            where u.id = :id and u.platformAdmin and u.active and u.deletedAt is null
+            """)
+    boolean isPlatformAdmin(UUID id);
+
+    /** A platform admin who can sign in: active, not deleted, with a password. */
+    @Query("""
+            select count(u) > 0 from UserAccount u
+            where u.platformAdmin and u.active and u.deletedAt is null and u.passwordHash is not null
+            """)
+    boolean existsPlatformAdmin();
+
+    /** Deleted users too: the unique index on lower(email) covers every row. */
+    @Query("select count(u) > 0 from UserAccount u where lower(u.email) = lower(:email)")
+    boolean existsAnyByEmail(String email);
+
     /**
      * Counts a sign-in attempt before the password is checked, in one short statement, so parallel
      * attempts cannot pass the limit. The attempt that reaches the limit also sets the lockout, which

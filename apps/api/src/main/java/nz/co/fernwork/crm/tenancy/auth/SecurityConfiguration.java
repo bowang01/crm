@@ -113,7 +113,8 @@ class SecurityConfiguration {
                         .ignoringRequestMatchers(PUBLIC_LINK_PATHS))
                 .cors(cors -> cors.configurationSource(publicIntakeCors()))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
-                .authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
+                .authorizeHttpRequests(requests -> requests.requestMatchers(
+                                HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/account-setup")
                         .permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,

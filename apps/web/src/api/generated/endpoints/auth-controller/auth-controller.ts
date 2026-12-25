@@ -15,6 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccountSetupRequest,
   SessionResponse,
   SignInRequest
 } from '../../model';
@@ -46,7 +47,74 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
 };
 
 
-export const getLoginUrl = () => {
+export const getSetUpAccountUrl = () => {
+
+
+
+
+  return `/api/v1/auth/account-setup`
+}
+
+export const setUpAccount = async (accountSetupRequest: AccountSetupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSetUpAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(accountSetupRequest)
+  }
+);}
+
+
+
+
+
+export const getSetUpAccountMutationKey = () => ['setUpAccount'] as const;
+
+export const getSetUpAccountMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setUpAccount>>, TError,SetUpAccountMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setUpAccount>>, TError,SetUpAccountMutationVariables, TContext> => {
+
+const mutationKey = getSetUpAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setUpAccount>>, SetUpAccountMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setUpAccount(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetUpAccountMutationResult = NonNullable<Awaited<ReturnType<typeof setUpAccount>>>
+    export type SetUpAccountMutationBody = AccountSetupRequest
+    export type SetUpAccountMutationError = unknown
+    export type SetUpAccountMutationVariables = {data: AccountSetupRequest}
+
+    export const useSetUpAccount = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setUpAccount>>, TError,SetUpAccountMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setUpAccount>>,
+        TError,
+        SetUpAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetUpAccountMutationOptions(options), queryClient);
+    }
+    export const getLoginUrl = () => {
 
 
 
