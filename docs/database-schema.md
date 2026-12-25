@@ -9,7 +9,7 @@ Status: the phase 1 tables are created by apps/api/src/main/resources/db/migrati
 | 1   | tenants                   | Customer businesses                                    | Platform | 1     |
 | 2   | users                     | Sign-in accounts, shared by all tenants                | Platform | 1     |
 | 3   | user_logins               | Microsoft and Google sign-in links                     | Platform | 1     |
-| 4   | user_tokens               | One-time links: confirm email, reset password          | Platform | 1     |
+| 4   | user_tokens               | One-time links: account set-up (later email, password) | Platform | 1     |
 | 5   | audit_logs                | Security-relevant actions                              | Platform | 1     |
 | 6   | tenant_settings           | Company profile, GST, numbering, lifecycle choices     | Shared   | 1     |
 | 7   | roles                     | Roles of a tenant and what they may do                 | Shared   | 1     |
@@ -53,6 +53,7 @@ Status: the phase 1 tables are created by apps/api/src/main/resources/db/migrati
 | 44  | project_checklist_items   | Items of a project checklist                           | Child    | 2     |
 | 45  | conversations             | One email exchange with one outside address            | Owned    | 2     |
 | 46  | meta_pages                | Facebook Pages a business connected for lead ads       | Shared   | 2     |
+| 47  | platform_audit_logs       | What platform admins did (ADR 0017)                    | Platform | 2     |
 
 - Phase 2, not designed in detail yet: billing (Stripe), custom fields, two-factor sign-in.
 - Spring Session and JobRunr bring their own tables. They go in separate `session` and `jobs` schemas and are not described here.
@@ -119,20 +120,21 @@ Creating a tenant also creates its tenant_settings row, the roles Sales rep, Man
 
 One row per person. The same account can join several tenants, so nothing tenant-specific is stored here.
 
-| Column                 | Type         | Null | Notes                                              |
-| ---------------------- | ------------ | ---- | -------------------------------------------------- |
-| id                     | uuid         | no   | Primary key                                        |
-| email                  | varchar(256) | no   |                                                    |
-| email_confirmed        | boolean      | no   | Default false                                      |
-| password_hash          | text         | yes  | Null when only Microsoft or Google sign-in is used |
-| access_failed_count    | integer      | no   | Failed sign-ins since the last successful one      |
-| lockout_end            | timestamptz  | yes  | Sign-in is refused until then                      |
-| display_name           | varchar(200) | no   |                                                    |
-| is_active              | boolean      | no   | False blocks sign-in to every tenant               |
-| last_login_at          | timestamptz  | yes  |                                                    |
-| created_at, updated_at | timestamptz  | no   |                                                    |
-| deleted_at             | timestamptz  | yes  |                                                    |
-| version                | integer      | no   |                                                    |
+| Column                 | Type         | Null | Notes                                                                             |
+| ---------------------- | ------------ | ---- | --------------------------------------------------------------------------------- |
+| id                     | uuid         | no   | Primary key                                                                       |
+| email                  | varchar(256) | no   |                                                                                   |
+| email_confirmed        | boolean      | no   | Default false                                                                     |
+| password_hash          | text         | yes  | Null when only Microsoft or Google sign-in is used                                |
+| access_failed_count    | integer      | no   | Failed sign-ins since the last successful one                                     |
+| lockout_end            | timestamptz  | yes  | Sign-in is refused until then                                                     |
+| display_name           | varchar(200) | no   |                                                                                   |
+| is_active              | boolean      | no   | False blocks sign-in to every tenant                                              |
+| last_login_at          | timestamptz  | yes  |                                                                                   |
+| platform_admin         | boolean      | no   | Default false. Opens and suspends businesses (ADR 0017); not a role of any tenant |
+| created_at, updated_at | timestamptz  | no   |                                                                                   |
+| deleted_at             | timestamptz  | yes  |                                                                                   |
+| version                | integer      | no   |                                                                                   |
 
 - Unique: lower(email), across all tenants.
 - Roles are stored on tenant_memberships.
@@ -153,19 +155,36 @@ user_logins: one row per linked Microsoft or Google account.
 
 Unique: (provider, subject). Index: (user_id).
 
-user_tokens: one row per link sent by email.
+user_tokens: one row per one-time link for a user.
 
-| Column     | Type         | Null | Notes                                 |
-| ---------- | ------------ | ---- | ------------------------------------- |
-| id         | uuid         | no   | Primary key                           |
-| user_id    | uuid         | no   | FK to users                           |
-| purpose    | varchar(30)  | no   | CONFIRM_EMAIL, RESET_PASSWORD         |
-| token_hash | varchar(128) | no   | Unique; the raw token is never stored |
-| expires_at | timestamptz  | no   |                                       |
-| used_at    | timestamptz  | yes  |                                       |
-| created_at | timestamptz  | no   |                                       |
+| Column     | Type         | Null | Notes                                                                                                                  |
+| ---------- | ------------ | ---- | ---------------------------------------------------------------------------------------------------------------------- |
+| id         | uuid         | no   | Primary key                                                                                                            |
+| user_id    | uuid         | no   | FK to users                                                                                                            |
+| purpose    | varchar(30)  | no   | ACCOUNT_SETUP (first password of a new business admin, 7 days, ADR 0017); CONFIRM_EMAIL and RESET_PASSWORD are planned |
+| token_hash | varchar(128) | no   | Unique; SHA-256 of the token, hex. The raw token is never stored                                                       |
+| expires_at | timestamptz  | no   |                                                                                                                        |
+| used_at    | timestamptz  | yes  | Also set when a newer link of the same purpose replaces it                                                             |
+| created_at | timestamptz  | no   |                                                                                                                        |
 
 Index: (user_id).
+
+### platform_audit_logs
+
+What platform admins did (ADR 0017). No tenant_id: it belongs to no tenant. Append-only: rows are never updated or deleted.
+
+| Column             | Type        | Null | Notes                                                                                                            |
+| ------------------ | ----------- | ---- | ---------------------------------------------------------------------------------------------------------------- |
+| id                 | uuid        | no   | Primary key                                                                                                      |
+| user_id            | uuid        | yes  | FK to users. Who did it; for PLATFORM_ADMIN_CREATED the admin made at start, for ACCOUNT_SET_UP the new admin    |
+| action             | varchar(60) | no   | PLATFORM_ADMIN_CREATED, PLATFORM_LOGIN, TENANT_OPENED, TENANT_STATUS_CHANGED, SETUP_LINK_CREATED, ACCOUNT_SET_UP |
+| affected_tenant_id | uuid        | yes  | FK to tenants: the business it was about                                                                         |
+| affected_user_id   | uuid        | yes  | FK to users: the admin a set-up link is for                                                                      |
+| new_status         | varchar(20) | yes  | For TENANT_STATUS_CHANGED: the status the business moved to (TRIAL, ACTIVE, SUSPENDED)                           |
+| ip_address         | inet        | yes  |                                                                                                                  |
+| occurred_at        | timestamptz | no   |                                                                                                                  |
+
+Indexes: (occurred_at desc), (affected_tenant_id), (user_id).
 
 ### audit_logs
 

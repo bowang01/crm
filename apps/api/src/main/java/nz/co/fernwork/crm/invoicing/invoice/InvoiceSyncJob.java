@@ -446,7 +446,7 @@ public class InvoiceSyncJob {
                         select distinct i.tenant_id from invoices i
                         join xero_connections c on c.tenant_id = i.tenant_id
                              and c.deleted_at is null and c.status = 'ACTIVE'
-                        where i.deleted_at is null and i.source = 'XERO' and (
+                        where i.deleted_at is null and i.source = 'XERO' and i.tenant_id in (select id from tenants where deleted_at is null and status <> 'SUSPENDED') and (
                               (i.status in ('DRAFT', 'SUBMITTED', 'AUTHORISED') and i.source_invoice_id is not null)
                            or i.paid_at >= now() - interval '60 days'
                            or (i.status = 'CREATING' and i.updated_at < now() - interval '15 minutes'))
@@ -454,6 +454,7 @@ public class InvoiceSyncJob {
                         select i.tenant_id from invoices i
                         where i.deleted_at is null and i.source = 'CRM' and i.status = 'AUTHORISED'
                           and i.overdue_notified_at is null and i.due_date <= current_date
+                          and i.tenant_id in (select id from tenants where deleted_at is null and status <> 'SUSPENDED')
                         """).query(UUID.class).list();
     }
 }

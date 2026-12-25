@@ -43,6 +43,10 @@ public class UserAccount {
     @Column(name = "is_active", nullable = false)
     private boolean active;
 
+    /** Opens and suspends businesses (docs/adr/0017); not a role of any tenant. */
+    @Column(name = "platform_admin", nullable = false)
+    private boolean platformAdmin;
+
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
@@ -84,6 +88,33 @@ public class UserAccount {
 
     Optional<String> getPasswordHash() {
         return Optional.ofNullable(passwordHash);
+    }
+
+    /** Whether the user has chosen a password; a new admin has not until they use their set-up link. */
+    boolean hasPassword() {
+        return passwordHash != null;
+    }
+
+    /**
+     * The first password, chosen through a set-up link (docs/adr/0017). Only for a user without one: a set-up link
+     * never replaces a password somebody already chose.
+     */
+    void setFirstPassword(String newPasswordHash, Instant now) {
+        if (passwordHash != null) {
+            throw new IllegalStateException("The user already has a password");
+        }
+        this.passwordHash = newPasswordHash;
+        this.updatedAt = now;
+    }
+
+    boolean isPlatformAdmin() {
+        return platformAdmin;
+    }
+
+    /** Makes the user a platform admin; the password stays as it is. */
+    void grantPlatformAdmin(Instant now) {
+        this.platformAdmin = true;
+        this.updatedAt = now;
     }
 
     /** Active and not deleted: may sign in. */

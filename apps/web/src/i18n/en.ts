@@ -49,6 +49,62 @@ export const en = {
     intro: "You work for more than one business. Which one do you want to open?",
     none: "Your account is not active in any business. Ask the business admin to invite you again.",
   },
+  platform: {
+    title: "Platform",
+    intro: "The businesses on the CRM. Open a new one, or suspend and reactivate one.",
+    toBusinesses: "My businesses",
+    search: "Search businesses",
+    empty: "No businesses yet. Open the first one.",
+    noMatch: "No business matches this search.",
+    admins: "Admins",
+    members: "Active members",
+    created: "Opened",
+    status: { TRIAL: "Trial", ACTIVE: "Active", SUSPENDED: "Suspended" },
+    activate: "Make active",
+    reactivate: "Reactivate",
+    suspend: "Suspend",
+    suspendTitle: "Suspend {{name}}?",
+    suspendText:
+      "Nobody can enter the business, and its jobs and public links stop (unsubscribe links keep working). Nothing is deleted; you can reactivate it later.",
+    newLink: "New set-up link",
+    open: {
+      button: "Open a business",
+      title: "Open a business",
+      name: "Business name",
+      timeZone: "Time zone",
+      timeZoneHint: "A region time zone, such as Pacific/Auckland",
+      timeZoneRequired: "Enter a time zone",
+      status: "Start as",
+      adminName: "Admin's name",
+      adminEmail: "Admin's email",
+      adminEmailHint:
+        "Someone who already signs in simply finds the business. Someone still waiting to set a password gets a new link, and their older link stops working.",
+      submit: "Open business",
+      done: "Business opened",
+    },
+    link: {
+      title: "Set-up link",
+      intro:
+        "Send this link to the new admin. With it they choose their password; it works once, for 7 days.",
+      once: "The link is shown only now. If it gets lost, make a new one from the list.",
+      copy: "Copy link",
+      copied: "Copied",
+    },
+  },
+  accountSetup: {
+    title: "Choose your password",
+    intro:
+      "Choose a password of at least {{count}} characters. You sign in with it and your email.",
+    password: "Password",
+    confirm: "Password again",
+    tooShort: "Use at least {{count}} characters",
+    mismatch: "The two passwords are not the same",
+    submit: "Save password",
+    done: "Password saved. Sign in now.",
+    toSignIn: "Go to sign-in",
+    noLink:
+      "This page needs the whole set-up link. Open the link from your message again; it still works if you have not used it.",
+  },
   home: {
     morning: "Good morning, {{name}}",
     afternoon: "Good afternoon, {{name}}",
@@ -1591,6 +1647,8 @@ export const en = {
       "Xero could not be reached. Check how the invoice stands before you try again.",
     INVOICE_CHANGED:
       "The invoice stands differently than you saw, so nothing more was done. You now see how it stands. A payment you just tried to record may already be in it.",
+    SETUP_LINK_INVALID:
+      "This set-up link does not work any more: it was used, replaced or is older than 7 days. Ask for a new one.",
     INVOICE_SOURCE_CHANGED:
       "An admin has just changed where new invoices are made, so nothing was made. The form has started again.",
     INVOICE_GST_DETAILS:

@@ -1,8 +1,8 @@
 import { Alert, Button, Center, Paper, Stack, Text, Title } from "@mantine/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { Building2 } from "lucide-react";
+import { Building2, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import {
   useGetSession,
   useSwitchTenant,
@@ -27,6 +27,11 @@ export function ChooseBusinessPage() {
     },
   });
   const tenants = session.data?.tenants ?? [];
+  const platformAdmin = session.data?.user.platformAdmin === true;
+
+  if (platformAdmin && tenants.length === 0) {
+    return <Navigate to="/platform" replace />;
+  }
 
   return (
     <Center mih="100vh" p="md" className="crm-auth-bg" style={{ flexDirection: "column" }}>
@@ -59,6 +64,17 @@ export function ChooseBusinessPage() {
                 </Button>
               ))}
             </>
+          )}
+          {platformAdmin && (
+            <Button
+              component={Link}
+              to="/platform"
+              variant="light"
+              justify="flex-start"
+              leftSection={<ShieldCheck size={18} />}
+            >
+              {t("platform.title")}
+            </Button>
           )}
           <SignOutButton />
         </Stack>

@@ -57,6 +57,11 @@ services:
       DB_PASSWORD: crm_dev
       # Password of the invented test accounts (docs/test-accounts.local.md). Set it in your shell; never commit it
       CRM_DEV_SEED_PASSWORD: ${CRM_DEV_SEED_PASSWORD:-}
+      # The platform admin, made at start while there is none (docs/adr/0017), as in production. Set them in .env;
+      # the password needs 12 characters or more
+      CRM_PLATFORM_ADMIN_EMAIL: ${CRM_PLATFORM_ADMIN_EMAIL:-}
+      CRM_PLATFORM_ADMIN_NAME: ${CRM_PLATFORM_ADMIN_NAME:-}
+      CRM_PLATFORM_ADMIN_PASSWORD: ${CRM_PLATFORM_ADMIN_PASSWORD:-}
       # The address customers open links on (quote answer and review pages, docs/adr/0010-delivery-wrap-up.md)
       CRM_PUBLIC_BASE_URL: http://localhost:8082
       # Meta lead ads (docs/adr/0013-lead-ad-intake.md). Set them in .env; left empty, a local stand-in pretends.

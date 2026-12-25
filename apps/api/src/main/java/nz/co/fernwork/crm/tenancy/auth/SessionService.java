@@ -70,6 +70,8 @@ public class SessionService {
         Optional<SessionResponse.CurrentTenant> current = tenantId.flatMap(id -> tenantTransactionRunner.inTenant(
                 id, () -> sessionQueries.findActiveMember(userId).map(MemberRow::toCurrentTenant)));
         return new SessionResponse(
-                new SessionResponse.User(user.id(), user.displayName(), user.email()), current, options);
+                new SessionResponse.User(user.id(), user.displayName(), user.email(), user.platformAdmin()),
+                current,
+                options);
     }
 }

@@ -18,6 +18,9 @@ import { ProjectDetailPage } from "../projects/ProjectDetailPage";
 import { ProjectsPage } from "../projects/ProjectsPage";
 import { QuoteDetailPage } from "../quotes/QuoteDetailPage";
 import { ChooseBusinessPage } from "../session/ChooseBusinessPage";
+import { AccountSetupPage } from "../platform/AccountSetupPage";
+import { PlatformPage } from "../platform/PlatformPage";
+import { ACCOUNT_SETUP_PATH } from "../platform/setupLink";
 import { RequireSession, RequireTenant } from "../session/RequireSession";
 import { SignInPage } from "../session/SignInPage";
 import { AppLayout } from "../shared/layout/AppLayout";
@@ -30,6 +33,7 @@ import { SettingsPage } from "../settings/SettingsPage";
 
 export const routes: RouteObject[] = [
   { path: "/sign-in", element: <SignInPage /> },
+  { path: ACCOUNT_SETUP_PATH, element: <AccountSetupPage /> },
   { path: "/unsubscribe", element: <UnsubscribePage /> },
   { path: "/q/:token", element: <PublicQuotePage /> },
   { path: "/r/:token", element: <PublicReviewPage /> },
@@ -39,6 +43,8 @@ export const routes: RouteObject[] = [
     element: <RequireSession />,
     children: [
       { path: "/choose-business", element: <ChooseBusinessPage /> },
+      // Platform admins only, with no business needed (docs/adr/0017)
+      { path: "/platform", element: <PlatformPage /> },
       {
         element: <RequireTenant />,
         children: [

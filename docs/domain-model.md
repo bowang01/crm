@@ -295,6 +295,14 @@ Invoices made in the CRM (docs/adr/0014-own-invoices.md):
 - Roles are set up per tenant; a new tenant starts with Sales rep, Manager and Admin. A role in use cannot be deleted
 - Admin is fixed and can do everything. Only an admin changes roles or gives somebody the Admin role
 
+## Platform admin (docs/adr/0017)
+
+- A platform admin is a user with the platform flag, not a role of any business. They open businesses, and suspend and reactivate them, at /platform; they see no customers, leads, projects, invoices or settings of a business they are not a member of
+- The first platform admin is made at start from CRM_PLATFORM_ADMIN_EMAIL, _NAME and _PASSWORD, only while there is none who can sign in; an existing user with that email keeps their password (or gets that one if they never chose any), a deactivated one stops the start
+- Opening a business gives it the default roles, settings and stages and an Admin. A new admin, or one who never chose a password, gets a one-time set-up link (7 days), shown once to the platform admin, who sends it. Someone who already signs in elsewhere just finds the new business. A new link ends the old one
+- A business is opened on trial or active, never suspended. Suspended, nobody can enter it and its jobs and public links stop, except unsubscribe links; nothing is deleted. An active business does not go back to trial
+- A platform admin with no business goes straight to /platform after sign-in; one with businesses finds "Platform" in the business chooser and the user menu
+
 ## Data access scope (inside one tenant)
 
 The member's role sets the scope for leads, projects and customers:

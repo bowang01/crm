@@ -73,7 +73,7 @@ export function sessionIn(
   tenants = [abc, xyz],
 ): SessionResponse {
   return {
-    user: tom,
+    user: { ...tom, platformAdmin: false },
     tenants,
     currentTenant:
       tenant === undefined

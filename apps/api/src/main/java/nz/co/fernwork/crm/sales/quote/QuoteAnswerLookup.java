@@ -24,6 +24,7 @@ class QuoteAnswerLookup {
                         select q.tenant_id, q.id
                         from quotes q join tenants t on t.id = q.tenant_id
                         where q.answer_token = ? and q.deleted_at is null and t.deleted_at is null
+                          and t.status <> 'SUSPENDED'
                         """)
                 .param(token)
                 .query((rs, row) -> new Target(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)))

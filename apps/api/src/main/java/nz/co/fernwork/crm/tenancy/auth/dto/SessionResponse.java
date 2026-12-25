@@ -22,7 +22,10 @@ public record SessionResponse(
     public record User(
             @Schema(requiredMode = REQUIRED) UUID id,
             @Schema(requiredMode = REQUIRED) String displayName,
-            @Schema(requiredMode = REQUIRED) String email) {}
+            @Schema(requiredMode = REQUIRED) String email,
+
+            @Schema(description = "May open the platform area (docs/adr/0017)", requiredMode = REQUIRED)
+            boolean platformAdmin) {}
 
     public record CurrentTenant(
             @Schema(requiredMode = REQUIRED) UUID id,

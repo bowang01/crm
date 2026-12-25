@@ -82,6 +82,7 @@ public class TaskReminderJob {
                 .sql("""
                         select distinct tenant_id from tasks
                         where status = 'OPEN' and remind_at <= :now and reminded_at is null and deleted_at is null
+                          and tenant_id in (select id from tenants where deleted_at is null and status <> 'SUSPENDED')
                         """)
                 .param("now", clock.instant().atOffset(ZoneOffset.UTC)) // remind_at is timestamptz
                 .query(UUID.class)
