@@ -9,4 +9,9 @@ export type FillMessageTemplateParams = {
   customerId?: string;
   leadId?: string;
   projectId?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  personName?: string;
 };

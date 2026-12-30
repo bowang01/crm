@@ -1,8 +1,12 @@
 package nz.co.fernwork.crm.activities.meeting;
 
-/** Meetings only live in the CRM (docs/domain-model.md): the Teams link and Outlook come in phase 2. */
+/**
+ * The kind of meeting (docs/domain-model.md). A Teams meeting gets its link from an Outlook connection and a Google
+ * Meet meeting from a Google Calendar one (docs/adr/0009, docs/adr/0018).
+ */
 public enum MeetingType {
     SITE,
     TEAMS,
+    MEET,
     PHONE
 }

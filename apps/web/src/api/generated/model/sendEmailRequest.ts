@@ -7,10 +7,14 @@
 
 export interface SendEmailRequest {
   /**
-     * @minLength 0
-     * @maxLength 5000
+     * @items.minLength 0
+     * @items.maxLength 10
      */
-  body: string;
+  attachmentIds?: string[];
+  /** Plain text; give this or bodyHtml */
+  body?: string;
+  /** HTML from the editor; give this or body */
+  bodyHtml?: string;
   conversationId?: string;
   customerId?: string;
   invoiceId?: string;

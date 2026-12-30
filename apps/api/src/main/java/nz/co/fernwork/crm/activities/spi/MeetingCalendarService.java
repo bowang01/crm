@@ -16,8 +16,8 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * What the calendar module reads and writes of meetings to keep Outlook in step (docs/adr/0009). Plain SQL
- * with the tenant condition written out: meetings that were deleted still have to be removed from Outlook,
+ * What the calendar module reads and writes of meetings to keep the members' calendars in step (docs/adr/0009, docs/adr/0018). Plain SQL
+ * with the tenant condition written out: meetings that were deleted still have to be removed from the calendar,
  * and a sync job has no signed-in member. The sync columns are written here and nowhere else; none of these
  * writes changes {@code version}, so a member's edit made while a sync runs is not refused.
  */
@@ -41,15 +41,16 @@ public class MeetingCalendarService {
         this.clock = clock;
     }
 
-    /** A meeting that has to be written to, or removed from, Outlook. */
+    /** A meeting that has to be written to, or removed from, its owner's calendar. */
     public record PendingMeeting(
             UUID id,
             UUID ownerId,
             Optional<UUID> calendarUserId,
             Optional<String> eventId,
             Optional<String> joinUrl,
+            Optional<String> calendarProvider,
             boolean deleted,
-            boolean online,
+            String type,
             String title,
             Instant startsAt,
             int durationMinutes,
@@ -70,11 +71,15 @@ public class MeetingCalendarService {
         RETRY
     }
 
-    /** What the sync job found out; the event columns are written as given (empty clears them). */
+    /**
+     * What the sync job found out; the event columns are written as given (empty clears them). calendarProvider
+     * says whose calendar holds the event (MICROSOFT or GOOGLE) and is there whenever eventId is.
+     */
     public record Result(
             Outcome outcome,
             Optional<String> eventId,
             Optional<UUID> calendarUserId,
+            Optional<String> calendarProvider,
             Optional<String> joinUrl,
             Optional<String> error) {}
 
@@ -114,8 +119,8 @@ public class MeetingCalendarService {
                             order by updated_at
                             limit :limit
                             for update skip locked)
-                        returning id, owner_id, calendar_user_id, calendar_event_id, join_url,
-                                  deleted_at is not null, type = 'TEAMS', title, starts_at, duration_minutes,
+                        returning id, owner_id, calendar_user_id, calendar_event_id, join_url, calendar_provider,
+                                  deleted_at is not null, type, title, starts_at, duration_minutes,
                                   place, attendees::text, note, calendar_attempts
                         """)
                 .param("tenantId", tenantId)
@@ -128,15 +133,16 @@ public class MeetingCalendarService {
                         Optional.ofNullable(rs.getObject(3, UUID.class)),
                         Optional.ofNullable(rs.getString(4)),
                         Optional.ofNullable(rs.getString(5)),
-                        rs.getBoolean(6),
+                        Optional.ofNullable(rs.getString(6)),
                         rs.getBoolean(7),
                         rs.getString(8),
-                        rs.getObject(9, OffsetDateTime.class).toInstant(),
-                        rs.getInt(10),
-                        Optional.ofNullable(rs.getString(11)),
-                        attendees(rs.getString(12)),
-                        Optional.ofNullable(rs.getString(13)),
-                        rs.getInt(14)))
+                        rs.getString(9),
+                        rs.getObject(10, OffsetDateTime.class).toInstant(),
+                        rs.getInt(11),
+                        Optional.ofNullable(rs.getString(12)),
+                        attendees(rs.getString(13)),
+                        Optional.ofNullable(rs.getString(14)),
+                        rs.getInt(15)))
                 .list();
     }
 
@@ -158,6 +164,7 @@ public class MeetingCalendarService {
                 .sql("""
                         update meetings set
                             calendar_event_id = :eventId, calendar_user_id = :userId, join_url = :joinUrl,
+                            calendar_provider = :provider,
                             calendar_sync_state = case when calendar_sync_state = 'SYNCING' then :state
                                                        else calendar_sync_state end,
                             calendar_error = case when calendar_sync_state = 'SYNCING' then :error
@@ -171,6 +178,9 @@ public class MeetingCalendarService {
                 .param("id", meetingId)
                 .param("eventId", result.eventId().orElse(null))
                 .param("userId", result.calendarUserId().orElse(null))
+                .param(
+                        "provider",
+                        result.eventId().isPresent() ? result.calendarProvider().orElse(null) : null)
                 .param("joinUrl", result.joinUrl().orElse(null))
                 .param("state", state)
                 .param("error", result.error().orElse(null))
@@ -202,7 +212,7 @@ public class MeetingCalendarService {
         UUID tenantId = currentUser.requireMember().tenantId();
         jdbcClient.sql("""
                         update meetings set calendar_event_id = null, calendar_user_id = null,
-                                            calendar_sync_state = 'NONE', calendar_error = null,
+                                            calendar_provider = null, calendar_sync_state = 'NONE', calendar_error = null,
                                             calendar_attempts = 0
                         where tenant_id = :tenantId and calendar_user_id = :userId
                         """).param("tenantId", tenantId).param("userId", userId).update();

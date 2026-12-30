@@ -198,18 +198,31 @@ public class LeadSourceService {
         return value == null ? Optional.empty() : value;
     }
 
-    /** The sources a new tenant starts with (docs/database-schema.md, lead_sources). */
+    /** Whether the source exists, is active and is one members choose by hand (MANUAL). */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void createDefaultSources() {
+    public boolean isActiveManual(UUID id) {
+        return leadSourceRepository
+                .findById(id)
+                .filter(source -> source.isActive() && source.getKind() == LeadSourceKind.MANUAL)
+                .isPresent();
+    }
+
+    /**
+     * The sources a new tenant starts with (docs/database-schema.md, lead_sources); returns the id of "Email",
+     * the source of leads made from inbox mail.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID createDefaultSources() {
         leadSourceRepository.save(new LeadSource("Website", LeadSourceKind.WEBSITE, false));
         leadSourceRepository.save(new LeadSource("Google Ads", LeadSourceKind.PLATFORM, true));
         leadSourceRepository.save(new LeadSource("Facebook", LeadSourceKind.PLATFORM, true));
         leadSourceRepository.save(new LeadSource("Instagram", LeadSourceKind.PLATFORM, true));
         leadSourceRepository.save(new LeadSource("Referral", LeadSourceKind.MANUAL, true));
         leadSourceRepository.save(new LeadSource("Phone enquiry", LeadSourceKind.MANUAL, false));
-        leadSourceRepository.save(new LeadSource("Email", LeadSourceKind.MANUAL, false));
+        LeadSource email = leadSourceRepository.save(new LeadSource("Email", LeadSourceKind.MANUAL, false));
         leadSourceRepository.save(new LeadSource("Event", LeadSourceKind.MANUAL, false));
         leadSourceRepository.save(new LeadSource("Other", LeadSourceKind.MANUAL, false));
+        return email.getId();
     }
 
     private LeadSource find(UUID id) {

@@ -18,7 +18,11 @@ export function useCalendarReturn(): void {
     if (result !== "connected" && result !== "failed") return;
     notifications.show({
       color: result === "connected" ? "green" : "red",
-      message: t(result === "connected" ? "outlook.nowConnected" : "outlook.connectFailed"),
+      message: t(
+        result === "connected"
+          ? "calendarConnection.nowConnected"
+          : "calendarConnection.connectFailed",
+      ),
     });
     void queryClient.invalidateQueries({ queryKey: getGetCalendarConnectionQueryKey() });
     setSearch(

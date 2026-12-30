@@ -73,10 +73,7 @@ public class MessageTemplateService {
             throw new CrmException(ErrorCode.NAME_TAKEN);
         }
         MessageTemplate created = messageTemplateRepository.save(MessageTemplate.create(
-                request.channel(),
-                name,
-                request.subject().map(String::strip),
-                request.body().strip()));
+                request.channel(), name, request.subject().map(String::strip), request.body(), request.bodyHtml()));
         messageTemplateRepository.flush();
         return get(created.getId());
     }
@@ -90,8 +87,7 @@ public class MessageTemplateService {
         if (messageTemplateRepository.existsByNameOtherThan(template.getChannel(), name, id)) {
             throw new CrmException(ErrorCode.NAME_TAKEN);
         }
-        template.change(
-                name, request.subject().map(String::strip), request.body().strip());
+        template.change(name, request.subject().map(String::strip), request.body(), request.bodyHtml());
         messageTemplateRepository.flush();
         return get(id);
     }
@@ -101,6 +97,32 @@ public class MessageTemplateService {
         currentUser.requireSettingsManager();
         find(id).delete(clock.instant());
         messageTemplateRepository.flush();
+    }
+
+    /**
+     * The template filled in for a reply in a conversation without a record (docs/adr/0019): the person's name as
+     * given, the record's name and amount empty. Needs the inbox switch.
+     */
+    @Transactional(readOnly = true)
+    public FilledTemplateResponse fillWithoutRecord(UUID id, String personName) {
+        CurrentMember member = currentUser.requireInboxUser();
+        MessageTemplateRow template =
+                messageTemplateQueries.find(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+        return filled(
+                template,
+                new MessageFiller.Values(
+                        personName,
+                        Optional.empty(),
+                        Optional.empty(),
+                        messageTemplateQueries.userName(member.userId()).orElse(""),
+                        quoteLetterheadService.current().name()));
+    }
+
+    private static FilledTemplateResponse filled(MessageTemplateRow template, MessageFiller.Values values) {
+        return new FilledTemplateResponse(
+                Optional.ofNullable(template.subject()).map(text -> MessageFiller.fill(text, values)),
+                MessageFiller.fill(template.body(), values),
+                Optional.ofNullable(template.bodyHtml()).map(html -> MessageFiller.fillHtml(html, values)));
     }
 
     /** The template with its words filled in for a record the member may open. */
@@ -117,9 +139,7 @@ public class MessageTemplateService {
                 recipient.amount(),
                 messageTemplateQueries.userName(member.userId()).orElse(""),
                 quoteLetterheadService.current().name());
-        return new FilledTemplateResponse(
-                Optional.ofNullable(template.subject()).map(text -> MessageFiller.fill(text, values)),
-                MessageFiller.fill(template.body(), values));
+        return filled(template, values);
     }
 
     private MessageTemplateResponse get(UUID id) {
@@ -135,6 +155,12 @@ public class MessageTemplateService {
 
     private static MessageTemplateResponse response(MessageTemplateRow row) {
         return new MessageTemplateResponse(
-                row.id(), row.channel(), row.name(), Optional.ofNullable(row.subject()), row.body(), row.version());
+                row.id(),
+                row.channel(),
+                row.name(),
+                Optional.ofNullable(row.subject()),
+                row.body(),
+                Optional.ofNullable(row.bodyHtml()),
+                row.version());
     }
 }

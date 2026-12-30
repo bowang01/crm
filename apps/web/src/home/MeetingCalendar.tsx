@@ -14,7 +14,7 @@ import { MeetingModal, MeetingResultModal } from "../work/MeetingModal";
 import { useTenantTimeZone, wallClock } from "./tenantTime";
 
 const PAGE_SIZE = 100;
-const MEETING_COLORS = { SITE: "teal", TEAMS: "indigo", PHONE: "orange" } as const;
+const MEETING_COLORS = { SITE: "teal", TEAMS: "indigo", MEET: "cyan", PHONE: "orange" } as const;
 
 /**
  * The member's own meetings by day, week, month or year, in the time zone of the business.

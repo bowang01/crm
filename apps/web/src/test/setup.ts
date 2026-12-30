@@ -18,6 +18,14 @@ const originalGetComputedStyle = window.getComputedStyle.bind(window);
 window.getComputedStyle = (element) => originalGetComputedStyle(element);
 window.HTMLElement.prototype.scrollIntoView = () => undefined;
 
+// Layout functions that the email editor (ProseMirror) asks for; jsdom has no layout, so everything is empty
+const emptyRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
+const emptyRect = () => new DOMRect(0, 0, 0, 0);
+Range.prototype.getClientRects = emptyRects;
+Range.prototype.getBoundingClientRect = emptyRect;
+Element.prototype.getClientRects = emptyRects;
+document.elementFromPoint = () => null;
+
 Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: vi.fn().mockImplementation((query: string) => ({

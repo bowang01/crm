@@ -13,5 +13,9 @@ public record MessageTemplateResponse(
         @Schema(requiredMode = REQUIRED) MessageChannel channel,
         @Schema(requiredMode = REQUIRED) String name,
         Optional<String> subject,
-        @Schema(requiredMode = REQUIRED) String body,
+
+        @Schema(requiredMode = REQUIRED, description = "Plain text; for an email template derived from the HTML")
+        String body,
+
+        Optional<String> bodyHtml,
         @Schema(requiredMode = REQUIRED) int version) {}

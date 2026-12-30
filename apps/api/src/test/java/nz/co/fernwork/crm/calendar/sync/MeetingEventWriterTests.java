@@ -12,7 +12,9 @@ import nz.co.fernwork.crm.activities.spi.MeetingCalendarService.PendingMeeting;
 import nz.co.fernwork.crm.activities.spi.MeetingCalendarService.Result;
 import nz.co.fernwork.crm.calendar.connection.CalendarConnectionService.Access;
 import nz.co.fernwork.crm.calendar.provider.CalendarClient;
+import nz.co.fernwork.crm.calendar.provider.CalendarClients;
 import nz.co.fernwork.crm.calendar.provider.CalendarException;
+import nz.co.fernwork.crm.calendar.provider.CalendarProvider;
 import org.junit.jupiter.api.Test;
 
 class MeetingEventWriterTests {
@@ -23,6 +25,8 @@ class MeetingEventWriterTests {
     private final List<String> calls = new ArrayList<>();
     private final List<UUID> dropped = new ArrayList<>();
     private Access.Kind accessKind = Access.Kind.READY;
+    private CalendarProvider ownerCalendar = CalendarProvider.MICROSOFT;
+    private String meetingType = "TEAMS";
     private CalendarException failure;
     private boolean eventGone;
 
@@ -51,7 +55,7 @@ class MeetingEventWriterTests {
         public EventResult createEvent(String accessToken, CalendarEvent event) {
             calls.add("create " + accessToken);
             fail();
-            return new EventResult("new-event", event.online() ? Optional.of("https://teams/new") : Optional.empty());
+            return new EventResult("new-event", event.online() ? Optional.of("https://link/new") : Optional.empty());
         }
 
         @Override
@@ -62,7 +66,7 @@ class MeetingEventWriterTests {
             return eventGone
                     ? Optional.empty()
                     : Optional.of(new EventResult(
-                            eventId, event.online() ? Optional.of("https://teams/same") : Optional.empty()));
+                            eventId, event.online() ? Optional.of("https://link/same") : Optional.empty()));
         }
 
         @Override
@@ -79,9 +83,12 @@ class MeetingEventWriterTests {
     };
 
     private final MeetingEventWriter writer = new MeetingEventWriter(
-            client,
+            new CalendarClients(client, client),
             new MeetingEventWriter.AccessSource(
-                    userId -> new Access(accessKind, "token-of-" + (userId.equals(OWNER) ? "owner" : "old")),
+                    userId -> new Access(
+                            accessKind,
+                            "token-of-" + (userId.equals(OWNER) ? "owner" : "old"),
+                            accessKind == Access.Kind.READY ? Optional.of(ownerCalendar) : Optional.empty()),
                     dropped::add));
 
     @Test
@@ -92,7 +99,34 @@ class MeetingEventWriterTests {
         assertThat(result.outcome()).isEqualTo(Outcome.SYNCED);
         assertThat(result.eventId()).contains("new-event");
         assertThat(result.calendarUserId()).contains(OWNER);
-        assertThat(result.joinUrl()).contains("https://teams/new");
+        assertThat(result.joinUrl()).contains("https://link/new");
+        assertThat(result.calendarProvider()).contains("MICROSOFT");
+    }
+
+    @Test
+    void aMeetMeetingGetsItsLinkFromGoogleAndATeamsMeetingDoesNot() {
+        ownerCalendar = CalendarProvider.GOOGLE;
+        meetingType = "MEET";
+
+        Result meet = writer.write(meeting(Optional.empty(), Optional.empty(), false, true, 0));
+        meetingType = "TEAMS";
+        Result teams = writer.write(meeting(Optional.empty(), Optional.empty(), false, true, 0));
+
+        assertThat(meet.joinUrl()).contains("https://link/new");
+        assertThat(meet.calendarProvider()).contains("GOOGLE");
+        assertThat(teams.joinUrl()).isEmpty();
+        assertThat(MeetingEventWriter.online("MEET", CalendarProvider.MICROSOFT))
+                .isFalse();
+    }
+
+    @Test
+    void anEventInACalendarTheOwnerNoLongerUsesStaysAndANewOneIsMade() {
+        ownerCalendar = CalendarProvider.GOOGLE;
+
+        Result result = writer.write(meeting(Optional.of("event-1"), Optional.of(OWNER), false, false, 0));
+
+        assertThat(calls).containsExactly("create token-of-owner");
+        assertThat(result.calendarProvider()).contains("GOOGLE");
     }
 
     @Test
@@ -218,23 +252,24 @@ class MeetingEventWriterTests {
     void theEventEndsWhenTheMeetingDoes() {
         PendingMeeting meeting = meeting(Optional.empty(), Optional.empty(), false, true, 0);
 
-        CalendarClient.CalendarEvent event = MeetingEventWriter.toEvent(meeting);
+        CalendarClient.CalendarEvent event = MeetingEventWriter.toEvent(meeting, true);
 
         assertThat(event.end()).isEqualTo(Instant.parse("2026-12-22T02:30:00Z"));
         assertThat(event.transactionId()).isEqualTo(meeting.id().toString());
         assertThat(event.online()).isTrue();
     }
 
-    private static PendingMeeting meeting(
+    private PendingMeeting meeting(
             Optional<String> eventId, Optional<UUID> eventUser, boolean deleted, boolean online, int attempts) {
         return new PendingMeeting(
                 UUID.randomUUID(),
                 OWNER,
                 eventUser,
                 eventId,
-                eventId.isPresent() && online ? Optional.of("https://teams/old") : Optional.empty(),
+                eventId.isPresent() && online ? Optional.of("https://link/old") : Optional.empty(),
+                eventId.isPresent() ? Optional.of("MICROSOFT") : Optional.empty(),
                 deleted,
-                online,
+                online ? meetingType : "SITE",
                 "Site visit",
                 Instant.parse("2026-12-22T01:30:00Z"),
                 60,

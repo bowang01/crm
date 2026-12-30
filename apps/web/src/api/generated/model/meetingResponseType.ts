@@ -11,5 +11,6 @@ export type MeetingResponseType = typeof MeetingResponseType[keyof typeof Meetin
 export const MeetingResponseType = {
   SITE: 'SITE',
   TEAMS: 'TEAMS',
+  MEET: 'MEET',
   PHONE: 'PHONE',
 } as const;

@@ -4,7 +4,7 @@ import java.util.Optional;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 
-/** Used when no Microsoft app is configured outside development: connecting is refused (INTEGRATION_NOT_CONFIGURED). */
+/** Used when the app of a calendar provider is not configured outside development: connecting is refused (INTEGRATION_NOT_CONFIGURED). */
 public class UnavailableCalendarClient implements CalendarClient {
 
     @Override

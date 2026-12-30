@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.messaging.conversation.ConversationService;
+import nz.co.fernwork.crm.messaging.message.SentReplyFilingService;
 import nz.co.fernwork.crm.sales.spi.WorkRecordService.Subject;
 import nz.co.fernwork.crm.sales.spi.WorkRecordService.WorkRecord;
 import org.springframework.stereotype.Service;
@@ -20,9 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class InboxConversationService {
 
     private final ConversationService conversationService;
+    private final SentReplyFilingService sentReplyFilingService;
 
-    InboxConversationService(ConversationService conversationService) {
+    InboxConversationService(ConversationService conversationService, SentReplyFilingService sentReplyFilingService) {
         this.conversationService = conversationService;
+        this.sentReplyFilingService = sentReplyFilingService;
     }
 
     /** What a conversation is linked to. */
@@ -49,7 +52,10 @@ public class InboxConversationService {
     public record Summary(
             UUID id, Mailbox mailbox, String outsideEmail, Optional<String> subject, Optional<Link> link) {}
 
-    /** An email a member sent in a conversation; status is QUEUED, SENT, DELIVERED, FAILED or BOUNCED. */
+    /**
+     * An email a member sent in a conversation; status is QUEUED, SENT, DELIVERED, FAILED or BOUNCED. hasHtml: it
+     * was written as rich text (docs/adr/0019); files: what it carried, downloaded where sent files are.
+     */
     public record SentEmail(
             UUID id,
             Optional<String> subject,
@@ -57,7 +63,12 @@ public class InboxConversationService {
             String status,
             Optional<String> errorCode,
             Optional<String> senderName,
-            Instant at) {}
+            Instant at,
+            boolean hasHtml,
+            List<SentFile> files) {}
+
+    /** A file sent with an email. */
+    public record SentFile(UUID id, String fileName, String contentType, long sizeBytes) {}
 
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<Summary> find(UUID id) {
@@ -68,6 +79,12 @@ public class InboxConversationService {
     @Transactional(propagation = Propagation.MANDATORY)
     public List<SentEmail> sentEmails(UUID conversationId, int limit) {
         return conversationService.sentEmails(conversationId, limit);
+    }
+
+    /** The HTML of an email sent in this conversation; empty when it has none or is not in it. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<String> sentHtml(UUID conversationId, UUID messageId) {
+        return conversationService.sentHtml(conversationId, messageId);
     }
 
     /** How many emails were sent in the conversation. */
@@ -89,10 +106,14 @@ public class InboxConversationService {
         return conversationService.received(found, fromEmail, fromName, subject, at);
     }
 
-    /** Links the conversation to the record the caller locked; CONFLICT when it is linked already. */
+    /**
+     * Links the conversation to the record the caller locked, and files the replies it got before on that record
+     * (docs/adr/0019). CONFLICT when it is linked already.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void link(UUID id, WorkRecord record, Optional<UUID> linkedBy) {
         conversationService.link(id, record, linkedBy);
+        sentReplyFilingService.fileOn(id, record);
     }
 
     /** Deletes an unlinked conversation without replies; CONFLICT otherwise. */

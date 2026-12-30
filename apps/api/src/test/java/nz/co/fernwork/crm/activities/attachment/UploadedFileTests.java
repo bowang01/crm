@@ -121,6 +121,17 @@ class UploadedFileTests {
                 ErrorCode.FILE_TOO_LARGE);
     }
 
+    @Test
+    void aReceivedFileIsKeptOnlyWhenItPassesTheSameChecks() throws IOException {
+        assertThat(UploadedFile.received("roof.png", png(40, 20))).hasValueSatisfying(file -> {
+            assertThat(file.contentType()).isEqualTo("image/png");
+            assertThat(file.thumbnail()).isEmpty();
+        });
+        assertThat(UploadedFile.received("fake.jpg", new byte[] {1, 2, 3})).isEmpty();
+        assertThat(UploadedFile.received("setup.exe", new byte[] {1})).isEmpty();
+        assertThat(UploadedFile.received("empty.pdf", new byte[0])).isEmpty();
+    }
+
     private static void assertCode(Runnable action, ErrorCode code) {
         assertThatThrownBy(action::run)
                 .isInstanceOfSatisfying(

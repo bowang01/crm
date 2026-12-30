@@ -12,14 +12,17 @@ import nz.co.fernwork.crm.calendar.connection.CalendarConnectionService.Access;
 import nz.co.fernwork.crm.calendar.provider.CalendarClient;
 import nz.co.fernwork.crm.calendar.provider.CalendarClient.CalendarEvent;
 import nz.co.fernwork.crm.calendar.provider.CalendarClient.EventResult;
+import nz.co.fernwork.crm.calendar.provider.CalendarClients;
 import nz.co.fernwork.crm.calendar.provider.CalendarException;
+import nz.co.fernwork.crm.calendar.provider.CalendarProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Decides what one pending meeting needs in Outlook and does it (docs/adr/0009): create, change, remove, move
- * to another owner's calendar, or nothing when the owner has no connection. It holds no transaction and no
- * state; the job around it claims the meeting and stores the result.
+ * Decides what one pending meeting needs in its owner's calendar, Outlook or Google Calendar, and does it
+ * (docs/adr/0009, docs/adr/0018): create, change, remove, move to another owner's calendar, or nothing when the
+ * owner has no connection. A Teams meeting gets a link only from Outlook and a Google Meet meeting only from Google.
+ * It holds no transaction and no state; the job around it claims the meeting and stores the result.
  */
 class MeetingEventWriter {
 
@@ -44,27 +47,29 @@ class MeetingEventWriter {
         }
     }
 
-    private final CalendarClient calendarClient;
+    private final CalendarClients calendarClients;
     private final AccessSource accessSource;
 
-    MeetingEventWriter(CalendarClient calendarClient, AccessSource accessSource) {
-        this.calendarClient = calendarClient;
+    MeetingEventWriter(CalendarClients calendarClients, AccessSource accessSource) {
+        this.calendarClients = calendarClients;
         this.accessSource = accessSource;
     }
 
     Result write(PendingMeeting meeting) {
-        // What Outlook holds for this meeting now; changes as the steps below succeed
+        // What the calendar holds for this meeting now; changes as the steps below succeed
         Optional<String> eventId = meeting.eventId();
         Optional<UUID> eventUser = meeting.calendarUserId();
+        Optional<CalendarProvider> eventProvider = meeting.calendarProvider().map(CalendarProvider::valueOf);
         Optional<String> joinUrl = meeting.joinUrl();
         // Whose token the call in progress uses, to forget it when the service refuses it
         UUID tokenUser = meeting.ownerId();
         try {
             if (meeting.deleted()) {
                 tokenUser = eventUser.orElse(tokenUser);
-                removeEvent(meeting.id(), eventId, eventUser);
+                removeEvent(meeting.id(), eventId, eventUser, eventProvider);
                 return new Result(
                         Outcome.NOT_IN_CALENDAR,
+                        Optional.empty(),
                         Optional.empty(),
                         Optional.empty(),
                         Optional.empty(),
@@ -73,36 +78,57 @@ class MeetingEventWriter {
             if (eventId.isPresent() && eventUser.isPresent() && !eventUser.get().equals(meeting.ownerId())) {
                 // Handed over: the event leaves the old owner's calendar first
                 tokenUser = eventUser.get();
-                removeEvent(meeting.id(), eventId, eventUser);
+                removeEvent(meeting.id(), eventId, eventUser, eventProvider);
                 eventId = Optional.empty();
                 eventUser = Optional.empty();
+                eventProvider = Optional.empty();
                 joinUrl = Optional.empty();
                 tokenUser = meeting.ownerId();
             }
             Access access = accessSource.accessFor(meeting.ownerId());
             switch (access.kind()) {
                 case NOT_CONNECTED:
-                    return new Result(Outcome.NOT_IN_CALENDAR, eventId, eventUser, joinUrl, Optional.empty());
+                    return new Result(
+                            Outcome.NOT_IN_CALENDAR,
+                            eventId,
+                            eventUser,
+                            name(eventProvider),
+                            joinUrl,
+                            Optional.empty());
                 case NEEDS_RECONNECT:
-                    return new Result(Outcome.FAILED, eventId, eventUser, joinUrl, Optional.of(RECONNECT_NEEDED));
+                    return new Result(
+                            Outcome.FAILED,
+                            eventId,
+                            eventUser,
+                            name(eventProvider),
+                            joinUrl,
+                            Optional.of(RECONNECT_NEEDED));
                 default:
                     break;
             }
-            CalendarEvent event = toEvent(meeting);
+            CalendarProvider provider = access.provider().orElseThrow();
+            if (eventId.isPresent() && !eventProvider.equals(Optional.of(provider))) {
+                // The event is in a calendar the owner no longer uses: it stays there, a new one is made
+                eventId = Optional.empty();
+                joinUrl = Optional.empty();
+            }
+            boolean online = online(meeting.type(), provider);
+            CalendarClient client = calendarClients.of(provider);
+            CalendarEvent event = toEvent(meeting, online);
             EventResult written = null;
             if (eventId.isPresent()) {
-                written = calendarClient
-                        .updateEvent(access.token(), eventId.get(), event, joinUrl.isPresent())
+                written = client.updateEvent(access.token(), eventId.get(), event, joinUrl.isPresent())
                         .orElse(null);
             }
             if (written == null) {
-                written = calendarClient.createEvent(access.token(), event);
+                written = client.createEvent(access.token(), event);
             }
             return new Result(
                     Outcome.SYNCED,
                     Optional.of(written.eventId()),
                     Optional.of(meeting.ownerId()),
-                    meeting.online() ? written.joinUrl() : Optional.empty(),
+                    Optional.of(provider.name()),
+                    online ? written.joinUrl() : Optional.empty(),
                     Optional.empty());
         } catch (CalendarException e) {
             boolean giveUp = !e.retryable() || meeting.attempts() + 1 >= MAX_ATTEMPTS;
@@ -115,11 +141,17 @@ class MeetingEventWriter {
                         giveUp ? Outcome.FAILED : Outcome.RETRY,
                         eventId,
                         eventUser,
+                        name(eventProvider),
                         joinUrl,
                         Optional.of(RECONNECT_NEEDED));
             }
             return new Result(
-                    giveUp ? Outcome.FAILED : Outcome.RETRY, eventId, eventUser, joinUrl, Optional.of(e.code()));
+                    giveUp ? Outcome.FAILED : Outcome.RETRY,
+                    eventId,
+                    eventUser,
+                    name(eventProvider),
+                    joinUrl,
+                    Optional.of(e.code()));
         }
     }
 
@@ -128,7 +160,7 @@ class MeetingEventWriter {
         try {
             Access access = accessSource.accessFor(userId);
             if (access.kind() == Access.Kind.READY) {
-                calendarClient.deleteEvent(access.token(), eventId);
+                calendarClients.of(access.provider().orElseThrow()).deleteEvent(access.token(), eventId);
             } else {
                 LOG.warn("An event of a purged meeting stays in the calendar of member {}: {}", userId, access.kind());
             }
@@ -140,17 +172,26 @@ class MeetingEventWriter {
         }
     }
 
+    /** Whether the meeting gets an online meeting link from this calendar. */
+    static boolean online(String type, CalendarProvider provider) {
+        return ("TEAMS".equals(type) && provider == CalendarProvider.MICROSOFT)
+                || ("MEET".equals(type) && provider == CalendarProvider.GOOGLE);
+    }
+
     /**
      * Removes the event from the calendar that holds it. Nothing to do when there is none; when its owner's
-     * connection does not work the event cannot be removed, which is logged (ids only) and then left to them.
+     * connection does not work, or is now to another calendar, the event cannot be removed, which is logged (ids
+     * only) and then left to them.
      */
-    private void removeEvent(UUID meetingId, Optional<String> eventId, Optional<UUID> eventUser) {
+    private void removeEvent(
+            UUID meetingId, Optional<String> eventId, Optional<UUID> eventUser, Optional<CalendarProvider> provider) {
         if (eventId.isEmpty() || eventUser.isEmpty()) {
             return;
         }
         Access access = accessSource.accessFor(eventUser.get());
-        if (access.kind() == Access.Kind.READY) {
-            calendarClient.deleteEvent(access.token(), eventId.get());
+        if (access.kind() == Access.Kind.READY
+                && (provider.isEmpty() || access.provider().equals(provider))) {
+            calendarClients.of(access.provider().orElseThrow()).deleteEvent(access.token(), eventId.get());
         } else {
             LOG.warn(
                     "The event of meeting {} stays in the calendar of member {}: {}",
@@ -160,7 +201,11 @@ class MeetingEventWriter {
         }
     }
 
-    static CalendarEvent toEvent(PendingMeeting meeting) {
+    private static Optional<String> name(Optional<CalendarProvider> provider) {
+        return provider.map(CalendarProvider::name);
+    }
+
+    static CalendarEvent toEvent(PendingMeeting meeting, boolean online) {
         return new CalendarEvent(
                 meeting.id().toString(),
                 meeting.title(),
@@ -169,6 +214,6 @@ class MeetingEventWriter {
                 meeting.place(),
                 meeting.attendees(),
                 meeting.note(),
-                meeting.online());
+                online);
     }
 }

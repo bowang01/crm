@@ -4,13 +4,18 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
+import nz.co.fernwork.crm.inbox.message.InboxThreadService.AttachmentContent;
 import nz.co.fernwork.crm.inbox.message.dto.ConversationResponse;
+import nz.co.fernwork.crm.inbox.message.dto.ConversationResponse.MessageHtmlResponse;
 import nz.co.fernwork.crm.inbox.message.dto.ConversationSummaryResponse;
 import nz.co.fernwork.crm.inbox.message.dto.InboxSummaryResponse;
 import nz.co.fernwork.crm.inbox.message.dto.LinkConversationRequest;
+import nz.co.fernwork.crm.shared.web.FileResponses;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -65,6 +70,21 @@ class InboxController {
     @PostMapping("/conversations/{id}/link")
     ConversationResponse linkConversation(@PathVariable UUID id, @Valid @RequestBody LinkConversationRequest body) {
         return inboxThreadService.link(id, body);
+    }
+
+    /** The whole mail as cleaned HTML, for a frame without scripts (docs/adr/0019). */
+    @GetMapping("/conversations/{id}/messages/{messageId}/html")
+    MessageHtmlResponse getMessageHtml(@PathVariable UUID id, @PathVariable UUID messageId) {
+        return inboxThreadService.html(id, messageId);
+    }
+
+    /** A file of a received mail: a download, or with inline=true a picture or PDF shown in the browser. */
+    @GetMapping("/attachments/{id}/content")
+    ResponseEntity<InputStreamResource> downloadInboxAttachment(
+            @PathVariable UUID id, @RequestParam(defaultValue = "false") boolean inline) {
+        AttachmentContent content = inboxThreadService.attachment(id);
+        return FileResponses.file(
+                content.fileName(), content.contentType(), content.sizeBytes(), content.stream(), inline);
     }
 
     @DeleteMapping("/conversations/{id}")

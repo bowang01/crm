@@ -29,9 +29,17 @@ class InboxThreadQueries {
                 conversation.projectId, conversation.ownerId, conversation.teamId)
             from Conversation conversation""";
 
-    /** A list shows conversations with mail received; one only sent from a record waits for an answer there. */
+    /**
+     * A list shows conversations with mail of the inbox: received, or written in the business mailbox (docs/adr/0018).
+     * One only sent from a record waits for an answer there.
+     */
     private static final String HAS_RECEIVED = """
             exists (select 1 from InboxMessage received where received.conversationId = conversation.id)""";
+
+    /** Mail the business received, not mail written in its mailbox. */
+    private static final String HAS_INCOMING = """
+            exists (select 1 from InboxMessage received where received.conversationId = conversation.id
+                    and received.direction = nz.co.fernwork.crm.inbox.message.MailDirection.IN)""";
 
     private static final String UNREAD = """
             exists (select 1 from InboxMessage received
@@ -45,7 +53,8 @@ class InboxThreadQueries {
     private static final String RECEIVED_SELECT = """
             select new nz.co.fernwork.crm.inbox.message.ReceivedRow(
                 received.id, received.conversationId, received.subject, received.body, received.attachmentNames,
-                received.receivedAt, received.readAt)
+                received.receivedAt, received.readAt, received.direction,
+                case when received.bodyHtml is not null then true else false end)
             from InboxMessage received""";
 
     private final EntityManager entityManager;
@@ -110,7 +119,7 @@ class InboxThreadQueries {
                 .getSingleResult();
     }
 
-    /** For a page of conversations: the newest received message of each. */
+    /** For a page of conversations: the newest message of the inbox of each, received or written in the mailbox. */
     Map<UUID, ReceivedRow> newestReceived(Collection<UUID> conversationIds) {
         Map<UUID, ReceivedRow> newest = new HashMap<>();
         if (conversationIds.isEmpty()) {
@@ -146,6 +155,17 @@ class InboxThreadQueries {
             counts.put((UUID) row[0], (Long) row[1]);
         }
         return counts;
+    }
+
+    /** Shared conversations with received mail (not only mail written in the mailbox) linked to no record yet. */
+    long countUnlinkedShared() {
+        return entityManager
+                .createQuery(
+                        "select count(conversation) from Conversation conversation where conversation.mailbox = :mailbox"
+                                + " and conversation.customerId is null and " + HAS_INCOMING,
+                        Long.class)
+                .setParameter("mailbox", Mailbox.SHARED)
+                .getSingleResult();
     }
 
     /**

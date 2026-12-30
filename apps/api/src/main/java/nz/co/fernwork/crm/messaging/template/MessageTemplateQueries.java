@@ -14,7 +14,8 @@ class MessageTemplateQueries {
 
     private static final String SELECT = """
             select new nz.co.fernwork.crm.messaging.template.MessageTemplateRow(
-                template.id, template.channel, template.name, template.subject, template.body, template.version)
+                template.id, template.channel, template.name, template.subject, template.body, template.bodyHtml,
+                template.version)
             from MessageTemplate template""";
 
     private final EntityManager entityManager;

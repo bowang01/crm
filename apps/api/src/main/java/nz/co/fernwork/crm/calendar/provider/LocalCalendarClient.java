@@ -13,6 +13,13 @@ public class LocalCalendarClient implements CalendarClient {
 
     private static final Logger LOG = LoggerFactory.getLogger(LocalCalendarClient.class);
 
+    /** Where its pretend online meeting links point: Teams for Outlook, Meet for Google. */
+    private final String linkPrefix;
+
+    public LocalCalendarClient(CalendarProvider provider) {
+        this.linkPrefix = provider == CalendarProvider.GOOGLE ? "https://meet.invalid/" : "https://teams.invalid/l/";
+    }
+
     /** The "code" the local consent step sends back. */
     public static final String LOCAL_CODE = "local";
 
@@ -43,15 +50,14 @@ public class LocalCalendarClient implements CalendarClient {
     public EventResult createEvent(String accessToken, CalendarEvent event) {
         String id = "local-" + UUID.randomUUID();
         LOG.info("Local calendar: event {} created", id);
-        return new EventResult(id, event.online() ? Optional.of("https://teams.invalid/l/" + id) : Optional.empty());
+        return new EventResult(id, event.online() ? Optional.of(linkPrefix + id) : Optional.empty());
     }
 
     @Override
     public Optional<EventResult> updateEvent(
             String accessToken, String eventId, CalendarEvent event, boolean hadOnlineMeeting) {
         LOG.info("Local calendar: event {} changed", eventId);
-        Optional<String> joinUrl =
-                event.online() ? Optional.of("https://teams.invalid/l/" + eventId) : Optional.empty();
+        Optional<String> joinUrl = event.online() ? Optional.of(linkPrefix + eventId) : Optional.empty();
         return Optional.of(new EventResult(eventId, joinUrl));
     }
 

@@ -12,7 +12,6 @@ import {
   SegmentedControl,
   Stack,
   Text,
-  Textarea,
   Title,
 } from "@mantine/core";
 import { modals } from "@mantine/modals";
@@ -21,6 +20,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ChevronDown,
+  FileText,
   Link2,
   MailOpen,
   Send,
@@ -37,25 +37,38 @@ import {
   useListConversations,
   useMarkConversationRead,
 } from "../api/generated/endpoints/inbox-controller/inbox-controller";
+import {
+  fillMessageTemplate,
+  useListMessageTemplates,
+} from "../api/generated/endpoints/message-template-controller/message-template-controller";
 import { useSendEmail } from "../api/generated/endpoints/sent-message-controller/sent-message-controller";
+import { useGetMySignature } from "../api/generated/endpoints/signature-controller/signature-controller";
 import type {
   ConversationResponse,
   ListConversationsFilter,
   ListConversationsList,
+  MessageAttachmentResponse,
   ThreadMessage,
 } from "../api/generated/model";
+import { useGetMailbox } from "../api/generated/endpoints/mailbox-connection-controller/mailbox-connection-controller";
 import { apiErrorKey } from "../api/http";
 import { PageHeader } from "../shared/ui/PageHeader";
+import { AttachmentsField } from "../messaging/AttachmentsField";
 import { SendMessageModal } from "../messaging/SendMessageModal";
+import { EmailEditor } from "../shared/ui/EmailEditor";
+import { useEmailEditor } from "../shared/ui/useEmailEditor";
+import { isBlankHtml, textToHtml, withSignature } from "../shared/ui/emailHtml";
 import { useFormatDateTime } from "../shared/format";
 import { useIsMobile } from "../shared/responsive";
-import { refreshWork } from "../work/workCache";
+import { type WorkSubject, refreshWork } from "../work/workCache";
 import { refreshInbox } from "./inboxCache";
+import { MailAttachments } from "./MailAttachments";
+import classes from "./Thread.module.css";
+import { MailBody } from "./MailBody";
 import { recordPath, replyRecord, replySubject } from "./thread";
 import { useMayUseInbox } from "./useMayUseInbox";
 
 const FILTERS: ListConversationsFilter[] = ["ALL", "UNREAD", "UNKNOWN"];
-const REPLY_MAX = 5000;
 
 /**
  * Email conversations: Assigned to me holds the conversations of the member's own records; the shared mailbox
@@ -80,6 +93,7 @@ export function InboxPage() {
   const showConversation = !isMobile || id !== undefined;
 
   const items = conversations.data?.items ?? [];
+  const mailbox = useGetMailbox({ query: { enabled: mayUseShared } });
   return (
     <Stack gap="lg">
       <PageHeader
@@ -97,6 +111,16 @@ export function InboxPage() {
             }
           : {})}
       />
+      {mailbox.data?.status === "NEEDS_RECONNECT" && (
+        <Alert color="red">
+          <Group justify="space-between" gap="sm">
+            <Text size="sm">{t("inbox.mailboxNeedsReconnect")}</Text>
+            <Button size="xs" variant="white" color="red" component={Link} to="/settings/inbox">
+              {t("inbox.openMailboxSettings")}
+            </Button>
+          </Group>
+        </Alert>
+      )}
       <Group align="flex-start" gap="lg" wrap="nowrap">
         {showList && (
           <Stack gap="sm" w={{ base: "100%", sm: 300, lg: 380 }} style={{ flexShrink: 0 }}>
@@ -414,56 +438,129 @@ function ConversationView({ id, back }: { id: string; back: string }) {
 
 function Thread({ conversation }: { conversation: ConversationResponse }) {
   const { t } = useTranslation();
-  const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  // Whether the reader is at the newest message; scrolling up lets them read on undisturbed
+  const atEnd = useRef(true);
+  // The messages there when the conversation opened; any later one (a reply sent, a mail received) slides in
+  const atOpen = (): { id: string; messages: Set<string> } => ({
+    id: conversation.id,
+    messages: new Set(conversation.messages.map((message) => message.id)),
+  });
+  const [shownAtOpen, setShownAtOpen] = useState(atOpen);
+  if (shownAtOpen.id !== conversation.id) {
+    // Another conversation opened in the same view: its messages are there already, none slides in
+    setShownAtOpen(atOpen());
+  }
+  const opened = shownAtOpen.id === conversation.id ? shownAtOpen.messages : atOpen().messages;
   const count = conversation.messages.length;
+  const toEnd = () => {
+    // Only the thread scrolls to its newest message; the page itself stays where the reader left it
+    const element = list.current;
+    if (element !== null) element.scrollTop = element.scrollHeight;
+  };
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
+    atEnd.current = true;
+    toEnd();
   }, [count]);
+  useEffect(() => {
+    // Emails get their height once their frame has loaded: stay at the end while they grow
+    const element = content.current;
+    if (element === null) return;
+    const observer = new ResizeObserver(() => {
+      if (atEnd.current) toEnd();
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
   return (
-    <Stack
-      gap="sm"
+    <Box
+      ref={list}
       p="md"
-      style={{ maxHeight: "60vh", overflowY: "auto", background: "var(--mantine-color-body)" }}
+      onScroll={(event) => {
+        const element = event.currentTarget;
+        atEnd.current = element.scrollHeight - element.scrollTop - element.clientHeight < 24;
+      }}
+      // Tall enough to read whole emails; the reply box stays under it on the page
+      style={{
+        minHeight: "45vh",
+        maxHeight: "calc(100vh - 260px)",
+        overflowY: "auto",
+        background: "var(--mantine-color-body)",
+      }}
     >
-      {conversation.messageTotal > count && (
-        <Text size="xs" c="dimmed" ta="center">
-          {t("inbox.olderOnRecord", { count: conversation.messageTotal - count })}
-        </Text>
-      )}
-      {conversation.messages.map((message) => (
-        <Bubble key={message.id} message={message} />
-      ))}
-      <div ref={end} />
-    </Stack>
+      <Stack ref={content} gap="sm">
+        {conversation.messageTotal > count && (
+          <Text size="xs" c="dimmed" ta="center">
+            {t("inbox.olderOnRecord", { count: conversation.messageTotal - count })}
+          </Text>
+        )}
+        {conversation.messages.map((message) => (
+          <Bubble
+            key={message.id}
+            conversationId={conversation.id}
+            message={message}
+            entering={!opened.has(message.id)}
+          />
+        ))}
+      </Stack>
+    </Box>
   );
 }
 
-function Bubble({ message }: { message: ThreadMessage }) {
+function Bubble({
+  conversationId,
+  message,
+  entering,
+}: {
+  conversationId: string;
+  message: ThreadMessage;
+  entering: boolean;
+}) {
   const { t } = useTranslation();
   const formatDateTime = useFormatDateTime();
-  const sent = message.direction === "SENT";
+  // Mail written in the business mailbox itself is on the business side too (docs/adr/0018)
+  const fromMailbox = message.direction === "MAILBOX_SENT";
+  const sent = message.direction === "SENT" || fromMailbox;
   const failed = message.status === "FAILED" || message.status === "BOUNCED";
   return (
-    <Group justify={sent ? "flex-end" : "flex-start"} wrap="nowrap">
+    <Group
+      justify={sent ? "flex-end" : "flex-start"}
+      wrap="nowrap"
+      className={
+        entering
+          ? `${classes.entering} ${sent ? classes.enteringSent : classes.enteringReceived}`
+          : undefined
+      }
+    >
       <Paper
         p="sm"
         radius="md"
         withBorder={!sent}
-        maw="80%"
+        maw={message.hasHtml ? "92%" : "80%"}
         bg={sent ? "var(--mantine-primary-color-light)" : undefined}
-        style={failed ? { outline: "1px solid var(--mantine-color-red-6)" } : undefined}
+        style={{
+          // An email with its own layout gets room for it (docs/adr/0019)
+          ...(message.hasHtml ? { width: "min(100%, 760px)" } : {}),
+          ...(failed ? { outline: "1px solid var(--mantine-color-red-6)" } : {}),
+        }}
       >
         <Group justify="space-between" gap="md" mb={4} wrap="nowrap">
           <Text size="xs" fw={600}>
-            {sent ? (message.senderName ?? t("inbox.us")) : t("inbox.them")}
+            {fromMailbox
+              ? t("inbox.fromMailbox")
+              : sent
+                ? (message.senderName ?? t("inbox.us"))
+                : t("inbox.them")}
           </Text>
           <Text size="xs" c="dimmed">
             {formatDateTime(message.at)}
           </Text>
         </Group>
-        <Text size="sm" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-          {message.body}
-        </Text>
+        <MailBody conversationId={conversationId} message={message} />
+        <MailAttachments attachments={message.attachments} />
         {message.attachmentNames.length > 0 && (
           <Text size="xs" c="dimmed" mt={4}>
             {t("inbox.attachmentsNotKept", { count: message.attachmentNames.length })}
@@ -483,15 +580,58 @@ function Bubble({ message }: { message: ThreadMessage }) {
 
 function ReplyBox({ conversation }: { conversation: ConversationResponse }) {
   const { t } = useTranslation();
+  const signature = useGetMySignature();
+  // Without a record the reply stays in the shared inbox until the conversation is linked (docs/adr/0019)
+  const record = replyRecord(conversation.linkedTo);
+  if (!conversation.mayReply) {
+    return (
+      <Box p="md" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
+        <Text size="sm" c="dimmed">
+          {t("inbox.replyNotAllowed")}
+        </Text>
+      </Box>
+    );
+  }
+  if (signature.isPending) {
+    return (
+      <Box p="md" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
+        <Loader size="sm" aria-label={t("common.loading")} />
+      </Box>
+    );
+  }
+  // A new key starts a fresh editor for another conversation
+  return (
+    <ReplyForm
+      key={conversation.id}
+      conversation={conversation}
+      record={record}
+      signature={signature.data?.bodyHtml}
+    />
+  );
+}
+
+function ReplyForm(props: {
+  conversation: ConversationResponse;
+  record: WorkSubject | undefined;
+  signature: string | undefined;
+}) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const [body, setBody] = useState("");
+  const { conversation, record } = props;
   const [moreOptions, setMoreOptions] = useState(false);
-  const record = conversation.mayReply ? replyRecord(conversation.linkedTo) : undefined;
+  const [files, setFiles] = useState<MessageAttachmentResponse[]>([]);
+  const templates = useListMessageTemplates({ channel: "EMAIL", pageSize: 100 });
+  const start = withSignature("", props.signature);
+  const editor = useEmailEditor({
+    content: start,
+    label: t("inbox.replyLabel"),
+  });
   const subject = replySubject(conversation.subject);
   const send = useSendEmail({
     mutation: {
       onSuccess: () => {
-        setBody("");
+        editor?.commands.setContent(start);
+        setFiles([]);
         notifications.show({ color: "green", message: t("messaging.queued") });
         void refreshInbox(queryClient);
         void refreshWork(queryClient);
@@ -501,74 +641,109 @@ function ReplyBox({ conversation }: { conversation: ConversationResponse }) {
       },
     },
   });
-  if (record === undefined) {
-    return (
-      <Box p="md" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
-        <Text size="sm" c="dimmed">
-          {t("inbox.replyNeedsRecord")}
-        </Text>
-      </Box>
-    );
-  }
-  const text = body.trim();
+  const html = editor?.getHTML() ?? "";
+  const blank = isBlankHtml(html) || html === start;
+  const insertTemplate = (id: string) => {
+    void fillMessageTemplate(
+      id,
+      record ??
+        (conversation.outsideName === undefined ? {} : { personName: conversation.outsideName }),
+    )
+      .then((filled) => {
+        editor
+          ?.chain()
+          .focus("start")
+          .insertContent(filled.bodyHtml ?? textToHtml(filled.body))
+          .run();
+      })
+      .catch((error: unknown) => {
+        notifications.show({ color: "red", message: t(apiErrorKey(error)) });
+      });
+  };
   return (
     <Box p="md" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
       <form
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (text === "") return;
+          if (blank) return;
           send.mutate({
             data: {
-              ...record,
+              ...(record ?? {}),
               conversationId: conversation.id,
               to: conversation.outsideEmail,
               subject,
-              body: text,
+              bodyHtml: html,
+              ...(files.length > 0 ? { attachmentIds: files.map((file) => file.id) } : {}),
             },
           });
         }}
       >
-        <Textarea
-          aria-label={t("inbox.replyLabel")}
-          placeholder={t("inbox.replyPlaceholder", {
-            name: conversation.outsideName ?? conversation.outsideEmail,
-          })}
-          autosize
-          minRows={2}
-          maxRows={8}
-          maxLength={REPLY_MAX}
-          value={body}
-          onChange={(event) => {
-            setBody(event.currentTarget.value);
-          }}
-        />
+        {record === undefined && (
+          <Text size="xs" c="dimmed" mb={6}>
+            {t("inbox.replyUnlinked")}
+          </Text>
+        )}
+        <EmailEditor editor={editor} minHeight={90} />
+        <Box mt={6}>
+          <AttachmentsField files={files} onChange={setFiles} />
+        </Box>
         <Group justify="space-between" mt="xs">
-          <Anchor
-            component="button"
-            type="button"
-            size="sm"
-            onClick={() => {
-              setMoreOptions(true);
-            }}
-          >
-            <Group gap={4}>
-              <SlidersHorizontal size={14} />
-              {t("inbox.moreOptions")}
-            </Group>
-          </Anchor>
+          <Group gap="md">
+            <Menu position="top-start" withinPortal>
+              <Menu.Target>
+                <Anchor component="button" type="button" size="sm">
+                  <Group gap={4}>
+                    <FileText size={14} />
+                    {t("inbox.insertTemplate")}
+                  </Group>
+                </Anchor>
+              </Menu.Target>
+              <Menu.Dropdown>
+                {(templates.data?.items ?? []).length === 0 ? (
+                  <Menu.Label>{t("messageTemplate.empty")}</Menu.Label>
+                ) : (
+                  (templates.data?.items ?? []).map((template) => (
+                    <Menu.Item
+                      key={template.id}
+                      onClick={() => {
+                        insertTemplate(template.id);
+                      }}
+                    >
+                      {template.name}
+                    </Menu.Item>
+                  ))
+                )}
+              </Menu.Dropdown>
+            </Menu>
+            {record !== undefined && (
+              <Anchor
+                component="button"
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setMoreOptions(true);
+                }}
+              >
+                <Group gap={4}>
+                  <SlidersHorizontal size={14} />
+                  {t("inbox.moreOptions")}
+                </Group>
+              </Anchor>
+            )}
+          </Group>
           <Button
             type="submit"
             size="sm"
             leftSection={<Send size={14} />}
-            disabled={text === ""}
+            disabled={blank}
             loading={send.isPending}
           >
             {t("inbox.send")}
           </Button>
         </Group>
       </form>
-      {moreOptions && (
+      {moreOptions && record !== undefined && (
         <SendMessageModal
           subject={record}
           channel="EMAIL"

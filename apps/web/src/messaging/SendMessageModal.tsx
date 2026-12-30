@@ -13,6 +13,7 @@ import {
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useListMessageTemplates,
@@ -23,8 +24,14 @@ import {
   useSendEmail,
   useSendSms,
 } from "../api/generated/endpoints/sent-message-controller/sent-message-controller";
+import { useGetMySignature } from "../api/generated/endpoints/signature-controller/signature-controller";
+import type { MessageAttachmentResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { EmailEditor } from "../shared/ui/EmailEditor";
+import { useEmailEditor } from "../shared/ui/useEmailEditor";
+import { isBlankHtml, textToHtml, withSignature } from "../shared/ui/emailHtml";
 import { type WorkSubject, refreshWork } from "../work/workCache";
+import { AttachmentsField } from "./AttachmentsField";
 
 const EMAIL_PATTERN = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
 
@@ -48,6 +55,9 @@ export function SendMessageModal(props: {
 }) {
   const { t } = useTranslation();
   const context = useGetMessageContext(props.subject);
+  // The signature goes into the email text when it opens; an email without one is fine too
+  const signature = useGetMySignature({ query: { enabled: props.channel === "EMAIL" } });
+  const loading = context.isPending || (props.channel === "EMAIL" && signature.isPending);
   return (
     <Modal
       opened
@@ -55,13 +65,14 @@ export function SendMessageModal(props: {
       size="lg"
       title={t(props.channel === "EMAIL" ? "messaging.sendEmail" : "messaging.sendSms")}
     >
-      {context.isPending ? (
+      {loading ? (
         <Loader size="sm" aria-label={t("common.loading")} />
       ) : context.isError ? (
         <Alert color="red">{t(apiErrorKey(context.error))}</Alert>
       ) : (
         <MessageForm
           {...props}
+          signature={signature.data?.bodyHtml}
           initialTo={
             props.defaults?.to ??
             (props.channel === "EMAIL" ? context.data.email : context.data.phone) ??
@@ -80,6 +91,7 @@ function MessageForm(props: {
   /** Attaches the PDF of an issued invoice made in the CRM. total and due are texts for the message. */
   invoice?: { id: string; number: string; total: string; due: string };
   initialTo: string;
+  signature: string | undefined;
   defaults?: { to?: string; subject?: string };
   /** Sends the email as a reply in this inbox conversation. */
   conversationId?: string;
@@ -91,6 +103,20 @@ function MessageForm(props: {
   const queryClient = useQueryClient();
   const { channel, quote, invoice } = props;
   const templates = useListMessageTemplates({ channel, pageSize: 100 });
+  const prefill = quote?.link
+    ? t("messaging.quoteLinkLine", { link: quote.link })
+    : invoice
+      ? t("messaging.invoiceBody", invoice)
+      : "";
+  const [files, setFiles] = useState<MessageAttachmentResponse[]>([]);
+  const [htmlError, setHtmlError] = useState<string>();
+  const editor = useEmailEditor({
+    content: withSignature(textToHtml(prefill), props.signature),
+    label: t("messaging.body"),
+    onChange: () => {
+      setHtmlError(undefined);
+    },
+  });
   const form = useForm({
     initialValues: {
       to: props.initialTo,
@@ -99,11 +125,7 @@ function MessageForm(props: {
         : invoice
           ? t("messaging.invoiceSubject", { number: invoice.number })
           : (props.defaults?.subject ?? ""),
-      body: quote?.link
-        ? t("messaging.quoteLinkLine", { link: quote.link })
-        : invoice
-          ? t("messaging.invoiceBody", invoice)
-          : "",
+      body: channel === "SMS" ? prefill : "",
     },
     validate: {
       to: (value) =>
@@ -114,7 +136,8 @@ function MessageForm(props: {
             : null,
       subject: (value) =>
         channel === "EMAIL" && value.trim() === "" ? t("messaging.subjectRequired") : null,
-      body: (value) => (value.trim() === "" ? t("messaging.bodyRequired") : null),
+      body: (value) =>
+        channel === "SMS" && value.trim() === "" ? t("messaging.bodyRequired") : null,
     },
   });
   const done = {
@@ -136,7 +159,13 @@ function MessageForm(props: {
     void fillMessageTemplate(id, props.subject)
       .then((filled) => {
         if (filled.subject !== undefined) form.setFieldValue("subject", filled.subject);
-        form.setFieldValue("body", filled.body);
+        if (channel === "EMAIL") {
+          editor?.commands.setContent(
+            withSignature(filled.bodyHtml ?? textToHtml(filled.body), props.signature),
+          );
+        } else {
+          form.setFieldValue("body", filled.body);
+        }
       })
       .catch((error: unknown) => {
         notifications.show({ color: "red", message: t(apiErrorKey(error)) });
@@ -148,21 +177,26 @@ function MessageForm(props: {
       noValidate
       onSubmit={form.onSubmit((values) => {
         const to = values.to.trim();
-        const body = values.body.trim();
         if (channel === "EMAIL") {
+          const bodyHtml = editor?.getHTML() ?? "";
+          if (isBlankHtml(bodyHtml)) {
+            setHtmlError(t("messaging.bodyRequired"));
+            return;
+          }
           sendEmail.mutate({
             data: {
               ...props.subject,
               to,
               subject: values.subject.trim(),
-              body,
+              bodyHtml,
+              ...(files.length > 0 ? { attachmentIds: files.map((file) => file.id) } : {}),
               ...(quote ? { quoteId: quote.id } : {}),
               ...(invoice ? { invoiceId: invoice.id } : {}),
               ...(props.conversationId ? { conversationId: props.conversationId } : {}),
             },
           });
         } else {
-          sendSms.mutate({ data: { ...props.subject, to, body } });
+          sendSms.mutate({ data: { ...props.subject, to, body: values.body.trim() } });
         }
       })}
     >
@@ -192,16 +226,29 @@ function MessageForm(props: {
             {...form.getInputProps("subject")}
           />
         )}
-        <Textarea
-          label={t("messaging.body")}
-          required
-          autosize
-          minRows={channel === "EMAIL" ? 8 : 4}
-          maxLength={channel === "EMAIL" ? 5000 : 1000}
-          data-autofocus
-          {...(channel === "SMS" ? { description: t("messaging.smsHint") } : {})}
-          {...form.getInputProps("body")}
-        />
+        {channel === "EMAIL" ? (
+          <>
+            <EmailEditor
+              editor={editor}
+              label={t("messaging.body")}
+              required
+              minHeight={200}
+              error={htmlError}
+            />
+            <AttachmentsField files={files} onChange={setFiles} />
+          </>
+        ) : (
+          <Textarea
+            label={t("messaging.body")}
+            required
+            autosize
+            minRows={4}
+            maxLength={1000}
+            data-autofocus
+            description={t("messaging.smsHint")}
+            {...form.getInputProps("body")}
+          />
+        )}
         {channel === "SMS" && (
           <Text size="xs" c="dimmed">
             {t("messaging.smsLength", { count: form.values.body.length })}

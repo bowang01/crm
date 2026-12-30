@@ -6,5 +6,7 @@
  */
 
 export interface InboxSummaryResponse {
+  /** Shared conversations with received mail that nobody linked yet; 0 without the inbox switch */
+  unhandledShared: number;
   unread: number;
 }

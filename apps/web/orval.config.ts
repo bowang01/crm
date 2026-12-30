@@ -6,6 +6,12 @@ export default defineConfig({
   crm: {
     input: {
       target: "../api/openapi/crm-api.json",
+      // The live inbox stream is read with the browser's EventSource (src/inbox/useInboxEvents.ts); the
+      // streaming client orval would write for it does not pass our strict type-check
+      filters: {
+        mode: "exclude",
+        operationIds: ["streamInboxEvents"],
+      },
     },
     output: {
       mode: "tags-split",

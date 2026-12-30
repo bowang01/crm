@@ -44,6 +44,17 @@ public class NotificationService {
         notificationRepository.save(Notification.of(userId, type, entityType, entityId));
     }
 
+    /**
+     * The same, unless the member has not yet read such a notice about the record: a stream of replies gives one
+     * notice until it is read (docs/adr/0018).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void notifyOnce(UUID userId, NotificationType type, NotificationEntityType entityType, UUID entityId) {
+        if (!notificationRepository.existsUnread(userId, type, entityId)) {
+            notify(userId, type, entityType, entityId);
+        }
+    }
+
     /** Tells a member about something that is about no record, in the caller's transaction. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void notify(UUID userId, NotificationType type) {

@@ -175,6 +175,29 @@ public class ActivityService {
     }
 
     /**
+     * An email a member sent before its conversation had a record (docs/adr/0019), filed when the conversation is
+     * linked: it belongs to whoever sent it and is dated when it was sent. The caller locked the record.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID recordSentMessage(
+            WorkRecord record, String content, Instant sentAt, UUID senderId, Optional<UUID> senderTeamId) {
+        Instant now = clock.instant();
+        Activity activity = activityRepository.save(Activity.record(
+                record.customerId(),
+                record.leadId(),
+                record.projectId(),
+                ActivityType.EMAIL,
+                content,
+                sentAt.isAfter(now) ? now : sentAt,
+                Optional.empty(),
+                now,
+                senderId,
+                senderTeamId));
+        activityRepository.flush();
+        return activity.getId();
+    }
+
+    /**
      * A reply to a message the CRM sent, filed on that record with nobody signed in: it belongs to whoever sent the
      * message, who gets a REPLY_RECEIVED notification (inbox webhook, through activities.spi.MessageActivityService). The caller locked the customer.
      */
@@ -200,8 +223,8 @@ public class ActivityService {
                 ownerId,
                 teamId));
         activityRepository.flush();
-        // Whoever sent the message is told that the answer came
-        notificationService.notify(
+        // Whoever sent the message is told that the answer came, once until they read the notice
+        notificationService.notifyOnce(
                 ownerId,
                 NotificationType.REPLY_RECEIVED,
                 leadId.isPresent()

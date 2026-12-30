@@ -1,6 +1,7 @@
-package nz.co.fernwork.crm.calendar.connection;
+package nz.co.fernwork.crm.calendar.provider;
 
 /** The calendar service of a connection. */
 public enum CalendarProvider {
-    MICROSOFT
+    MICROSOFT,
+    GOOGLE
 }

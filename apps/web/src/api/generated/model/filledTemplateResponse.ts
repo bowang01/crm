@@ -7,5 +7,7 @@
 
 export interface FilledTemplateResponse {
   body: string;
+  /** For an email template: the filled HTML for the editor */
+  bodyHtml?: string;
   subject?: string;
 }

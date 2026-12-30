@@ -79,6 +79,28 @@ record UploadedFile(String fileName, String contentType, byte[] content, Optiona
         return new UploadedFile(name, type, content, thumbnail);
     }
 
+    /**
+     * A file of a received mail (docs/adr/0019): the checks of an upload (allowed type, content that looks like
+     * it, at most 20 MB), without a thumbnail. Empty when it does not pass; the mail keeps only its name then.
+     */
+    static Optional<UploadedFile> received(String fileName, byte[] content) {
+        try {
+            String name = cleanName(fileName);
+            String extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+            String type = name.contains(".") ? TYPES.get(extension) : null;
+            if (type == null || content.length == 0 || content.length > MAX_BYTES || !looksLike(extension, content)) {
+                return Optional.empty();
+            }
+            if (PHOTOS.contains(extension)) {
+                // Decoding is the format check of a photo; the thumbnail itself is not needed
+                thumbnailOf(content);
+            }
+            return Optional.of(new UploadedFile(name, type, content, Optional.empty()));
+        } catch (CrmException e) {
+            return Optional.empty();
+        }
+    }
+
     /** The last part of the name the browser sent, without path, control characters or surrounding spaces. */
     static String cleanName(String original) {
         String name = original == null ? "" : original;

@@ -26,6 +26,8 @@ import type {
 import type {
   CalendarConnectionResponse,
   FinishCalendarConnectionParams,
+  FinishGoogleCalendarConnectionParams,
+  StartCalendarConnectionParams,
   StartCalendarConnectionResponse
 } from '../../model';
 
@@ -212,17 +214,24 @@ export function useGetCalendarConnection<TData = Awaited<ReturnType<typeof getCa
 
 
 
-export const getStartCalendarConnectionUrl = () => {
+export const getStartCalendarConnectionUrl = (params?: StartCalendarConnectionParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/integrations/calendar/connect`
+  return stringifiedParams.length > 0 ? `/api/v1/integrations/calendar/connect?${stringifiedParams}` : `/api/v1/integrations/calendar/connect`
 }
 
-export const startCalendarConnection = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StartCalendarConnectionResponse> => {
+export const startCalendarConnection = async (params?: StartCalendarConnectionParams, options?: Parameters<typeof apiFetch>[1]): Promise<StartCalendarConnectionResponse> => {
 
-  return apiFetch<StartCalendarConnectionResponse>(getStartCalendarConnectionUrl(),
+  return apiFetch<StartCalendarConnectionResponse>(getStartCalendarConnectionUrl(params),
   {
     ...options,
     method: 'POST'
@@ -238,8 +247,8 @@ export const startCalendarConnection = async ( options?: Parameters<typeof apiFe
 export const getStartCalendarConnectionMutationKey = () => ['startCalendarConnection'] as const;
 
 export const getStartCalendarConnectionMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startCalendarConnection>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof startCalendarConnection>>, TError,void, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startCalendarConnection>>, TError,StartCalendarConnectionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startCalendarConnection>>, TError,StartCalendarConnectionMutationVariables, TContext> => {
 
 const mutationKey = getStartCalendarConnectionMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -251,10 +260,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startCalendarConnection>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startCalendarConnection>>, StartCalendarConnectionMutationVariables> = (props) => {
+          const {params} = props ?? {};
 
-
-          return  startCalendarConnection(requestOptions)
+          return  startCalendarConnection(params,requestOptions)
         }
 
 
@@ -267,19 +276,120 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type StartCalendarConnectionMutationResult = NonNullable<Awaited<ReturnType<typeof startCalendarConnection>>>
 
     export type StartCalendarConnectionMutationError = unknown
-
+    export type StartCalendarConnectionMutationVariables = {params?: StartCalendarConnectionParams}
 
     export const useStartCalendarConnection = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startCalendarConnection>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startCalendarConnection>>, TError,StartCalendarConnectionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof startCalendarConnection>>,
         TError,
-        void,
+        StartCalendarConnectionMutationVariables,
         TContext
       > => {
       return useMutation(getStartCalendarConnectionMutationOptions(options), queryClient);
     }
-    export const getFinishCalendarConnectionUrl = (params?: FinishCalendarConnectionParams,) => {
+    export const getFinishGoogleCalendarConnectionUrl = (params?: FinishGoogleCalendarConnectionParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/integrations/google/callback?${stringifiedParams}` : `/api/v1/integrations/google/callback`
+}
+
+export const finishGoogleCalendarConnection = async (params?: FinishGoogleCalendarConnectionParams, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getFinishGoogleCalendarConnectionUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getFinishGoogleCalendarConnectionQueryKey = (params?: FinishGoogleCalendarConnectionParams,) => {
+    const queryKey = [
+    `/api/v1/integrations/google/callback`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, unknown>;
+    }
+
+
+export const getFinishGoogleCalendarConnectionQueryOptions = <TData = Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError = unknown>(params?: FinishGoogleCalendarConnectionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFinishGoogleCalendarConnectionQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof finishGoogleCalendarConnection>>> = ({ signal }) => finishGoogleCalendarConnection(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError> }
+}
+
+export type FinishGoogleCalendarConnectionQueryResult = NonNullable<Awaited<ReturnType<typeof finishGoogleCalendarConnection>>>
+export type FinishGoogleCalendarConnectionQueryError = unknown
+
+
+export function useFinishGoogleCalendarConnection<TData = Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError = unknown>(
+ params: undefined |  FinishGoogleCalendarConnectionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof finishGoogleCalendarConnection>>,
+          TError,
+          Awaited<ReturnType<typeof finishGoogleCalendarConnection>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError> }
+export function useFinishGoogleCalendarConnection<TData = Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError = unknown>(
+ params?: FinishGoogleCalendarConnectionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof finishGoogleCalendarConnection>>,
+          TError,
+          Awaited<ReturnType<typeof finishGoogleCalendarConnection>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError> }
+export function useFinishGoogleCalendarConnection<TData = Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError = unknown>(
+ params?: FinishGoogleCalendarConnectionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError> }
+export function useFinishGoogleCalendarConnection<TData = Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError = unknown>(
+ params?: FinishGoogleCalendarConnectionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError> } {
+
+  const queryOptions = getFinishGoogleCalendarConnectionQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishGoogleCalendarConnection>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getFinishCalendarConnectionUrl = (params?: FinishCalendarConnectionParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {

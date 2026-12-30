@@ -9,6 +9,7 @@ import nz.co.fernwork.crm.calendar.connection.CalendarConnectionService.Started;
 import nz.co.fernwork.crm.calendar.connection.dto.CalendarConnectionResponse;
 import nz.co.fernwork.crm.calendar.connection.dto.StartCalendarConnectionResponse;
 import nz.co.fernwork.crm.calendar.provider.CalendarException;
+import nz.co.fernwork.crm.calendar.provider.CalendarProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,6 +33,8 @@ class CalendarConnectionController {
 
     private static final String STATE_ATTRIBUTE = "calendar.oauth.state";
     private static final String VERIFIER_ATTRIBUTE = "calendar.oauth.verifier";
+    private static final String PROVIDER_ATTRIBUTE = "calendar.oauth.provider";
+    private static final String STARTED_BY_ATTRIBUTE = "calendar.oauth.startedBy";
 
     private final CalendarConnectionService calendarConnectionService;
     private final String publicBaseUrl;
@@ -48,12 +51,18 @@ class CalendarConnectionController {
         return calendarConnectionService.status();
     }
 
-    /** Starts connecting: the answer is the address to send the member to. */
+    /**
+     * Starts connecting Outlook (MICROSOFT) or Google Calendar (GOOGLE): the answer is the address to send the
+     * member to. Connecting one ends a connection to the other.
+     */
     @PostMapping("/calendar/connect")
-    StartCalendarConnectionResponse startCalendarConnection(HttpSession session) {
-        Started started = calendarConnectionService.begin();
+    StartCalendarConnectionResponse startCalendarConnection(
+            @RequestParam(defaultValue = "MICROSOFT") CalendarProvider provider, HttpSession session) {
+        Started started = calendarConnectionService.begin(provider);
         session.setAttribute(STATE_ATTRIBUTE, started.state());
         session.setAttribute(VERIFIER_ATTRIBUTE, started.codeVerifier());
+        session.setAttribute(PROVIDER_ATTRIBUTE, provider.name());
+        session.setAttribute(STARTED_BY_ATTRIBUTE, started.startedBy());
         return new StartCalendarConnectionResponse(started.authorizationUrl());
     }
 
@@ -73,21 +82,46 @@ class CalendarConnectionController {
             @RequestParam Optional<String> state,
             @RequestParam Optional<String> error,
             HttpSession session) {
+        return finish(CalendarProvider.MICROSOFT, code, state, error, session);
+    }
+
+    /** Where Google sends the member back; as for Microsoft. */
+    @GetMapping("/google/callback")
+    ResponseEntity<Void> finishGoogleCalendarConnection(
+            @RequestParam Optional<String> code,
+            @RequestParam Optional<String> state,
+            @RequestParam Optional<String> error,
+            HttpSession session) {
+        return finish(CalendarProvider.GOOGLE, code, state, error, session);
+    }
+
+    private ResponseEntity<Void> finish(
+            CalendarProvider provider,
+            Optional<String> code,
+            Optional<String> state,
+            Optional<String> error,
+            HttpSession session) {
         String expectedState = (String) session.getAttribute(STATE_ATTRIBUTE);
         String verifier = (String) session.getAttribute(VERIFIER_ATTRIBUTE);
+        String startedWith = (String) session.getAttribute(PROVIDER_ATTRIBUTE);
         session.removeAttribute(STATE_ATTRIBUTE);
         session.removeAttribute(VERIFIER_ATTRIBUTE);
+        String startedBy = (String) session.getAttribute(STARTED_BY_ATTRIBUTE);
+        session.removeAttribute(PROVIDER_ATTRIBUTE);
+        session.removeAttribute(STARTED_BY_ATTRIBUTE);
         boolean ok = false;
         if (error.isEmpty()
+                && provider.name().equals(startedWith)
                 && code.isPresent()
                 && state.isPresent()
                 && expectedState != null
                 && verifier != null
+                && startedBy != null
                 && MessageDigest.isEqual(
                         expectedState.getBytes(StandardCharsets.UTF_8),
                         state.get().getBytes(StandardCharsets.UTF_8))) {
             try {
-                calendarConnectionService.complete(code.get(), verifier);
+                calendarConnectionService.complete(provider, code.get(), verifier, startedBy);
                 ok = true;
             } catch (CalendarException e) {
                 LOG.warn("Calendar connection failed (code {})", e.code());

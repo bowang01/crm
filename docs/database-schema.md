@@ -43,7 +43,7 @@ Status: the phase 1 tables are created by apps/api/src/main/resources/db/migrati
 | 35  | segments                  | Saved rules that pick customers                        | Shared   | 2     |
 | 36  | campaigns                 | Marketing emails to a segment, once or repeating       | Owned    | 2     |
 | 37  | campaign_recipients       | One email of one campaign send and its delivery        | Child    | 2     |
-| 38  | calendar_connections      | A member's Microsoft 365 connection for Outlook        | Shared   | 2     |
+| 38  | calendar_connections      | A member's Outlook or Google Calendar connection       | Shared   | 2     |
 | 39  | xero_connections          | A business's Xero organisation connection              | Shared   | 2     |
 | 40  | xero_contacts             | Which Xero contact stands for which customer           | Child    | 2     |
 | 41  | invoices                  | Invoices made from a project, in Xero or in the CRM    | Owned    | 2     |
@@ -54,6 +54,11 @@ Status: the phase 1 tables are created by apps/api/src/main/resources/db/migrati
 | 45  | conversations             | One email exchange with one outside address            | Owned    | 2     |
 | 46  | meta_pages                | Facebook Pages a business connected for lead ads       | Shared   | 2     |
 | 47  | platform_audit_logs       | What platform admins did (ADR 0017)                    | Platform | 2     |
+| 48  | mailbox_connections       | The business mailbox, over IMAP and SMTP (ADR 0018)    | Shared   | 2     |
+| 49  | message_attachments       | Files uploaded for and sent with an email (ADR 0018)   | Owned    | 2     |
+| 50  | email_signatures          | A member's email signature (ADR 0018)                  | Shared   | 2     |
+| 51  | signature_images          | Pictures of a member's email signature (ADR 0018)      | Shared   | 2     |
+| 52  | inbox_attachments         | Files kept from received mail (ADR 0019)               | Child    | 2     |
 
 - Phase 2, not designed in detail yet: billing (Stripe), custom fields, two-factor sign-in.
 - Spring Session and JobRunr bring their own tables. They go in separate `session` and `jobs` schemas and are not described here.
@@ -536,22 +541,23 @@ Index: (tenant_id, customer_id, occurred_at desc), and the same for lead_id and 
 
 ### meetings
 
-| Column              | Type         | Null | Notes                                                                                         |
-| ------------------- | ------------ | ---- | --------------------------------------------------------------------------------------------- |
-| type                | varchar(30)  | no   | SITE, TEAMS, PHONE                                                                            |
-| title               | varchar(300) | no   |                                                                                               |
-| starts_at           | timestamptz  | no   |                                                                                               |
-| duration_minutes    | integer      | no   |                                                                                               |
-| place               | varchar(500) | yes  |                                                                                               |
-| attendees           | jsonb        | no   | Email addresses of invited people; default []                                                 |
-| note                | text         | yes  |                                                                                               |
-| done_at             | timestamptz  | yes  | Set when the result is saved as an activity                                                   |
-| calendar_event_id   | varchar(300) | yes  | Outlook event (ADR 0009)                                                                      |
-| join_url            | varchar(500) | yes  | Teams link (ADR 0009)                                                                         |
-| calendar_user_id    | uuid         | yes  | Member whose calendar holds the event; FK (tenant_id, calendar_user_id) to tenant_memberships |
-| calendar_sync_state | varchar(30)  | no   | NONE, PENDING, SYNCING, SYNCED, FAILED; default NONE                                          |
-| calendar_attempts   | integer      | no   | Failed tries of the current change; default 0                                                 |
-| calendar_error      | varchar(50)  | yes  | Error code of the last failed sync; never a message from Microsoft                            |
+| Column              | Type         | Null | Notes                                                                                          |
+| ------------------- | ------------ | ---- | ---------------------------------------------------------------------------------------------- |
+| type                | varchar(30)  | no   | SITE, TEAMS, MEET (Google Meet, V33), PHONE                                                    |
+| title               | varchar(300) | no   |                                                                                                |
+| starts_at           | timestamptz  | no   |                                                                                                |
+| duration_minutes    | integer      | no   |                                                                                                |
+| place               | varchar(500) | yes  |                                                                                                |
+| attendees           | jsonb        | no   | Email addresses of invited people; default []                                                  |
+| note                | text         | yes  |                                                                                                |
+| done_at             | timestamptz  | yes  | Set when the result is saved as an activity                                                    |
+| calendar_event_id   | varchar(300) | yes  | Outlook or Google event (ADR 0009, ADR 0018)                                                   |
+| join_url            | varchar(500) | yes  | Teams or Meet link (ADR 0009, ADR 0018)                                                        |
+| calendar_user_id    | uuid         | yes  | Member whose calendar holds the event; FK (tenant_id, calendar_user_id) to tenant_memberships  |
+| calendar_provider   | varchar(30)  | yes  | MICROSOFT, GOOGLE: whose calendar holds the event; set exactly when calendar_event_id is (V33) |
+| calendar_sync_state | varchar(30)  | no   | NONE, PENDING, SYNCING, SYNCED, FAILED; default NONE                                           |
+| calendar_attempts   | integer      | no   | Failed tries of the current change; default 0                                                  |
+| calendar_error      | varchar(50)  | yes  | Error code of the last failed sync; never a message from Microsoft or Google                   |
 
 Indexes: (tenant_id, owner_id, starts_at), (tenant_id, team_id), (tenant_id, calendar_user_id) and a partial index on calendar_sync_state = PENDING.
 
@@ -713,6 +719,7 @@ Design: docs/adr/0007-email-sms-and-inbox.md. Also in this sprint:
 | body    | text         | no   | At most 5000 characters |
 
 - Unique: (tenant_id, channel, lower(name)) where deleted_at is null.
+- V33 (ADR 0018): body_html (text, null): the cleaned HTML of an EMAIL template, at most 100,000 characters; null for SMS. CHECK: set exactly when channel is EMAIL. For EMAIL, body holds the plain text derived from it (at most 10,000 characters). The migration fills body_html of existing email templates from body, escaped, one paragraph per paragraph
 
 ### sent_messages
 
@@ -738,6 +745,8 @@ Link columns: customer_id (not null), lead_id, project_id as for activities (see
 
 - Indexes: (tenant_id, customer_id, created_at desc), lead_id and project_id the same; (tenant_id, status) where status is QUEUED; (provider_message_id); unique (reply_token) where not null; (tenant_id, created_at) for the daily SMS count.
 - The privacy export, correction and purge go through the customer.
+- V33 (ADR 0018): body_html (text, null): the cleaned HTML of an email, as sent; body keeps the plain text part. sent_via (varchar(30), not null, default PLATFORM): PLATFORM (Postmark, ADR 0007), MAILBOX (SMTP of the business mailbox; no reply token; BOUNCED from a bounce report, never DELIVERED)
+- V34 (ADR 0019): customer_id and activity_id may be null, only together (check `ck_sent_messages_activity_with_customer`): a reply in a conversation that has no record yet, with conversation_id set and no lead or project (check `ck_sent_messages_unlinked_in_conversation`). Linking the conversation fills them. The privacy export and purge also find such replies by to_address
 
 ### inbox_messages
 
@@ -750,6 +759,7 @@ Mail that reached the business's inbox address. Shared group: no owner; the role
 | subject             | varchar(500) | yes  |                                                                   |
 | body                | text         | no   | Plain text, at most 50,000 characters                             |
 | attachment_names    | jsonb        | no   | Names of attachments that were not kept; default []               |
+| body_html           | text         | yes  | V34: the cleaned HTML part, at most 500,000 characters (ADR 0019) |
 | internet_message_id | varchar(300) | no   | The Message-ID header (or the provider's id); a repeat is dropped |
 | received_at         | timestamptz  | no   | When it arrived                                                   |
 | read_at             | timestamptz  | yes  | Shared by all who use the inbox                                   |
@@ -765,32 +775,47 @@ Mail that reached the business's inbox address. Shared group: no owner; the role
 - Indexes: (tenant_id, received_at desc), (tenant_id, lower(from_email)), (tenant_id, read_at) where read_at is null, (tenant_id, reply_to_sent_id).
 - The privacy purge deletes the messages whose sender email is the customer's email, and the messages filed on the customer's records.
 
+### inbox_attachments
+
+A file of received mail, kept with the checks of ADR 0005 (V34, ADR 0019). Child of inbox_messages: whoever may read the conversation may read its files.
+
+| Column           | Type         | Null | Notes                                                                 |
+| ---------------- | ------------ | ---- | --------------------------------------------------------------------- |
+| inbox_message_id | uuid         | no   | FK (tenant_id, inbox_message_id) to inbox_messages                    |
+| file_name        | varchar(300) | no   | As received, cleaned; never part of a path                            |
+| content_type     | varchar(100) | no   | From the file's checked type                                          |
+| size_bytes       | bigint       | no   | At most 20 MB; a mail's files together at most 25 MB, at most 20      |
+| storage_key      | varchar(500) | no   | `FileStorage` key, `<tenant_id>/<random uuid>` (ADR 0005)             |
+| content_id       | varchar(300) | yes  | The part's Content-ID, without <>; `cid:` pictures point at it        |
+| inline           | boolean      | no   | A picture shown in the HTML; hidden from the file list. Default false |
+
+- Index: (tenant_id, inbox_message_id).
+- The privacy export lists the files of the person's mail; the purge deletes them with their content, before the messages.
+
 ## Conversation tables (phase 2)
 
-Design: docs/adr/0011-conversations-mailboxes-and-pool-assignment.md. Sprint 16 part 1 (V16: conversations), Sprint 16 part 2 (V17: pool assignment) and Sprint 17 (V18: personal mailboxes).
+Design: docs/adr/0011-conversations-mailboxes-and-pool-assignment.md. Sprint 16 part 1 (V16: conversations) and Sprint 16 part 2 (V17: pool assignment). The personal mailboxes planned for Sprint 17 (V18) were replaced by the business mailbox of ADR 0018 and are not built.
 
 ### conversations
 
-One email exchange between the business and one outside address. Owned, but not through the access-scope filter alone: an unlinked one has no owner and is seen by the mailbox rules (shared: the switch can_use_inbox; personal: only mailbox_user_id); a linked one follows its record, like activities.
+One email exchange between the business and one outside address. Owned, but not through the access-scope filter alone: an unlinked one has no owner and is seen by members with the switch can_use_inbox; a linked one follows its record, like activities.
 
 Link columns: customer_id, lead_id, project_id as for activities, all null until linked.
 
-| Column             | Type         | Null | Notes                                                                                         |
-| ------------------ | ------------ | ---- | --------------------------------------------------------------------------------------------- |
-| mailbox            | varchar(30)  | no   | SHARED, PERSONAL                                                                              |
-| mailbox_user_id    | uuid         | yes  | PERSONAL only: whose mailbox (tenant_memberships). Set exactly when mailbox is PERSONAL (V18) |
-| outside_email      | varchar(256) | no   | The customer's side; stored as received, compared in lowercase                                |
-| outside_name       | varchar(200) | yes  |                                                                                               |
-| subject            | varchar(500) | yes  | Of the first message                                                                          |
-| provider_thread_id | varchar(300) | yes  | PERSONAL: Microsoft's conversationId (V18)                                                    |
-| last_message_at    | timestamptz  | no   | Time of the newest message, for the lists                                                     |
-| owner_id           | uuid         | yes  | Owner of the linked record (lead, else project, else customer); null while unlinked           |
-| team_id            | uuid         | yes  | As for other owned rows                                                                       |
-| linked_at          | timestamptz  | yes  | Set exactly when customer_id is                                                               |
-| linked_by_id       | uuid         | yes  | The member who linked it; null for automatic assignment and filed replies                     |
+| Column          | Type         | Null | Notes                                                                               |
+| --------------- | ------------ | ---- | ----------------------------------------------------------------------------------- |
+| mailbox         | varchar(30)  | no   | SHARED (the CHECK of V16 also allows PERSONAL, which nothing writes since ADR 0018) |
+| outside_email   | varchar(256) | no   | The customer's side; stored as received, compared in lowercase                      |
+| outside_name    | varchar(200) | yes  |                                                                                     |
+| subject         | varchar(500) | yes  | Of the first message                                                                |
+| last_message_at | timestamptz  | no   | Time of the newest message, for the lists                                           |
+| owner_id        | uuid         | yes  | Owner of the linked record (lead, else project, else customer); null while unlinked |
+| team_id         | uuid         | yes  | As for other owned rows                                                             |
+| linked_at       | timestamptz  | yes  | Set exactly when customer_id is                                                     |
+| linked_by_id    | uuid         | yes  | The member who linked it; null for automatic assignment and filed replies           |
 
 - CHECK: customer_id is null exactly when linked_at is null; lead_id and project_id need customer_id.
-- Indexes (V16): (tenant_id, mailbox, last_message_at desc), (tenant_id, owner_id, last_message_at desc), (tenant_id, lower(outside_email)), and (tenant_id, x) for customer_id, lead_id, project_id, team_id, linked_by_id and created_by_id. V18 adds (tenant_id, mailbox_user_id, last_message_at desc) where mailbox_user_id is not null, and (tenant_id, mailbox_user_id, provider_thread_id) where provider_thread_id is not null.
+- Indexes (V16): (tenant_id, mailbox, last_message_at desc), (tenant_id, owner_id, last_message_at desc), (tenant_id, lower(outside_email)), and (tenant_id, x) for customer_id, lead_id, project_id, team_id, linked_by_id and created_by_id.
 - Handing over or winning a record moves owner_id, team_id and the lead and project links, like tasks.
 - The privacy purge deletes the conversations of the customer's records and those whose outside_email is the customer's email, after their messages.
 
@@ -810,12 +835,90 @@ New columns in Sprint 16 part 2 (V17):
 - customers.source_id and leads.source_id become nullable (ADR 0012): the source is recorded when known
 - tenant_memberships.accepting_work (boolean, not null, default true): false pauses automatic pool assignments
 
-New columns in Sprint 17 (V18):
+## Business mailbox and email tables (phase 2)
 
-- conversations.mailbox_user_id and conversations.provider_thread_id (see the table above)
-- calendar_connections.mail_enabled (boolean, not null, default false), mail_delta_link (text, null, Graph's delta link of the Inbox folder; not returned by the API), mail_synced_at (timestamptz, null)
-- inbox_messages.mailbox_user_id (uuid, null): set for personal mail; the unique Message-ID index becomes (tenant_id, coalesce(mailbox_user_id, zero uuid), internet_message_id), so the same mail in two members' mailboxes is kept twice
-- sent_messages.sent_via (varchar(30), not null, default PLATFORM): PLATFORM, MAILBOX
+Design: docs/adr/0018-business-mailbox-imap-rich-email-and-live-inbox.md. One migration, V33. The mailbox password is stored like the tokens of the integration tables below (AES-256-GCM, `shared.crypto.TokenCipher`).
+
+### mailbox_connections
+
+The business mailbox (info@…), read over IMAP and sent from over SMTP with an app password. Shared: one live row per tenant, managed by members whose role changes the settings.
+
+| Column             | Type         | Null | Notes                                                                                  |
+| ------------------ | ------------ | ---- | -------------------------------------------------------------------------------------- |
+| preset             | varchar(30)  | no   | GMAIL, OTHER                                                                           |
+| email_address      | varchar(256) | no   | The mailbox's address, used as From. Shown in the settings                             |
+| username           | varchar(256) | no   | For IMAP and SMTP sign-in; normally the address                                        |
+| password_encrypted | text         | yes  | The app password. Null only after a disconnect. Never returned by the API              |
+| imap_host          | varchar(255) | no   | e.g. imap.gmail.com                                                                    |
+| imap_port          | integer      | no   | e.g. 993                                                                               |
+| imap_security      | varchar(30)  | no   | TLS, STARTTLS                                                                          |
+| smtp_host          | varchar(255) | no   | e.g. smtp.gmail.com                                                                    |
+| smtp_port          | integer      | no   | e.g. 465                                                                               |
+| smtp_security      | varchar(30)  | no   | TLS, STARTTLS                                                                          |
+| sent_folder        | varchar(255) | yes  | Name of the folder flagged `\Sent`, found when connecting                              |
+| inbox_uid_validity | bigint       | no   | UIDVALIDITY of INBOX when last read                                                    |
+| inbox_last_uid     | bigint       | no   | Highest UID of INBOX already read; on connecting, the highest one then (no history)    |
+| sent_uid_validity  | bigint       | yes  | The same for the Sent folder                                                           |
+| sent_last_uid      | bigint       | yes  |                                                                                        |
+| status             | varchar(30)  | no   | ACTIVE, NEEDS_RECONNECT                                                                |
+| last_synced_at     | timestamptz  | yes  | End of the last sync that worked                                                       |
+| last_error         | varchar(50)  | yes  | Code of the last failure (AUTH_FAILED, HOST_UNREACHABLE, TIMEOUT …); never server text |
+| connected_by_id    | uuid         | no   | The member who connected it; FK (tenant_id, user_id) to tenant_memberships             |
+| connected_at       | timestamptz  | no   |                                                                                        |
+
+- Unique: (tenant_id) where deleted_at is null. Disconnecting soft-deletes the row and clears password_encrypted. CHECK: a row that is not deleted has a password; ports between 1 and 65535.
+- Indexes: (tenant_id, connected_by_id); (status) where deleted_at is null, for the sync job to find connected tenants (reviewed exception, across tenants, ids only).
+
+### message_attachments
+
+A file uploaded for an email and, once sent, part of it. Owned: the owner is the member who uploaded it; once sent it follows its message's customer, lead or project for access, like the message.
+
+| Column          | Type         | Null | Notes                                                     |
+| --------------- | ------------ | ---- | --------------------------------------------------------- |
+| sent_message_id | uuid         | yes  | FK to sent_messages; null until the email is sent         |
+| file_name       | varchar(300) | no   | As uploaded; never part of a path                         |
+| content_type    | varchar(100) | no   |                                                           |
+| size_bytes      | bigint       | no   | At most 20 MB; an email's files together at most 10 MB    |
+| storage_key     | varchar(500) | no   | `FileStorage` key, `<tenant_id>/<random uuid>` (ADR 0005) |
+
+- Indexes: (tenant_id, sent_message_id), (tenant_id, owner_id, created_at) where sent_message_id is null, for the clean-up of uploads older than a day (row and file removed).
+- The privacy export lists the attachments of the customer's messages; the purge deletes them with their files.
+
+### email_signatures
+
+A member's email signature in one business (a table of the messaging module, not a column of tenant_memberships, so only messaging writes it). Shared: visible and changed only by that member.
+
+| Column    | Type | Null | Notes                                                                                                                           |
+| --------- | ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------- |
+| user_id   | uuid | no   | FK (tenant_id, user_id) to tenant_memberships                                                                                   |
+| body_html | text | no   | Cleaned HTML, at most 20,000 characters. Pictures point to `/api/v1/me/signature/images/{id}` and become inline parts when sent |
+
+- Unique: (tenant_id, user_id) where deleted_at is null. Removing the signature soft-deletes the row.
+
+### signature_images
+
+A picture of a member's email signature. Shared: visible and changed only by that member.
+
+| Column       | Type         | Null | Notes                                         |
+| ------------ | ------------ | ---- | --------------------------------------------- |
+| user_id      | uuid         | no   | FK (tenant_id, user_id) to tenant_memberships |
+| content_type | varchar(100) | no   | image/png, image/jpeg                         |
+| size_bytes   | bigint       | no   | At most 100 KB                                |
+| storage_key  | varchar(500) | no   | `FileStorage` key                             |
+
+- Index: (tenant_id, user_id). At most 2 live rows per member, checked by the service.
+
+### New columns (V33)
+
+- inbox_messages.direction (varchar(30), not null, default IN): IN for received mail, OUT for mail written in the business mailbox outside the CRM (read from its Sent folder). For OUT, from_email is the mailbox's address and to_email the outside address
+- inbox_messages.to_email (varchar(256), null): set exactly when direction is OUT; index (tenant_id, lower(to_email)) where set, for access and purge of a person
+- inbox_messages.mailbox_folder (varchar(30), null: INBOX, SENT), mailbox_uid_validity (bigint, null) and mailbox_uid (bigint, null): where a message read from the business mailbox sits, for marking it read there; null for mail through Postmark
+- inbox_messages.mailbox_seen_pending (boolean, not null, default false): opened in the CRM, not yet marked read in the mailbox. Index (tenant_id) where true
+- tenant_settings.inbox_lead_source_id (uuid, null): FK to lead_sources, a source of kind MANUAL; "Convert to lead" starts with it. The migration sets the MANUAL source named Email (case ignored) when there is one
+- message_templates.body_html, sent_messages.body_html and sent_messages.sent_via (see those tables)
+- meetings.type gets MEET and meetings.calendar_provider is added (see meetings)
+- calendar_connections.provider gets GOOGLE; its unique index becomes (tenant_id, user_id) where deleted_at is null: one calendar connection per member
+- notifications.type REPLY_RECEIVED is now also used for mail that joined a linked conversation by its headers (comment only)
 
 ## Integration tables (phase 2)
 
@@ -827,18 +930,18 @@ Tokens are stored encrypted (AES-256-GCM, a random nonce in front, base64 text).
 
 Shared: one live row per member, visible only to that member (access is checked in the service, not by scope).
 
-| Column                  | Type         | Null | Notes                                                              |
-| ----------------------- | ------------ | ---- | ------------------------------------------------------------------ |
-| user_id                 | uuid         | no   | The member; FK (tenant_id, user_id) to tenant_memberships          |
-| provider                | varchar(30)  | no   | MICROSOFT                                                          |
-| account_email           | varchar(256) | no   | The Microsoft account, shown in the settings. Personal information |
-| refresh_token_encrypted | text         | yes  | Null only after a disconnect                                       |
-| access_token_encrypted  | text         | yes  | Kept until shortly before it expires                               |
-| access_token_expires_at | timestamptz  | yes  |                                                                    |
-| status                  | varchar(30)  | no   | ACTIVE, NEEDS_RECONNECT                                            |
-| connected_at            | timestamptz  | no   |                                                                    |
+| Column                  | Type         | Null | Notes                                                                        |
+| ----------------------- | ------------ | ---- | ---------------------------------------------------------------------------- |
+| user_id                 | uuid         | no   | The member; FK (tenant_id, user_id) to tenant_memberships                    |
+| provider                | varchar(30)  | no   | MICROSOFT, GOOGLE (V33, ADR 0018)                                            |
+| account_email           | varchar(256) | no   | The Microsoft or Google account, shown in the settings. Personal information |
+| refresh_token_encrypted | text         | yes  | Null only after a disconnect                                                 |
+| access_token_encrypted  | text         | yes  | Kept until shortly before it expires                                         |
+| access_token_expires_at | timestamptz  | yes  |                                                                              |
+| status                  | varchar(30)  | no   | ACTIVE, NEEDS_RECONNECT                                                      |
+| connected_at            | timestamptz  | no   |                                                                              |
 
-- Unique: (tenant_id, user_id, provider) where deleted_at is null. Disconnecting soft-deletes the row and clears both token columns. CHECK: a row that is not deleted has a refresh token.
+- Unique: (tenant_id, user_id, provider) where deleted_at is null; V33 makes it (tenant_id, user_id), one calendar per member (connecting the other provider disconnects the first). Disconnecting soft-deletes the row and clears both token columns. CHECK: a row that is not deleted has a refresh token.
 
 ### xero_connections
 

@@ -67,6 +67,8 @@ services:
       # Meta lead ads (docs/adr/0013-lead-ad-intake.md). Set them in .env; left empty, a local stand-in pretends.
       # The token key encrypts the stored tokens; it is needed once a Meta or Xero app id is set
       CRM_INTEGRATIONS_TOKEN_KEY: ${CRM_INTEGRATIONS_TOKEN_KEY:-}
+      # The local test mail server below has its own certificate; never set this in production (docs/adr/0018)
+      CRM_MAILBOX_TRUSTED_HOSTS: greenmail
       CRM_INTEGRATIONS_META_APP_ID: ${CRM_INTEGRATIONS_META_APP_ID:-}
       CRM_INTEGRATIONS_META_APP_SECRET: ${CRM_INTEGRATIONS_META_APP_SECRET:-}
       CRM_INTEGRATIONS_META_VERIFY_TOKEN: ${CRM_INTEGRATIONS_META_VERIFY_TOKEN:-}
@@ -101,6 +103,24 @@ services:
     profiles: [prototype]
     ports:
       - "${PROTOTYPE_BIND:-127.0.0.1}:8090:80"
+
+  # Local test mail server for the business mailbox (docs/adr/0018): docker compose --profile mail up -d greenmail.
+  # Connect it in Settings > Inbox as "Another host": address info@acme.test, password secret, server greenmail,
+  # IMAP 3993 SSL/TLS, SMTP 3465 SSL/TLS. kim@example.test (password secret) plays the customer; mail between
+  # them stays inside GreenMail. Stop it: docker compose --profile mail stop greenmail
+  greenmail:
+    image: greenmail/standalone:2.1.18
+    profiles: [mail]
+    environment:
+      GREENMAIL_OPTS: >-
+        -Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.tls.keystore.file=/home/greenmail/greenmail.p12 -Dgreenmail.tls.keystore.password=changeit
+        -Dgreenmail.users=info:secret@acme.test,kim:secret@example.test -Dgreenmail.users.login=email
+    ports:
+      - "127.0.0.1:3143:3143"
+      - "127.0.0.1:3993:3993"
+      - "127.0.0.1:3025:3025"
+      - "127.0.0.1:3465:3465"
 
   # Development tunnel, so Google Ads and Meta can reach the local webhooks (docs/adr/0013-lead-ad-intake.md):
   # docker compose --profile tunnel up -d, then find the https://*.trycloudflare.com address with

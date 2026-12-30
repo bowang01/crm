@@ -135,6 +135,10 @@ public class LeadSource extends BaseEntity {
         return active;
     }
 
+    LeadSourceKind getKind() {
+        return kind;
+    }
+
     void delete(Instant now) {
         markDeleted(now);
     }

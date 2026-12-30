@@ -9,9 +9,24 @@ import {
   useGetCalendarConnection,
   useStartCalendarConnection,
 } from "../api/generated/endpoints/calendar-connection-controller/calendar-connection-controller";
+import type { CalendarConnectionResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 
-/** The signed-in member's Outlook calendar: connect, connect again, disconnect (docs/adr/0009). */
+type Provider = "MICROSOFT" | "GOOGLE";
+const PROVIDERS: Provider[] = ["MICROSOFT", "GOOGLE"];
+
+function availableOf(connection: CalendarConnectionResponse, provider: Provider): boolean {
+  return provider === "GOOGLE" ? connection.googleAvailable : connection.microsoftAvailable;
+}
+
+function localOf(connection: CalendarConnectionResponse, provider: Provider): boolean {
+  return provider === "GOOGLE" ? connection.googleLocal : connection.microsoftLocal;
+}
+
+/**
+ * The signed-in member's calendar, Outlook or Google Calendar: connect one, connect again, disconnect
+ * (docs/adr/0009, docs/adr/0018). Connecting the other one ends the first connection on the server.
+ */
 export function CalendarConnectionModal({
   opened,
   onClose,
@@ -25,7 +40,7 @@ export function CalendarConnectionModal({
   const start = useStartCalendarConnection({
     mutation: {
       onSuccess: ({ authorizationUrl }) => {
-        // Microsoft asks for consent and sends the member back to this app
+        // The provider asks for consent and sends the member back to this app
         window.location.assign(authorizationUrl);
       },
       onError: (error) => {
@@ -36,7 +51,7 @@ export function CalendarConnectionModal({
   const disconnect = useDisconnectCalendar({
     mutation: {
       onSuccess: () => {
-        notifications.show({ color: "green", message: t("outlook.disconnected") });
+        notifications.show({ color: "green", message: t("calendarConnection.disconnected") });
         void queryClient.invalidateQueries({ queryKey: getGetCalendarConnectionQueryKey() });
       },
       onError: (error) => {
@@ -44,88 +59,125 @@ export function CalendarConnectionModal({
       },
     },
   });
+  const name = (provider: Provider) => t(`calendarConnection.providers.${provider}`);
+  const connect = (provider: Provider) => {
+    start.mutate({ params: { provider } });
+  };
 
   return (
-    <Modal opened={opened} onClose={onClose} title={t("outlook.title")} size="md">
+    <Modal opened={opened} onClose={onClose} title={t("calendarConnection.title")} size="md">
       {connection.isPending ? (
         <Loader size="sm" aria-label={t("common.loading")} />
       ) : connection.isError ? (
         <Alert color="red">{t(apiErrorKey(connection.error))}</Alert>
+      ) : connection.data.connected && connection.data.provider !== undefined ? (
+        <Connected
+          connection={connection.data}
+          provider={connection.data.provider}
+          name={name(connection.data.provider)}
+          connecting={start.isPending}
+          disconnecting={disconnect.isPending}
+          onConnectAgain={() => {
+            if (connection.data.provider !== undefined) connect(connection.data.provider);
+          }}
+          onDisconnect={() => {
+            disconnect.mutate();
+          }}
+        />
       ) : (
         <Stack gap="md">
-          <Text size="sm">{t("outlook.hint")}</Text>
-          {connection.data.local && <Alert color="blue">{t("outlook.local")}</Alert>}
-          {!connection.data.available ? (
-            <Alert color="yellow">{t("outlook.unavailable")}</Alert>
-          ) : connection.data.connected ? (
-            <>
-              <Group gap="xs">
-                <Text size="sm" fw={500}>
-                  {connection.data.accountEmail ?? t("outlook.account")}
-                </Text>
-                <Badge
-                  color={connection.data.status === "NEEDS_RECONNECT" ? "red" : "green"}
-                  variant="light"
-                >
-                  {t(
-                    connection.data.status === "NEEDS_RECONNECT"
-                      ? "outlook.needsReconnect"
-                      : "outlook.connected",
-                  )}
-                </Badge>
-              </Group>
-              {connection.data.status === "NEEDS_RECONNECT" && (
-                <Alert color="red">{t("outlook.needsReconnectText")}</Alert>
-              )}
-              <Group>
-                {connection.data.status === "NEEDS_RECONNECT" && (
-                  <Button
-                    loading={start.isPending}
-                    onClick={() => {
-                      start.mutate();
-                    }}
-                  >
-                    {t("outlook.connectAgain")}
-                  </Button>
-                )}
-                <Button
-                  variant="default"
-                  loading={disconnect.isPending}
-                  onClick={() => {
-                    modals.openConfirmModal({
-                      title: t("outlook.disconnectTitle"),
-                      children: <Text size="sm">{t("outlook.disconnectText")}</Text>,
-                      labels: { confirm: t("outlook.disconnect"), cancel: t("common.cancel") },
-                      confirmProps: { color: "red" },
-                      onConfirm: () => {
-                        disconnect.mutate();
-                      },
-                    });
-                  }}
-                >
-                  {t("outlook.disconnect")}
-                </Button>
-              </Group>
-            </>
-          ) : (
-            <>
-              <Text size="xs" c="dimmed">
-                {t("outlook.privacy")}
-              </Text>
-              <div>
-                <Button
-                  loading={start.isPending}
-                  onClick={() => {
-                    start.mutate();
-                  }}
-                >
-                  {t("outlook.connect")}
-                </Button>
-              </div>
-            </>
+          <Text size="sm">{t("calendarConnection.hint")}</Text>
+          <Text size="sm" c="dimmed">
+            {t("calendarConnection.choose")}
+          </Text>
+          {PROVIDERS.map((provider) =>
+            !availableOf(connection.data, provider) ? (
+              <Alert key={provider} color="yellow">
+                {t("calendarConnection.unavailable", { provider: name(provider) })}
+              </Alert>
+            ) : localOf(connection.data, provider) ? (
+              <Alert key={provider} color="blue">
+                {t("calendarConnection.local", { provider: name(provider) })}
+              </Alert>
+            ) : null,
           )}
+          <Text size="xs" c="dimmed">
+            {t("calendarConnection.privacy")}
+          </Text>
+          <Group>
+            {PROVIDERS.filter((provider) => availableOf(connection.data, provider)).map(
+              (provider) => (
+                <Button
+                  key={provider}
+                  variant={provider === "MICROSOFT" ? "filled" : "default"}
+                  loading={start.isPending && start.variables.params?.provider === provider}
+                  onClick={() => {
+                    connect(provider);
+                  }}
+                >
+                  {t("calendarConnection.connect", { provider: name(provider) })}
+                </Button>
+              ),
+            )}
+          </Group>
         </Stack>
       )}
     </Modal>
+  );
+}
+
+function Connected(props: {
+  connection: CalendarConnectionResponse;
+  provider: Provider;
+  name: string;
+  connecting: boolean;
+  disconnecting: boolean;
+  onConnectAgain: () => void;
+  onDisconnect: () => void;
+}) {
+  const { t } = useTranslation();
+  const { connection, name } = props;
+  const lost = connection.status === "NEEDS_RECONNECT";
+  return (
+    <Stack gap="md">
+      <Text size="sm">{t("calendarConnection.hint")}</Text>
+      {localOf(connection, props.provider) && (
+        <Alert color="blue">{t("calendarConnection.local", { provider: name })}</Alert>
+      )}
+      <Group gap="xs">
+        <Text size="sm" fw={500}>
+          {connection.accountEmail ?? t("calendarConnection.account", { provider: name })}
+        </Text>
+        <Badge variant="light">{name}</Badge>
+        <Badge color={lost ? "red" : "green"} variant="light">
+          {t(lost ? "calendarConnection.needsReconnect" : "calendarConnection.connected")}
+        </Badge>
+      </Group>
+      {lost && (
+        <Alert color="red">{t("calendarConnection.needsReconnectText", { provider: name })}</Alert>
+      )}
+      <Group>
+        {lost && (
+          <Button loading={props.connecting} onClick={props.onConnectAgain}>
+            {t("calendarConnection.connectAgain")}
+          </Button>
+        )}
+        <Button
+          variant="default"
+          loading={props.disconnecting}
+          onClick={() => {
+            modals.openConfirmModal({
+              title: t("calendarConnection.disconnectTitle", { provider: name }),
+              children: <Text size="sm">{t("calendarConnection.disconnectText")}</Text>,
+              labels: { confirm: t("calendarConnection.disconnect"), cancel: t("common.cancel") },
+              confirmProps: { color: "red" },
+              onConfirm: props.onDisconnect,
+            });
+          }}
+        >
+          {t("calendarConnection.disconnect")}
+        </Button>
+      </Group>
+    </Stack>
   );
 }

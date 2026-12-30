@@ -11,4 +11,5 @@ export type ThreadMessageDirection = typeof ThreadMessageDirection[keyof typeof 
 export const ThreadMessageDirection = {
   RECEIVED: 'RECEIVED',
   SENT: 'SENT',
+  MAILBOX_SENT: 'MAILBOX_SENT',
 } as const;

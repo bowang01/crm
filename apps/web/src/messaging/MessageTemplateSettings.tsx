@@ -29,6 +29,9 @@ import {
 } from "../api/generated/endpoints/message-template-controller/message-template-controller";
 import type { MessageTemplateResponse } from "../api/generated/model";
 import { ApiError, apiErrorKey } from "../api/http";
+import { EmailEditor } from "../shared/ui/EmailEditor";
+import { useEmailEditor } from "../shared/ui/useEmailEditor";
+import { isBlankHtml, textToHtml } from "../shared/ui/emailHtml";
 
 type Channel = "EMAIL" | "SMS";
 const WORDS = ["name", "project", "amount", "me", "business"] as const;
@@ -168,6 +171,14 @@ function TemplateModal(props: {
 }) {
   const { t } = useTranslation();
   const { template, channel } = props;
+  const [htmlError, setHtmlError] = useState<string>();
+  const editor = useEmailEditor({
+    content: template?.bodyHtml ?? textToHtml(template?.body ?? ""),
+    label: t("messageTemplate.body"),
+    onChange: () => {
+      setHtmlError(undefined);
+    },
+  });
   const form = useForm({
     initialValues: {
       name: template?.name ?? "",
@@ -178,7 +189,8 @@ function TemplateModal(props: {
       name: (value) => (value.trim() === "" ? t("common.nameRequired") : null),
       subject: (value) =>
         channel === "EMAIL" && value.trim() === "" ? t("messageTemplate.subjectRequired") : null,
-      body: (value) => (value.trim() === "" ? t("messageTemplate.bodyRequired") : null),
+      body: (value) =>
+        channel === "SMS" && value.trim() === "" ? t("messageTemplate.bodyRequired") : null,
     },
   });
   const done = () => {
@@ -210,15 +222,22 @@ function TemplateModal(props: {
         noValidate
         onSubmit={form.onSubmit((values) => {
           const name = values.name.trim();
-          const body = values.body.trim();
-          const subject = channel === "EMAIL" ? { subject: values.subject.trim() } : {};
+          const bodyHtml = editor?.getHTML() ?? "";
+          if (channel === "EMAIL" && isBlankHtml(bodyHtml)) {
+            setHtmlError(t("messageTemplate.bodyRequired"));
+            return;
+          }
+          const text =
+            channel === "EMAIL"
+              ? { subject: values.subject.trim(), bodyHtml }
+              : { body: values.body.trim() };
           if (template) {
             update.mutate({
               id: template.id,
-              data: { name, body, ...subject, version: template.version },
+              data: { name, ...text, version: template.version },
             });
           } else {
-            create.mutate({ data: { channel, name, body, ...subject } });
+            create.mutate({ data: { channel, name, ...text } });
           }
         })}
       >
@@ -238,14 +257,24 @@ function TemplateModal(props: {
               {...form.getInputProps("subject")}
             />
           )}
-          <Textarea
-            label={t("messageTemplate.body")}
-            required
-            autosize
-            minRows={6}
-            maxLength={channel === "EMAIL" ? 5000 : 1000}
-            {...form.getInputProps("body")}
-          />
+          {channel === "EMAIL" ? (
+            <EmailEditor
+              editor={editor}
+              label={t("messageTemplate.body")}
+              required
+              minHeight={200}
+              error={htmlError}
+            />
+          ) : (
+            <Textarea
+              label={t("messageTemplate.body")}
+              required
+              autosize
+              minRows={6}
+              maxLength={1000}
+              {...form.getInputProps("body")}
+            />
+          )}
           <Group gap={6}>
             <Text size="sm" c="dimmed">
               {t("messageTemplate.insert")}
@@ -256,7 +285,11 @@ function TemplateModal(props: {
                 size="compact-xs"
                 variant="default"
                 onClick={() => {
-                  form.setFieldValue("body", `${form.values.body}{${word}}`);
+                  if (channel === "EMAIL") {
+                    editor?.chain().focus().insertContent(`{${word}}`).run();
+                  } else {
+                    form.setFieldValue("body", `${form.values.body}{${word}}`);
+                  }
                 }}
               >
                 {t(`messageTemplate.words.${word}`)}

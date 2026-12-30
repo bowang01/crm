@@ -56,7 +56,7 @@ describe("message templates", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add template" }));
     await userEvent.type(await screen.findByLabelText(/^Name/), "Thanks");
     await userEvent.type(screen.getByLabelText(/^Subject/), "Thank you");
-    await userEvent.type(screen.getByLabelText(/^Message/), "Thanks for your time");
+    await userEvent.type(screen.getByRole("textbox", { name: "Message" }), "Thanks for your time");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -64,7 +64,7 @@ describe("message templates", () => {
         channel: "EMAIL",
         name: "Thanks",
         subject: "Thank you",
-        body: "Thanks for your time",
+        bodyHtml: "<p>Thanks for your time</p>",
       });
     });
   });
@@ -80,7 +80,7 @@ describe("message templates", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Add template" }));
     await userEvent.type(await screen.findByLabelText(/^Name/), "Thanks");
     await userEvent.type(screen.getByLabelText(/^Subject/), "Thank you");
-    await userEvent.type(screen.getByLabelText(/^Message/), "Thanks");
+    await userEvent.type(screen.getByRole("textbox", { name: "Message" }), "Thanks");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("This name is already used")).toBeInTheDocument();
@@ -134,8 +134,13 @@ describe("sending from a record", () => {
       "GET /api/v1/messages/context?projectId=p-1": { body: { email: "aroha@example.com" } },
       "GET /api/v1/message-templates?channel=EMAIL&pageSize=100": { body: page([template()]) },
       "GET /api/v1/message-templates/m-1/filled?projectId=p-1": {
-        body: { subject: "Your quote", body: "Hi Aroha, just checking in." },
+        body: {
+          subject: "Your quote",
+          body: "Hi Aroha, just checking in.",
+          bodyHtml: "<p>Hi Aroha, just checking in.</p>",
+        },
       },
+      "GET /api/v1/me/signature": { body: { images: [] } },
       "POST /api/v1/messages/email": (sentBody) => {
         body = sentBody;
         return { status: 201, body: sent };
@@ -147,7 +152,7 @@ describe("sending from a record", () => {
     expect(await screen.findByDisplayValue("aroha@example.com")).toBeInTheDocument();
     await userEvent.click(screen.getByPlaceholderText("Start from a template"));
     await userEvent.click(await screen.findByRole("option", { name: "Quote follow-up" }));
-    expect(await screen.findByDisplayValue("Hi Aroha, just checking in.")).toBeInTheDocument();
+    expect(await screen.findByText("Hi Aroha, just checking in.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
 
     await waitFor(() => {
@@ -155,7 +160,7 @@ describe("sending from a record", () => {
         projectId: "p-1",
         to: "aroha@example.com",
         subject: "Your quote",
-        body: "Hi Aroha, just checking in.",
+        bodyHtml: "<p>Hi Aroha, just checking in.</p>",
       });
     });
   });

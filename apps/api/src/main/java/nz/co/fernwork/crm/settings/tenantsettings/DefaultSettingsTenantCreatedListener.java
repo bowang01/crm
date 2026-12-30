@@ -1,5 +1,6 @@
 package nz.co.fernwork.crm.settings.tenantsettings;
 
+import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.settings.enquirytype.EnquiryTypeService;
 import nz.co.fernwork.crm.settings.leadsource.LeadSourceService;
@@ -33,9 +34,9 @@ class DefaultSettingsTenantCreatedListener implements TenantCreatedListener {
     @Transactional(propagation = Propagation.MANDATORY)
     public void tenantCreated(UUID tenantId) {
         LifecycleStageService.DefaultCustomerStages customerStages = lifecycleStageService.createDefaultStages();
-        tenantSettingsRepository.save(
+        TenantSettings settings = tenantSettingsRepository.save(
                 TenantSettings.defaults(customerStages.newCustomerStageId(), customerStages.wonCustomerStageId()));
-        leadSourceService.createDefaultSources();
+        settings.chooseInboxLeadSource(Optional.of(leadSourceService.createDefaultSources()));
         enquiryTypeService.createDefaultTypes();
     }
 }

@@ -3,6 +3,7 @@ package nz.co.fernwork.crm.messaging.template;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.messaging.template.dto.CreateMessageTemplateRequest;
@@ -62,13 +63,22 @@ class MessageTemplateController {
         messageTemplateService.delete(id);
     }
 
-    /** The template filled in for one customer, lead or project (give exactly one id). */
+    /**
+     * The template filled in for one customer, lead or project (give at most one id). Without one it is filled for
+     * a reply in a conversation that has no record yet (docs/adr/0019): personName, the outside name of the
+     * conversation, fills the name; the record's words stay empty.
+     */
     @GetMapping("/{id}/filled")
     FilledTemplateResponse fillMessageTemplate(
             @PathVariable UUID id,
             @RequestParam Optional<UUID> customerId,
             @RequestParam Optional<UUID> leadId,
-            @RequestParam Optional<UUID> projectId) {
+            @RequestParam Optional<UUID> projectId,
+            @RequestParam Optional<@Size(max = 200) String> personName) {
+        if (customerId.isEmpty() && leadId.isEmpty() && projectId.isEmpty()) {
+            return messageTemplateService.fillWithoutRecord(
+                    id, personName.map(String::strip).orElse(""));
+        }
         return messageTemplateService.fill(id, new Subject(customerId, leadId, projectId));
     }
 }

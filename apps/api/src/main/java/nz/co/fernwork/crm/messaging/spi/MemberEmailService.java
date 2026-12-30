@@ -29,7 +29,9 @@ public class MemberEmailService {
                 Optional.of(projectId),
                 to,
                 subject,
-                body,
+                Optional.of(body),
+                Optional.empty(),
+                Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty()));

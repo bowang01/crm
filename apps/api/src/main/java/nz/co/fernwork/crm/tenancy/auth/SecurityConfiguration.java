@@ -1,5 +1,6 @@
 package nz.co.fernwork.crm.tenancy.auth;
 
+import jakarta.servlet.DispatcherType;
 import java.time.Clock;
 import java.util.List;
 import nz.co.fernwork.crm.shared.web.SecurityErrorHandler;
@@ -113,8 +114,11 @@ class SecurityConfiguration {
                         .ignoringRequestMatchers(PUBLIC_LINK_PATHS))
                 .cors(cors -> cors.configurationSource(publicIntakeCors()))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
-                .authorizeHttpRequests(requests -> requests.requestMatchers(
-                                HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/account-setup")
+                // The live inbox stream (docs/adr/0018) ends with an async dispatch, maybe after sign-out took the
+                // session away; the request that opened it was authorised, so that dispatch is not checked again
+                .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ASYNC)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/account-setup")
                         .permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
