@@ -19,8 +19,8 @@ class ActivityQueries {
     private static final String SELECT = """
             select new nz.co.fernwork.crm.activities.activity.ActivityRow(
                 activity.id, activity.type, activity.content, activity.occurredAt, activity.customerId,
-                activity.leadId, activity.projectId, activity.ownerId, owner.displayName, activity.createdAt,
-                activity.version)
+                activity.leadId, activity.projectId, activity.meetingId, activity.ownerId, owner.displayName,
+                activity.createdAt, activity.version)
             from Activity activity
             left join UserAccount owner on owner.id = activity.ownerId
             """;

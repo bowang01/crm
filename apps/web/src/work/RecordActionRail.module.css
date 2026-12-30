@@ -1,4 +1,4 @@
-/* The page of a project with its actions in a narrow bar on the right, in reach while the page scrolls */
+/* The page of a lead or project with its actions in a narrow bar on the right, in reach while the page scrolls */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 88px;

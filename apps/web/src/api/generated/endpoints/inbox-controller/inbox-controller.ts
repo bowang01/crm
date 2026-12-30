@@ -29,8 +29,10 @@ import type {
   InboxSummaryResponse,
   LinkConversationRequest,
   ListConversationsParams,
+  ListRecordConversationsParams,
   MessageHtmlResponse,
-  PageResponseConversationSummaryResponse
+  PageResponseConversationSummaryResponse,
+  PageResponseRecordConversationResponse
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -683,7 +685,108 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getMarkConversationReadMutationOptions(options), queryClient);
     }
-    export const getGetInboxSummaryUrl = () => {
+    export const getListRecordConversationsUrl = (params?: ListRecordConversationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/inbox/record-conversations?${stringifiedParams}` : `/api/v1/inbox/record-conversations`
+}
+
+export const listRecordConversations = async (params?: ListRecordConversationsParams, options?: Parameters<typeof apiFetch>[1]): Promise<PageResponseRecordConversationResponse> => {
+
+  return apiFetch<PageResponseRecordConversationResponse>(getListRecordConversationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRecordConversationsQueryKey = (params?: ListRecordConversationsParams,) => {
+    const queryKey = [
+    `/api/v1/inbox/record-conversations`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listRecordConversations>>, unknown>;
+    }
+
+
+export const getListRecordConversationsQueryOptions = <TData = Awaited<ReturnType<typeof listRecordConversations>>, TError = unknown>(params?: ListRecordConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRecordConversationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecordConversations>>> = ({ signal }) => listRecordConversations(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecordConversations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecordConversations>>, TError> }
+}
+
+export type ListRecordConversationsQueryResult = NonNullable<Awaited<ReturnType<typeof listRecordConversations>>>
+export type ListRecordConversationsQueryError = unknown
+
+
+export function useListRecordConversations<TData = Awaited<ReturnType<typeof listRecordConversations>>, TError = unknown>(
+ params: undefined |  ListRecordConversationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordConversations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecordConversations>>,
+          TError,
+          Awaited<ReturnType<typeof listRecordConversations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecordConversations>>, TError> }
+export function useListRecordConversations<TData = Awaited<ReturnType<typeof listRecordConversations>>, TError = unknown>(
+ params?: ListRecordConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordConversations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecordConversations>>,
+          TError,
+          Awaited<ReturnType<typeof listRecordConversations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecordConversations>>, TError> }
+export function useListRecordConversations<TData = Awaited<ReturnType<typeof listRecordConversations>>, TError = unknown>(
+ params?: ListRecordConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecordConversations>>, TError> }
+export function useListRecordConversations<TData = Awaited<ReturnType<typeof listRecordConversations>>, TError = unknown>(
+ params?: ListRecordConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecordConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecordConversations>>, TError> } {
+
+  const queryOptions = getListRecordConversationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecordConversations>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetInboxSummaryUrl = () => {
 
 
 

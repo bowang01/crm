@@ -1725,6 +1725,70 @@
         "tags" : [ "mailbox-connection-controller" ]
       }
     },
+    "/api/v1/inbox/record-conversations" : {
+      "get" : {
+        "operationId" : "listRecordConversations",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "leadId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseRecordConversationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
+      }
+    },
     "/api/v1/inbox/summary" : {
       "get" : {
         "operationId" : "getInboxSummary",
@@ -7089,6 +7153,10 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "meetingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "occurredAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -11201,6 +11269,30 @@
         },
         "required" : [ "items", "page", "pageSize", "total" ]
       },
+      "PageResponseRecordConversationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RecordConversationResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
       "PageResponseSegmentResponse" : {
         "type" : "object",
         "properties" : {
@@ -12156,6 +12248,33 @@
           }
         },
         "required" : [ "channel", "consent" ]
+      },
+      "RecordConversationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "activityIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastMessageAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "outsideEmail" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "activityIds", "id", "lastMessageAt", "outsideEmail" ]
       },
       "RecordInvoicePaymentRequest" : {
         "type" : "object",

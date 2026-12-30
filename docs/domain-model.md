@@ -301,7 +301,7 @@ Invoices made in the CRM (docs/adr/0014-own-invoices.md):
 ## Home page and notifications
 
 - The home page figures cover the leads the member may open (their access scope): open quotes (open leads that have a quote, amount excluding GST), won this month (in the tenant's time zone), win rate (won against lost; disqualified leads never count), the open stages with their lead counts and quoted amounts, and a follow-up list: open leads whose expected close date has passed (the oldest date first), then leads still at the first stage (the longest wait first)
-- Today's tasks, meetings and the calendar are always the member's own: tasks assigned to them, meetings they hold. Planned meetings that have ended without a saved result are listed as waiting for a result
+- Today's tasks, meetings and the calendar are always the member's own: tasks assigned to them, meetings they hold. The calendar opens on the current month and shows the meetings ahead. Tasks due are the open tasks that are overdue or due today, overdue first; the home page lists the first five and My tasks has all of them. Below them, planned meetings of this week (from Monday) that have ended without a saved result are listed as waiting for a result (the list hides when there are none)
 - Notifications are for one member only. Opening one marks it read; all can be marked read at once. A notification about a record the member can no longer open shows no name and no link
 
 ## Handing over

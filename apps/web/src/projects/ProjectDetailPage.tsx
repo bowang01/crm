@@ -27,13 +27,14 @@ import { apiErrorKey } from "../api/http";
 import { useSelectState } from "../customers/selectState";
 import { useFormatDate, useFormatDay, useFormatMoney } from "../shared/format";
 import { ProjectActionRail } from "./ProjectActionRail";
-import classes from "./ProjectActionRail.module.css";
 import { EditProjectModal } from "./ProjectModals";
 import { refreshProjects } from "./projectCache";
 import { InvoicesPanel } from "../invoices/InvoicesPanel";
 import { ChecklistPanel } from "../checklists/ChecklistPanel";
 import { ReviewPanel } from "../reviews/ReviewPanel";
-import { RecordWork } from "../work/RecordWork";
+import classes from "../work/RecordActionRail.module.css";
+import { FilesPanel } from "../work/FilesPanel";
+import { TasksAndMeetings } from "../work/RecordWork";
 import { ProjectStageBadge } from "./ProjectStageBadge";
 
 /** One project: what the work is, for whom, and its status, which can be changed to any other. */
@@ -100,11 +101,15 @@ export function ProjectDetailPage() {
         <Stack gap="lg" className={classes.content}>
           <CompletedBanner project={data} />
           <Details project={data} />
-          <CustomerCard project={data} />
           <ChecklistPanel projectId={data.id} />
+          <TasksAndMeetings subject={{ projectId: data.id }} readOnly />
+          <SimpleGrid cols={{ base: 1, md: 2 }}>
+            <CustomerCard project={data} />
+            <ReviewPanel projectId={data.id} />
+          </SimpleGrid>
           <InvoicesPanel project={data} />
-          <ReviewPanel projectId={data.id} />
-          <RecordWork subject={{ projectId: data.id }} readOnly />
+          {/* Beside the rail: no upload button, the rail has it */}
+          <FilesPanel subject={{ projectId: data.id }} readOnly />
         </Stack>
       </div>
       {editing && (

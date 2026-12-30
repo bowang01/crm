@@ -14,6 +14,7 @@ export interface ActivityResponse {
   customerId: string;
   id: string;
   leadId?: string;
+  meetingId?: string;
   occurredAt: string;
   owner?: ActivityWriterResponse;
   projectId?: string;

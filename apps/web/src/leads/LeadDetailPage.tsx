@@ -29,7 +29,6 @@ import {
   Trash2,
   Trophy,
   Undo2,
-  UserRoundPen,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -52,7 +51,9 @@ import { LeadQuotes } from "../quotes/LeadQuotes";
 import { QuoteBuilderModal } from "../quotes/QuoteBuilderModal";
 import { useFormatDate, useFormatDateTime, useFormatDay, useFormatMoney } from "../shared/format";
 import { refreshLeads } from "./leadCache";
-import { CloseLeadModal, CorrectStageModal, EditLeadModal, HandOverLeadModal } from "./LeadModals";
+import classes from "../work/RecordActionRail.module.css";
+import { LeadActionRail } from "./LeadActionRail";
+import { CloseLeadModal, CorrectStageModal, EditLeadModal } from "./LeadModals";
 import { LeadStageBadge } from "./LeadStageBadge";
 import {
   closingOutcome,
@@ -62,7 +63,7 @@ import {
   type StageLike,
 } from "./leadStages";
 
-type Dialog = "edit" | "close" | "correct" | "handOver" | "quote";
+type Dialog = "edit" | "close" | "correct" | "quote";
 
 /** One lead: what is asked and by whom, its stage with the moves it allows, and its stage history. */
 export function LeadDetailPage() {
@@ -105,7 +106,6 @@ export function LeadDetailPage() {
   const closing = stageList.find((stage) => stage.outcome === closingOutcome(data.hasQuote));
   const mayCorrect = role !== undefined && (role.admin || role.canCorrectStage);
   const targets = correctionTargets(stageList, data.stage.id, data.hasQuote);
-  const mayHandOver = role !== undefined && (role.admin || role.handOverScope !== "NONE");
   const mayDelete =
     role !== undefined && (role.admin || role.canDelete) && data.stage.outcome !== "WON";
   const hasMenu = !closed || (mayCorrect && targets.length > 0) || mayDelete;
@@ -150,17 +150,6 @@ export function LeadDetailPage() {
               }}
             >
               {t("lead.markLost")}
-            </Button>
-          )}
-          {!closed && mayHandOver && (
-            <Button
-              variant="default"
-              leftSection={<UserRoundPen size={16} />}
-              onClick={() => {
-                setDialog("handOver");
-              }}
-            >
-              {t("lead.handOver")}
             </Button>
           )}
           {hasMenu && (
@@ -208,21 +197,26 @@ export function LeadDetailPage() {
           )}
         </Group>
       </Group>
-      <ClosedBanner lead={data} />
-      {data.privacyNoticeStatus === "PENDING" && <PrivacyAlert lead={data} />}
-      <Details lead={data} />
-      <SimpleGrid cols={{ base: 1, md: 2 }}>
-        <Person lead={data} />
-        <LeadQuotes
-          leadId={data.id}
-          open={!closed}
-          onCreate={() => {
-            setDialog("quote");
-          }}
-        />
-      </SimpleGrid>
-      <RecordWork subject={{ leadId: data.id }} />
-      <History leadId={data.id} />
+      <div className={classes.layout}>
+        <LeadActionRail lead={data} closed={closed} />
+        <Stack gap="lg" className={classes.content}>
+          <ClosedBanner lead={data} />
+          {data.privacyNoticeStatus === "PENDING" && <PrivacyAlert lead={data} />}
+          <Details lead={data} />
+          <SimpleGrid cols={{ base: 1, md: 2 }}>
+            <Person lead={data} />
+            <LeadQuotes
+              leadId={data.id}
+              open={!closed}
+              onCreate={() => {
+                setDialog("quote");
+              }}
+            />
+          </SimpleGrid>
+          <RecordWork subject={{ leadId: data.id }} besideRail />
+          <History leadId={data.id} />
+        </Stack>
+      </div>
       {dialog === "quote" && (
         <QuoteBuilderModal
           lead={data}
@@ -243,14 +237,6 @@ export function LeadDetailPage() {
         <CloseLeadModal
           lead={data}
           stage={closing}
-          onClose={() => {
-            setDialog(undefined);
-          }}
-        />
-      )}
-      {dialog === "handOver" && (
-        <HandOverLeadModal
-          lead={data}
           onClose={() => {
             setDialog(undefined);
           }}

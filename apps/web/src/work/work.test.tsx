@@ -124,7 +124,8 @@ describe("work on a project", () => {
     renderApp("/projects/p-1");
 
     expect(await screen.findByText("No tasks yet")).toBeInTheDocument();
-    expect(screen.getByText("Nothing logged yet")).toBeInTheDocument();
+    // Beside the rail the page has no activity card; the rail's drawer lists them
+    expect(screen.queryByText("Nothing logged yet")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Add task" }));
     await userEvent.type(

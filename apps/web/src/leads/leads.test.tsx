@@ -149,6 +149,32 @@ describe("lead stage rules", () => {
 });
 
 describe("leads", () => {
+  it("open from anywhere on their board card", async () => {
+    mockApi({
+      "GET /api/v1/session": { body: managerSession() },
+      ...common,
+      "GET /api/v1/leads/board": {
+        body: {
+          wonSince: "2026-11-19T00:00:00Z",
+          cardsPerColumn: 50,
+          columns: [
+            { stage: ref(newStage), count: 1, totalAmount: 0, items: [card({})] },
+            { stage: ref(won), count: 0, totalAmount: 0, items: [] },
+          ],
+        },
+      },
+      "GET /api/v1/leads/l-1": { body: lead({}) },
+    });
+    renderApp("/leads");
+
+    const deck = await screen.findByRole("link", { name: "Deck" });
+    const cardElement = deck.closest("[draggable='true']");
+    if (cardElement === null) throw new Error("no card");
+    fireEvent.click(cardElement);
+
+    expect(await screen.findByRole("heading", { name: "Deck" })).toBeInTheDocument();
+  });
+
   it("show on the board by stage and move to the next stage when dropped there", async () => {
     let sent: unknown;
     mockApi({
@@ -406,7 +432,13 @@ describe("leads", () => {
     });
     renderApp("/leads/l-1");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Hand over" }));
+    // The lead's actions are in the rail, as on a project, with Download styled like the rest
+    const rail = await screen.findByRole("complementary", { name: "Lead actions" });
+    expect(within(rail).getByRole("button", { name: "Quote" })).toBeInTheDocument();
+    const email = within(rail).getByRole("button", { name: "Email" });
+    const download = within(rail).getByRole("button", { name: "Download" });
+    expect(download.className).toContain(email.className);
+    await userEvent.click(within(rail).getByRole("button", { name: "Hand over" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("combobox", { name: /^New owner/ }));
     await userEvent.click(await screen.findByRole("option", { name: mere.name }));

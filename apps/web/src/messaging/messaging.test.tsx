@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -118,10 +118,12 @@ describe("sending from a record", () => {
     "GET /api/v1/attachments?projectId=p-1&pageSize=100": { body: page([]) },
   };
 
-  it("shows what was sent with its delivery state", async () => {
+  it("shows what was sent with its delivery state in the rail's activity drawer", async () => {
     mockApi({ ...base, "GET /api/v1/messages?projectId=p-1&pageSize=100": { body: page([sent]) } });
     renderApp("/projects/p-1");
 
+    const rail = await screen.findByRole("complementary", { name: "Project actions" });
+    await userEvent.click(within(rail).getByRole("button", { name: /^Activity/ }));
     expect(await screen.findByText("Your quote")).toBeInTheDocument();
     expect(screen.getByText("Delivered")).toBeInTheDocument();
   });

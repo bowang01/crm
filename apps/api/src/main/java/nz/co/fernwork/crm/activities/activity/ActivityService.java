@@ -361,6 +361,7 @@ public class ActivityService {
                 row.customerId(),
                 Optional.ofNullable(row.leadId()),
                 Optional.ofNullable(row.projectId()),
+                Optional.ofNullable(row.meetingId()),
                 Optional.ofNullable(row.ownerName()).map(name -> new ActivityWriterResponse(row.ownerId(), name)),
                 row.ownerId().equals(member.userId()) || member.admin(),
                 row.createdAt(),

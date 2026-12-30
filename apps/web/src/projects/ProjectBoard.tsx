@@ -14,7 +14,7 @@ import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
   useChangeProjectStage,
   useGetProjectBoard,
@@ -232,6 +232,7 @@ function ProjectCard(props: {
   const { project } = props;
   const overdue =
     !project.stage.completed && project.dueDate !== undefined && project.dueDate < today();
+  const navigate = useNavigate();
 
   return (
     <Card
@@ -247,6 +248,11 @@ function ProjectCard(props: {
       }}
       onDragEnd={() => {
         props.onDrag(undefined);
+      }}
+      // The whole card opens the project (a drag is no click); the name stays a link for the keyboard and a new tab
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest("a, button") !== null) return;
+        void navigate(`/projects/${project.id}`);
       }}
     >
       <Stack gap={2}>
