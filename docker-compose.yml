@@ -78,6 +78,11 @@ services:
       CRM_INTEGRATIONS_XERO_CLIENT_ID: ${CRM_INTEGRATIONS_XERO_CLIENT_ID:-}
       CRM_INTEGRATIONS_XERO_CLIENT_SECRET: ${CRM_INTEGRATIONS_XERO_CLIENT_SECRET:-}
       CRM_INTEGRATIONS_XERO_WEBHOOK_KEY: ${CRM_INTEGRATIONS_XERO_WEBHOOK_KEY:-}
+      # Google Calendar (docs/adr/0018, docs/adr/0020). Set them in .env; left empty, a local stand-in pretends.
+      # Needs the token key above. The redirect address to register at Google is
+      # CRM_PUBLIC_BASE_URL + /api/v1/integrations/google/callback
+      CRM_INTEGRATIONS_GOOGLE_CLIENT_ID: ${CRM_INTEGRATIONS_GOOGLE_CLIENT_ID:-}
+      CRM_INTEGRATIONS_GOOGLE_CLIENT_SECRET: ${CRM_INTEGRATIONS_GOOGLE_CLIENT_SECRET:-}
     volumes:
       # Attachments (docs/adr/0005-file-storage.md); part of the backups
       - files-data:/data/files

@@ -24,7 +24,7 @@
 ### Outlook calendar and Teams
 
 - Each member connects their own Microsoft 365 account (work or school; the common endpoint). Scopes: `offline_access`, `Calendars.ReadWrite`, `User.Read`. Microsoft returns a new refresh token when one is used, and the CRM stores it; refreshing needs the connection row locked so two jobs do not use the old token at once
-- One way only: the CRM writes to Outlook. Changes made in Outlook are not read back, and the CRM stays the record. Doing this keeps Graph change notifications (a public webhook with renewal every few days) out of this sprint
+- One way only: the CRM writes to Outlook. Changes made in Outlook are not read back, and the CRM stays the record. Doing this keeps Graph change notifications (a public webhook with renewal every few days) out of this sprint. (Google Calendar is read back since ADR 0020; Outlook still is not)
 - A meeting of a member with a connection is written to their primary calendar:
   - Planning a meeting queues "create event"; changing it queues "update event"; deleting it, or deleting its lead, project or customer, queues "delete event"
   - Saving the result of a meeting leaves the event as it is

@@ -6,6 +6,7 @@ import {
   Select,
   Stack,
   TagsInput,
+  Text,
   TextInput,
   Textarea,
 } from "@mantine/core";
@@ -13,7 +14,6 @@ import { DateTimePicker } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
-import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import {
   useCreateMeeting,
@@ -23,19 +23,30 @@ import {
 import type { MeetingResponse } from "../api/generated/model";
 import { MeetingResponseType } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { useTenantTimeZone, wallClock } from "../home/tenantTime";
+import { type MeetingDraft, recordSubject, toInstant } from "./meetingDraft";
+import { MeetingRecordPicker } from "./MeetingRecordPicker";
 import { type WorkSubject, refreshWork } from "./workCache";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Plans a meeting on a record, or changes a planned one. Times are the ones on the member's clock. */
+/**
+ * Plans a meeting on a record, or changes a planned one. Without a record (the home calendar) the
+ * member chooses the customer, and a lead or project of it. Times are wall-clock times in the
+ * business's time zone, as the calendar shows them, whatever the clock of the member's computer.
+ */
 export function MeetingModal(props: {
   subject?: WorkSubject;
   meeting?: MeetingResponse;
+  /** Where a new meeting starts, e.g. the slot clicked in the calendar. */
+  initial?: MeetingDraft;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const zone = useTenantTimeZone();
   const { meeting } = props;
+  const choosesRecord = meeting === undefined && props.subject === undefined;
   const done = {
     onSuccess: () => {
       notifications.show({ color: "green", message: t("common.saved") });
@@ -56,17 +67,23 @@ export function MeetingModal(props: {
     place: string;
     attendees: string[];
     note: string;
+    customerId: string | null;
+    record: string | null;
   }>({
     initialValues: {
       type: meeting?.type ?? MeetingResponseType.SITE,
       title: meeting?.title ?? "",
-      startsAt: meeting ? dayjs(meeting.startsAt).format("YYYY-MM-DD HH:mm:ss") : null,
-      durationMinutes: meeting?.durationMinutes ?? 60,
+      startsAt: meeting ? wallClock(meeting.startsAt, zone) : (props.initial?.startsAt ?? null),
+      durationMinutes: meeting?.durationMinutes ?? props.initial?.durationMinutes ?? 60,
       place: meeting?.place ?? "",
       attendees: meeting?.attendees ?? [],
       note: meeting?.note ?? "",
+      customerId: null,
+      record: null,
     },
     validate: {
+      customerId: (value) =>
+        choosesRecord && value === null ? t("meeting.customerRequired") : null,
       title: (value) => (value.trim() === "" ? t("meeting.titleRequired") : null),
       startsAt: (value) => (value === null ? t("meeting.startRequired") : null),
       durationMinutes: (value) =>
@@ -92,7 +109,7 @@ export function MeetingModal(props: {
           const fields = {
             type: values.type as MeetingResponseType,
             title: values.title.trim(),
-            startsAt: dayjs(values.startsAt).toISOString(),
+            startsAt: toInstant(values.startsAt, zone),
             durationMinutes: values.durationMinutes,
             place: values.place.trim() || undefined,
             attendees: values.attendees,
@@ -102,10 +119,33 @@ export function MeetingModal(props: {
             update.mutate({ id: meeting.id, data: { ...fields, version: meeting.version } });
           } else if (props.subject) {
             create.mutate({ data: { ...props.subject, ...fields } });
+          } else if (values.customerId !== null) {
+            create.mutate({
+              data: { ...recordSubject(values.customerId, values.record), ...fields },
+            });
           }
         })}
       >
         <Stack gap="sm">
+          {choosesRecord && (
+            <MeetingRecordPicker
+              customerId={form.values.customerId}
+              onCustomerChange={(value) => {
+                form.setFieldValue("customerId", value);
+              }}
+              record={form.values.record}
+              onRecordChange={(value) => {
+                form.setFieldValue("record", value);
+              }}
+              customerError={
+                form.errors.customerId !== undefined && (
+                  <Text c="red" size="xs" mt={4}>
+                    {form.errors.customerId}
+                  </Text>
+                )
+              }
+            />
+          )}
           <Select
             label={t("meeting.type")}
             allowDeselect={false}

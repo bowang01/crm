@@ -184,6 +184,11 @@ export const en = {
     open: "Meeting",
     openRecord: "Open the record",
     noRecord: "You may not open the record of this meeting",
+    newMeeting: "Plan a meeting on this day",
+    lead: "Lead",
+    project: "Project",
+    owner: "Owner",
+    done: "Done",
   },
   notification: {
     title: "Notifications",
@@ -1184,6 +1189,8 @@ export const en = {
     disconnected: "Your calendar was disconnected",
     nowConnected: "Your calendar is connected",
     connectFailed: "Your calendar could not be connected. Try again.",
+    noCalendarAccess:
+      "Google did not give the CRM access to your calendar, so it was not connected. Connect again and allow access to your calendar on Google's screen.",
   },
   meeting: {
     title: "Meetings",
@@ -1225,6 +1232,14 @@ export const en = {
     resultHint: "Saved as an activity on the record, and the meeting is marked done.",
     resultSaved: "Result saved",
     deleteTitle: "Delete {{title}}?",
+    customer: "Customer",
+    chooseCustomer: "Search customers",
+    customerRequired: "Choose the customer the meeting is for",
+    record: "Lead or project",
+    recordHint: "Leave empty to put the meeting on the customer.",
+    recordPlaceholder: "On the customer",
+    leads: "Open leads",
+    projects: "Projects",
   },
   task: {
     title: "Tasks",

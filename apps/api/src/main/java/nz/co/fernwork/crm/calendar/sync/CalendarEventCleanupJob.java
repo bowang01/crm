@@ -47,7 +47,7 @@ public class CalendarEventCleanupJob {
             calendarClients.of(access.provider().orElseThrow()).deleteEvent(access.token(), eventId);
         } catch (CalendarException e) {
             if (!e.retryable()) {
-                LOG.warn("Event of a purged meeting not removed (code {})", e.code());
+                LOG.warn("Event of a purged meeting not removed ({})", e.describe());
                 return;
             }
             throw e;

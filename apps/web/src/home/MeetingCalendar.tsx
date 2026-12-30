@@ -1,16 +1,18 @@
-import { Alert, Anchor, Button, Group, Modal, Stack, Text } from "@mantine/core";
+import { ActionIcon, Alert, Group } from "@mantine/core";
 import { Schedule, type ScheduleViewLevel } from "@mantine/schedule";
 import { keepPreviousData } from "@tanstack/react-query";
 import dayjs from "dayjs";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { useListMeetings } from "../api/generated/endpoints/meeting-controller/meeting-controller";
 import type { MeetingResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
-import { useFormatDateTime, useToday } from "../shared/format";
+import { useToday } from "../shared/format";
 import { SectionCard } from "../shared/ui/SectionCard";
+import { type MeetingDraft, dayDraft, slotDraft } from "../work/meetingDraft";
 import { MeetingModal, MeetingResultModal } from "../work/MeetingModal";
+import { MeetingDetails } from "./MeetingDetails";
 import { useTenantTimeZone, wallClock } from "./tenantTime";
 
 const PAGE_SIZE = 100;
@@ -25,12 +27,14 @@ export function MeetingCalendar() {
   const { t } = useTranslation();
   const zone = useTenantTimeZone();
   const today = useToday()();
-  const formatDateTime = useFormatDateTime();
   const [date, setDate] = useState(today);
   const [view, setView] = useState<ScheduleViewLevel>("month");
   const [openId, setOpenId] = useState<string | number>();
   const [editing, setEditing] = useState<MeetingResponse | null>(null);
   const [resulting, setResulting] = useState<MeetingResponse | null>(null);
+  const [creating, setCreating] = useState<MeetingDraft | null>(null);
+  // The day chosen in the compact month view, where the "+" plans a meeting
+  const [pickedDay, setPickedDay] = useState(today);
 
   // The visible period with a week on each side, because a month view also shows days of its neighbours
   const unit =
@@ -87,6 +91,39 @@ export function MeetingCalendar() {
         onEventClick={(event) => {
           setOpenId(event.id);
         }}
+        // A click or a drag on a free slot plans a meeting at that time; in the month a day does
+        onTimeSlotClick={({ slotStart, slotEnd }) => {
+          setCreating(slotDraft(slotStart, slotEnd));
+        }}
+        withDragSlotSelect
+        onSlotDragEnd={(rangeStart, rangeEnd) => {
+          setCreating(slotDraft(rangeStart, rangeEnd));
+        }}
+        onDayClick={(day) => {
+          if (view === "month") setCreating(dayDraft(day));
+        }}
+        mobileMonthViewProps={{
+          onSelectedDateChange: (day) => {
+            if (day !== null) setPickedDay(day);
+          },
+          renderHeader: ({ defaultHeader }) => (
+            <Group justify="space-between" w="100%" wrap="nowrap">
+              <Group justify="space-between" flex="1">
+                {defaultHeader}
+              </Group>
+              <ActionIcon
+                variant="light"
+                size="lg"
+                aria-label={t("calendar.newMeeting")}
+                onClick={() => {
+                  setCreating(dayDraft(pickedDay));
+                }}
+              >
+                <Plus size={18} />
+              </ActionIcon>
+            </Group>
+          ),
+        }}
         dayViewProps={{
           startTime: "07:00:00",
           endTime: "20:00:00",
@@ -100,65 +137,33 @@ export function MeetingCalendar() {
           withAllDaySlots: false,
         }}
       />
-      <Modal
-        opened={open !== undefined}
+      <MeetingDetails
+        meeting={open}
         onClose={() => {
           setOpenId(undefined);
         }}
-        title={t("calendar.open")}
-        closeButtonProps={{ "aria-label": t("common.cancel") }}
-      >
-        {open && (
-          <Stack gap="xs">
-            <Text fw={600}>{open.title}</Text>
-            <Text size="sm" c="dimmed">
-              {[
-                t(`meeting.types.${open.type}`),
-                formatDateTime(open.startsAt),
-                t("meeting.minutes", { count: open.durationMinutes }),
-                open.place,
-              ]
-                .filter((part) => part !== undefined)
-                .join(" · ")}
-            </Text>
-            {open.customerName !== undefined && <Text size="sm">{open.customerName}</Text>}
-            <Group mt="sm">
-              <Anchor component={Link} to={recordPath(open)} size="sm">
-                {t("calendar.openRecord")}
-              </Anchor>
-              {open.canEdit && open.state === "PLANNED" && (
-                <>
-                  <Button
-                    size="xs"
-                    variant="light"
-                    onClick={() => {
-                      setResulting(open);
-                      setOpenId(undefined);
-                    }}
-                  >
-                    {t("meeting.saveResult")}
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant="default"
-                    onClick={() => {
-                      setEditing(open);
-                      setOpenId(undefined);
-                    }}
-                  >
-                    {t("common.edit")}
-                  </Button>
-                </>
-              )}
-            </Group>
-          </Stack>
-        )}
-      </Modal>
+        onEdit={(meeting) => {
+          setEditing(meeting);
+          setOpenId(undefined);
+        }}
+        onResult={(meeting) => {
+          setResulting(meeting);
+          setOpenId(undefined);
+        }}
+      />
       {editing !== null && (
         <MeetingModal
           meeting={editing}
           onClose={() => {
             setEditing(null);
+          }}
+        />
+      )}
+      {creating !== null && (
+        <MeetingModal
+          initial={creating}
+          onClose={() => {
+            setCreating(null);
           }}
         />
       )}
@@ -172,11 +177,4 @@ export function MeetingCalendar() {
       )}
     </SectionCard>
   );
-}
-
-/** The most specific record of a meeting: its lead or project, else its customer. */
-function recordPath(meeting: MeetingResponse): string {
-  if (meeting.lead !== undefined) return `/leads/${meeting.lead.id}`;
-  if (meeting.project !== undefined) return `/projects/${meeting.project.id}`;
-  return `/customers/${meeting.customerId}`;
 }

@@ -2,6 +2,7 @@ package nz.co.fernwork.crm.calendar.connection;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.activities.spi.MeetingCalendarService;
@@ -235,6 +236,54 @@ public class CalendarConnectionService {
     public void dropAccessToken(UUID userId) {
         connectionRepository.findAndLockByUser(userId).ifPresent(connection -> {
             connection.forgetAccessToken();
+            connectionRepository.flush();
+        });
+    }
+
+    /**
+     * The tenants with a working Google connection, for the job that reads changes back (docs/adr/0020). Reads
+     * tenant ids only, across all tenants (the reviewed exception of the recurring jobs in docs/architecture.md).
+     */
+    public List<UUID> tenantsWithGoogleConnections() {
+        return jdbcClient.sql("""
+                        select distinct c.tenant_id from calendar_connections c
+                        where c.provider = 'GOOGLE' and c.status = 'ACTIVE' and c.deleted_at is null
+                          and c.tenant_id in (select id from tenants where deleted_at is null and status <> 'SUSPENDED')
+                        """).query(UUID.class).list();
+    }
+
+    /** The members of the current tenant whose Google calendar is read back. Runs inside the tenant (the job). */
+    @Transactional(readOnly = true)
+    public List<UUID> googleUsersToPull() {
+        return connectionRepository.findUsersByProviderAndStatus(CalendarProvider.GOOGLE, ConnectionStatus.ACTIVE);
+    }
+
+    /** Where reading the member's changes starts: their sync token, empty for a full list. */
+    @Transactional(readOnly = true)
+    public Optional<String> syncTokenFor(UUID userId) {
+        return connectionRepository
+                .findByUser(userId)
+                .filter(connection -> connection.getProvider() == CalendarProvider.GOOGLE)
+                .flatMap(CalendarConnection::getSyncToken);
+    }
+
+    /**
+     * Keeps the token after the changes up to it were stored. {@code readSince} is when this read started: a
+     * connection made again after it gets no token of the old one.
+     */
+    @Transactional
+    public void storeSyncToken(UUID userId, String token, Instant readSince) {
+        connectionRepository.findAndLockByUser(userId).ifPresent(connection -> {
+            connection.storeSyncToken(token, readSince, clock.instant());
+            connectionRepository.flush();
+        });
+    }
+
+    /** Google refused the token: the next read lists everything again. */
+    @Transactional
+    public void clearSyncToken(UUID userId) {
+        connectionRepository.findAndLockByUser(userId).ifPresent(connection -> {
+            connection.clearSyncToken();
             connectionRepository.flush();
         });
     }

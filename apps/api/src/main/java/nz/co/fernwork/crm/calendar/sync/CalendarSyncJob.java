@@ -104,12 +104,7 @@ public class CalendarSyncJob {
                     meeting.joinUrl(),
                     Optional.of("INTERNAL_ERROR"));
         }
-        if (result.outcome() == Outcome.FAILED || result.outcome() == Outcome.RETRY) {
-            LOG.warn(
-                    "Meeting {} not written to the calendar (code {})",
-                    meeting.id(),
-                    result.error().orElse("?"));
-        }
+        // A refused or unanswered write is logged by the writer, with the HTTP status
         Result stored = result;
         int rows = tenantTransactionRunner.inTenant(
                 tenantId, () -> meetingCalendarService.record(tenantId, meeting.id(), stored));

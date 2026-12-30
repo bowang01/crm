@@ -109,7 +109,8 @@ class CalendarConnectionController {
         String startedBy = (String) session.getAttribute(STARTED_BY_ATTRIBUTE);
         session.removeAttribute(PROVIDER_ATTRIBUTE);
         session.removeAttribute(STARTED_BY_ATTRIBUTE);
-        boolean ok = false;
+        // connected, failed, or noCalendarAccess when the member left the calendar out at consent
+        String outcome = "failed";
         if (error.isEmpty()
                 && provider.name().equals(startedWith)
                 && code.isPresent()
@@ -122,9 +123,12 @@ class CalendarConnectionController {
                         state.get().getBytes(StandardCharsets.UTF_8))) {
             try {
                 calendarConnectionService.complete(provider, code.get(), verifier, startedBy);
-                ok = true;
+                outcome = "connected";
             } catch (CalendarException e) {
-                LOG.warn("Calendar connection failed (code {})", e.code());
+                LOG.warn("Calendar connection failed ({})", e.describe());
+                if (CalendarException.SCOPE_MISSING.equals(e.code())) {
+                    outcome = "noCalendarAccess";
+                }
             } catch (RuntimeException e) {
                 // Anything else (a double submit, the key missing): the member is still sent back to the app
                 LOG.warn("Calendar connection failed: {}", e.getClass().getSimpleName());
@@ -133,8 +137,7 @@ class CalendarConnectionController {
         return ResponseEntity.status(HttpStatus.FOUND)
                 .header(
                         HttpHeaders.LOCATION,
-                        URI.create(publicBaseUrl + "/?calendar=" + (ok ? "connected" : "failed"))
-                                .toString())
+                        URI.create(publicBaseUrl + "/?calendar=" + outcome).toString())
                 .build();
     }
 }

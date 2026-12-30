@@ -256,14 +256,14 @@ public class MicrosoftCalendarClient implements CalendarClient {
         int code = status.value();
         if (code == 401 || (tokenEndpoint && code == 403)) {
             // The token (or, at the token endpoint, the grant) is refused
-            return new CalendarException(CalendarException.AUTH, false);
+            return new CalendarException(CalendarException.AUTH, false, code);
         }
         if (code == 429 || code >= 500 || code == 408) {
-            return new CalendarException(CalendarException.UNAVAILABLE, true);
+            return new CalendarException(CalendarException.UNAVAILABLE, true, code);
         }
         // 400 on the token endpoint means a bad or expired grant; on Graph (also 403) a request it refuses
         return new CalendarException(
-                code == 400 && tokenEndpoint ? CalendarException.AUTH : CalendarException.REJECTED, false);
+                code == 400 && tokenEndpoint ? CalendarException.AUTH : CalendarException.REJECTED, false, code);
     }
 
     private static String encode(String value) {

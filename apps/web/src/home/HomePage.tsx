@@ -10,8 +10,9 @@ import { MeetingCalendar } from "./MeetingCalendar";
 import { TodayPanels } from "./TodayPanels";
 
 /**
- * Home as a dashboard that fits one screen: the lead figures (and the pool) in one row, then three
- * columns: the pipeline and follow-ups, what is due today, and a compact meeting calendar.
+ * Home as a dashboard: the lead figures (and the pool) in one row, then the meeting calendar on
+ * the left, two thirds wide on a wide screen, with the pipeline and follow-ups and what is due
+ * today in the third next to it.
  */
 export function HomePage() {
   const { t } = useTranslation();
@@ -40,14 +41,19 @@ export function HomePage() {
       />
       <LeadTiles {...(mayUsePool ? { extra: <PoolWaitingCard /> } : {})} />
       <Grid gap="lg">
-        <Grid.Col span={{ base: 12, md: 6, lg: 4 }}>
-          <LeadLists />
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 6, lg: 4 }}>
-          <TodayPanels />
+        <Grid.Col span={{ base: 12, lg: 8 }}>
+          <MeetingCalendar />
         </Grid.Col>
         <Grid.Col span={{ base: 12, lg: 4 }}>
-          <MeetingCalendar />
+          {/* Side by side under the calendar on a medium screen, stacked next to it on a wide one */}
+          <Grid gap="lg">
+            <Grid.Col span={{ base: 12, md: 6, lg: 12 }}>
+              <LeadLists />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, md: 6, lg: 12 }}>
+              <TodayPanels />
+            </Grid.Col>
+          </Grid>
         </Grid.Col>
       </Grid>
     </Stack>

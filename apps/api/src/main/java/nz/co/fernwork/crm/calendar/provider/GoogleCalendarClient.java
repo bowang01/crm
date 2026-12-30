@@ -3,8 +3,10 @@ package nz.co.fernwork.crm.calendar.provider;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -32,7 +34,16 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class GoogleCalendarClient implements CalendarClient {
 
-    static final String SCOPES = "openid email https://www.googleapis.com/auth/calendar.events";
+    private static final String CALENDAR_EVENTS_SCOPE = "https://www.googleapis.com/auth/calendar.events";
+    private static final String CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
+    static final String SCOPES = "openid email " + CALENDAR_EVENTS_SCOPE;
+
+    /** Events per page of a change list. */
+    static final int PAGE_SIZE = 250;
+
+    /** Only what the CRM reads back (docs/adr/0020). */
+    static final String CHANGE_FIELDS = "nextPageToken,nextSyncToken,items(id,etag,status,summary,location,description,"
+            + "start,end,attendees(email,self),hangoutLink,conferenceData/entryPoints,updated)";
 
     private final RestClient tokenClient;
     private final RestClient calendarClient;
@@ -85,11 +96,30 @@ public class GoogleCalendarClient implements CalendarClient {
         form.add("redirect_uri", redirectUri);
         form.add("code_verifier", codeVerifier);
         JsonNode answer = token(form);
+        // Google's consent screen lets the member leave the calendar out; the sign-in still succeeds, and every
+        // later call would be refused with 403. Say so now instead of saving a connection that cannot work.
+        if (!grantsCalendar(answer.path("scope").asString(""))) {
+            throw new CalendarException(CalendarException.SCOPE_MISSING, false);
+        }
         return new Tokens(
                 refreshTokenOf(answer),
                 answer.get("access_token").asString(),
                 answer.path("expires_in").asLong(3600),
                 emailOf(answer.path("id_token").asString("")));
+    }
+
+    /**
+     * Whether the scopes Google granted (space-separated, the "scope" of the token answer) let the CRM write
+     * events: calendar.events, or the whole calendar an earlier grant of another app feature may hold.
+     * Package-private for the unit test.
+     */
+    static boolean grantsCalendar(String grantedScopes) {
+        for (String scope : grantedScopes.trim().split("\\s+")) {
+            if (scope.equals(CALENDAR_EVENTS_SCOPE) || scope.equals(CALENDAR_SCOPE)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -232,11 +262,97 @@ public class GoogleCalendarClient implements CalendarClient {
         return Optional.empty();
     }
 
+    @Override
+    public ChangesPage listChanges(
+            String accessToken, Optional<String> syncToken, Optional<String> pageToken, Instant timeMin) {
+        // A sync token may not be sent with timeMin; the first list of a token keeps the other parameters the same
+        StringBuilder uri =
+                new StringBuilder("/calendars/primary/events?showDeleted=true&maxResults={max}&fields={fields}");
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("max", PAGE_SIZE);
+        variables.put("fields", CHANGE_FIELDS);
+        if (syncToken.isPresent()) {
+            uri.append("&syncToken={syncToken}");
+            variables.put("syncToken", syncToken.get());
+        } else {
+            uri.append("&timeMin={timeMin}");
+            variables.put("timeMin", rfc3339(timeMin));
+        }
+        pageToken.ifPresent(token -> {
+            uri.append("&pageToken={pageToken}");
+            variables.put("pageToken", token);
+        });
+        JsonNode answer;
+        try {
+            answer = call(() -> calendarClient
+                    .get()
+                    .uri(uri.toString(), variables)
+                    .header("Authorization", "Bearer " + accessToken)
+                    .retrieve()
+                    .body(JsonNode.class));
+        } catch (GoneException e) {
+            // 410: the sync token expired
+            throw new SyncTokenExpiredException();
+        } catch (ConflictException e) {
+            throw new CalendarException(CalendarException.REJECTED, false);
+        }
+        if (answer == null) {
+            throw new CalendarException(CalendarException.UNAVAILABLE, true);
+        }
+        List<RemoteEvent> events = new ArrayList<>();
+        for (JsonNode item : answer.path("items")) {
+            if (item.path("id").isString()) {
+                events.add(parse(item));
+            }
+        }
+        return new ChangesPage(events, text(answer, "nextPageToken"), text(answer, "nextSyncToken"));
+    }
+
+    /** One event of a list answer. Package-private for the unit test. */
+    static RemoteEvent parse(JsonNode item) {
+        List<Attendee> attendees = new ArrayList<>();
+        for (JsonNode attendee : item.path("attendees")) {
+            text(attendee, "email")
+                    .ifPresent(email -> attendees.add(
+                            new Attendee(email, attendee.path("self").asBoolean(false))));
+        }
+        return new RemoteEvent(
+                item.get("id").asString(),
+                text(item, "etag"),
+                "cancelled".equals(item.path("status").asString("")),
+                text(item, "summary"),
+                instant(item.path("start")),
+                instant(item.path("end")),
+                text(item, "location"),
+                text(item, "description"),
+                attendees,
+                joinUrl(item),
+                text(item, "updated").flatMap(GoogleCalendarClient::parseInstant));
+    }
+
+    /** The time of a start or end; empty for an all-day event, which has a date only. */
+    private static Optional<Instant> instant(JsonNode time) {
+        return text(time, "dateTime").flatMap(GoogleCalendarClient::parseInstant);
+    }
+
+    /** An RFC 3339 time as Google writes it; empty when it cannot be read. */
+    private static Optional<Instant> parseInstant(String value) {
+        try {
+            return Optional.of(OffsetDateTime.parse(value).toInstant());
+        } catch (DateTimeParseException unreadable) {
+            return Optional.empty();
+        }
+    }
+
+    private static Optional<String> text(JsonNode node, String field) {
+        return node.path(field).isString() ? Optional.of(node.get(field).asString()) : Optional.empty();
+    }
+
     private static EventResult result(JsonNode answer) {
         if (answer == null || !answer.hasNonNull("id")) {
             throw new CalendarException(CalendarException.UNAVAILABLE, true);
         }
-        return new EventResult(answer.get("id").asString(), joinUrl(answer));
+        return new EventResult(answer.get("id").asString(), joinUrl(answer), text(answer, "etag"));
     }
 
     private static String rfc3339(Instant instant) {
@@ -310,13 +426,14 @@ public class GoogleCalendarClient implements CalendarClient {
     private static CalendarException failure(HttpStatusCode status, boolean tokenEndpoint) {
         int code = status.value();
         if (code == 401 || (tokenEndpoint && (code == 400 || code == 403))) {
-            return new CalendarException(CalendarException.AUTH, false);
+            return new CalendarException(CalendarException.AUTH, false, code);
         }
         if (code == 429 || code >= 500 || code == 408) {
-            return new CalendarException(CalendarException.UNAVAILABLE, true);
+            return new CalendarException(CalendarException.UNAVAILABLE, true, code);
         }
-        // 403 on the API is a quota (rate limit) or a refused request; quotas pass
-        return new CalendarException(CalendarException.REJECTED, code == 403);
+        // 403 on the API is a quota (rate limit) or a refused request (the Calendar API not enabled in the
+        // project, the calendar scope not granted); quotas pass
+        return new CalendarException(CalendarException.REJECTED, code == 403, code);
     }
 
     private static String encode(String value) {

@@ -45,6 +45,13 @@ class CalendarConnection extends BaseEntity {
     @Column(name = "connected_at", nullable = false)
     private Instant connectedAt;
 
+    /** Google's sync token for reading changes back (docs/adr/0020). Not a credential: useless without a token. */
+    @Column(name = "sync_token")
+    private String syncToken;
+
+    @Column(name = "pulled_at")
+    private Instant pulledAt;
+
     protected CalendarConnection() {}
 
     static CalendarConnection connect(
@@ -75,6 +82,29 @@ class CalendarConnection extends BaseEntity {
         this.accessTokenExpiresAt = accessTokenExpiresAt;
         this.status = ConnectionStatus.ACTIVE;
         this.connectedAt = now;
+        // The account may be another one: its changes are listed from the start
+        this.syncToken = null;
+    }
+
+    /**
+     * Changes were read back up to this token. A token is only kept for the connection it was read for: when the
+     * row was reconnected in the meantime, the given token belongs to the old one and is dropped.
+     */
+    void storeSyncToken(String token, Instant readSince, Instant now) {
+        if (connectedAt.isAfter(readSince)) {
+            return;
+        }
+        this.syncToken = token;
+        this.pulledAt = now;
+    }
+
+    /** The calendar refused the token: the next read lists everything again. */
+    void clearSyncToken() {
+        syncToken = null;
+    }
+
+    Optional<String> getSyncToken() {
+        return Optional.ofNullable(syncToken);
     }
 
     /** New tokens from a refresh. The service may keep the old refresh token, then none is given. */
@@ -102,6 +132,7 @@ class CalendarConnection extends BaseEntity {
         refreshTokenEncrypted = null;
         accessTokenEncrypted = null;
         accessTokenExpiresAt = null;
+        syncToken = null;
         markDeleted(now);
     }
 

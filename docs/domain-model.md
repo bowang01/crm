@@ -237,10 +237,12 @@ Design: docs/adr/0008-campaigns-and-marketing-consent.md.
 
 ## Calendar (Outlook or Google, phase 2)
 
-Design: docs/adr/0009-outlook-calendar-and-xero-invoices.md; Google Calendar and Meet: docs/adr/0018-business-mailbox-imap-rich-email-and-live-inbox.md.
+Design: docs/adr/0009-outlook-calendar-and-xero-invoices.md; Google Calendar and Meet: docs/adr/0018-business-mailbox-imap-rich-email-and-live-inbox.md; reading Google changes back and planning from the home calendar: docs/adr/0020-google-calendar-two-way-sync.md.
 
 - A member can connect their own Microsoft 365 account or their own Google account, one of the two at a time (connecting one disconnects the other). Nobody else can see, use or disconnect that connection. It is not the business mailbox
-- A meeting owned by a member with a working connection is written to that member's calendar: planning creates the event, changing updates it, deleting the meeting (or its lead, project or customer) deletes it. Saving the result leaves it. Changes made in the calendar are not read back
+- A meeting owned by a member with a working connection is written to that member's calendar: planning creates the event, changing updates it, deleting the meeting (or its lead, project or customer) deletes it. Saving the result leaves it
+- Outlook: changes made in the calendar are not read back. Google (ADR 0020): within about five minutes, a planned meeting takes the title, time, length, place, note, invited people and Meet link its event was given in Google. Its type never changes. While a change made in the CRM still waits to be written, the CRM's wins. An event deleted in Google deletes its planned meeting; a done meeting stays and only loses its event. Events made in Google alone are not brought in
+- A meeting can be planned from the home calendar by clicking a free time, dragging over a range or choosing a day; it still needs a customer, and optionally one of the customer's open leads or unfinished projects
 - Invited people become attendees and get the invitation from Outlook or Google
 - A Teams meeting gets a Teams link from an Outlook connection, a Google Meet a Meet link from a Google connection, shown on the meeting. Otherwise the meeting has no link. Turning a meeting into another type takes the link away
 - Handing a meeting to another member moves the event to the new owner's calendar when they are connected, otherwise the event is deleted
