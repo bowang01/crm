@@ -8,7 +8,10 @@ import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.activities.activity.ActivityType;
 
-/** An activity on a record. canEdit is true for whoever may change or delete it. */
+/**
+ * An activity on a record. meetingId is set when it is the result of a meeting. canEdit is true for whoever may change
+ * or delete it.
+ */
 public record ActivityResponse(
         @Schema(requiredMode = REQUIRED) UUID id,
         @Schema(requiredMode = REQUIRED) ActivityType type,
@@ -17,6 +20,7 @@ public record ActivityResponse(
         @Schema(requiredMode = REQUIRED) UUID customerId,
         Optional<UUID> leadId,
         Optional<UUID> projectId,
+        Optional<UUID> meetingId,
         Optional<ActivityWriterResponse> owner,
         @Schema(requiredMode = REQUIRED) boolean canEdit,
         @Schema(requiredMode = REQUIRED) Instant createdAt,

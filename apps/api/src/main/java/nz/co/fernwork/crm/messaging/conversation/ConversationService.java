@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import nz.co.fernwork.crm.messaging.spi.InboxConversationService.Link;
 import nz.co.fernwork.crm.messaging.spi.InboxConversationService.SentEmail;
 import nz.co.fernwork.crm.messaging.spi.InboxConversationService.SentFile;
@@ -285,6 +287,23 @@ public class ConversationService {
                         "select count(message) from SentMessage message where message.conversationId = :id", Long.class)
                 .setParameter("id", conversationId)
                 .getSingleResult();
+    }
+
+    /** The activities filed for the emails sent in these conversations, by conversation. */
+    public Map<UUID, List<UUID>> sentActivityIds(Collection<UUID> conversationIds) {
+        if (conversationIds.isEmpty()) {
+            return Map.of();
+        }
+        return entityManager
+                .createQuery(
+                        "select message.conversationId, message.activityId from SentMessage message"
+                                + " where message.conversationId in :ids and message.activityId is not null",
+                        Object[].class)
+                .setParameter("ids", conversationIds)
+                .getResultList()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        row -> (UUID) row[0], Collectors.mapping(row -> (UUID) row[1], Collectors.toList())));
     }
 
     private static Summary summary(Conversation conversation) {

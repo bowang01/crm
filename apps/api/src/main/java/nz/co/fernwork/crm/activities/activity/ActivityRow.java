@@ -12,6 +12,7 @@ record ActivityRow(
         UUID customerId,
         UUID leadId,
         UUID projectId,
+        UUID meetingId,
         UUID ownerId,
         String ownerName,
         Instant createdAt,

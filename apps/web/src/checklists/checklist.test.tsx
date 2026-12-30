@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppProviders } from "../app/AppProviders";
@@ -85,6 +85,59 @@ describe("the checklist panel", () => {
       ]);
     });
     expect(screen.getByRole("button", { name: "Customer signature" })).toBeDisabled();
+  });
+
+  it("renames a check with Enter, keeping the others, with cancel where the remove button was", async () => {
+    const user = userEvent.setup();
+    const saved: unknown[] = [];
+    const items = [
+      { text: "Installed as quoted", done: true },
+      { text: "Site left clean", done: false },
+    ];
+    mockApi({
+      "GET /api/v1/projects/p-1/checklist": {
+        body: { items, saved: true, mayReopen: false, version: 3 },
+      },
+      "PUT /api/v1/projects/p-1/checklist": (body) => {
+        saved.push(body);
+        return { body: { ...(body as object), saved: true, mayReopen: false, version: 4 } };
+      },
+    });
+    render(
+      <AppProviders queryClient={createQueryClient()} env="test">
+        <ChecklistPanel projectId="p-1" />
+      </AppProviders>,
+    );
+
+    await screen.findByRole("checkbox", { name: "Site left clean" });
+    const [, second] = screen.getAllByRole("button", { name: "Rename check" });
+    if (second === undefined) throw new Error("no second check");
+    await user.click(second);
+    // The last button of the row is cancel, so a second click after saving never hits remove
+    const row = screen
+      .getByRole("textbox", { name: "Rename check" })
+      .closest<HTMLElement>(".mantine-Group-root");
+    if (row === null) throw new Error("no row");
+    const buttons = within(row).getAllByRole("button");
+    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Save", "Cancel"]);
+
+    const input = screen.getByRole("textbox", { name: "Rename check" });
+    await user.clear(input);
+    await user.type(input, "Site swept{Enter}");
+
+    await waitFor(() => {
+      expect(saved).toEqual([
+        {
+          items: [
+            { text: "Installed as quoted", done: true },
+            { text: "Site swept", done: false },
+          ],
+          version: 3,
+        },
+      ]);
+    });
+    expect(await screen.findByRole("checkbox", { name: "Site swept" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Installed as quoted" })).toBeInTheDocument();
   });
 
   it("shows a signed checklist as read only with who signed", async () => {

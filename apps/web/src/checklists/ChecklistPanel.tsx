@@ -17,7 +17,7 @@ import { useDisclosure } from "@mantine/hooks";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Pencil, Trash2 } from "lucide-react";
+import { Check, Pencil, Trash2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getDownloadAttachmentUrl } from "../api/generated/endpoints/attachment-controller/attachment-controller";
@@ -92,6 +92,14 @@ function ChecklistBody({
   const saveItems = (items: ChecklistItemResponse[]) => {
     save.mutate({ projectId, data: { items, version: checklist.version } });
   };
+  const rename = (index: number) => {
+    const text = draft.trim();
+    // An unchanged text needs no save, which would only bump the version
+    if (text !== checklist.items[index]?.text) {
+      saveItems(withRenamed(checklist.items, index, text));
+    }
+    setEditing(undefined);
+  };
 
   return (
     <>
@@ -116,20 +124,40 @@ function ChecklistBody({
                   value={draft}
                   maxLength={200}
                   aria-label={t("checklist.edit")}
+                  autoFocus
                   onChange={(event) => {
                     setDraft(event.currentTarget.value);
                   }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && draft.trim() !== "") {
+                      event.preventDefault();
+                      rename(index);
+                    } else if (event.key === "Escape") {
+                      setEditing(undefined);
+                    }
+                  }}
                 />
+                {/* Save where the pencil is and cancel where the bin is: once saved the row shows the bin
+                    again, so a second click on save must not land on it and remove the check */}
                 <ActionIcon
                   variant="subtle"
                   aria-label={t("checklist.save")}
                   disabled={draft.trim() === ""}
                   onClick={() => {
-                    saveItems(withRenamed(checklist.items, index, draft.trim()));
-                    setEditing(undefined);
+                    rename(index);
                   }}
                 >
                   <Check size={16} />
+                </ActionIcon>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label={t("common.cancel")}
+                  onClick={() => {
+                    setEditing(undefined);
+                  }}
+                >
+                  <X size={16} />
                 </ActionIcon>
               </>
             ) : (

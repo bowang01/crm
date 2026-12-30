@@ -11,9 +11,11 @@ import { SectionCard } from "../shared/ui/SectionCard";
 import { MeetingResultModal } from "../work/MeetingModal";
 import { TaskItem } from "../work/RecordWork";
 import { TaskModal } from "../work/TaskModal";
-import { startOfNextDay, useTenantTimeZone } from "./tenantTime";
+import { startOfNextDay, startOfWeek, useTenantTimeZone } from "./tenantTime";
 
 const CLOCK_MS = 60_000;
+/** The home page lists the first tasks due (overdue first); My tasks has all of them. */
+const TASKS_SHOWN = 5;
 
 /** The current time, read again every minute so a meeting that has ended moves to "waiting for a result". */
 function useNow(): number {
@@ -29,82 +31,77 @@ function useNow(): number {
   return now;
 }
 
-/** What is due now, one under the other: the meetings of today (and those still waiting for their result) and the tasks due. */
+/** What is due now, one under the other: the tasks due and the meetings of this week still waiting for their result. */
 export function TodayPanels() {
   return (
     <Stack gap="md">
-      <MeetingsPanel />
       <TasksPanel />
+      <MeetingResultsPanel />
     </Stack>
   );
 }
 
-function MeetingsPanel() {
+/**
+ * Planned meetings of this week (from Monday) that have ended without a result, so they can be closed
+ * from the home page. Meetings ahead show in the calendar; this panel hides while there is nothing to record.
+ */
+function MeetingResultsPanel() {
   const { t } = useTranslation();
   const zone = useTenantTimeZone();
   const today = useToday()();
   const formatDateTime = useFormatDateTime();
   const [resulting, setResulting] = useState<MeetingResponse | null>(null);
-  // Planned meetings that start before the end of today: today's, and older ones without a result yet
-  const endOfToday = startOfNextDay(today, zone);
-  const meetings = useListMeetings({ state: "PLANNED", to: endOfToday, pageSize: 100 });
+  // Asked up to the end of today, so the list stays cached while a meeting of today ends
+  const meetings = useListMeetings({
+    state: "PLANNED",
+    from: startOfWeek(today, zone),
+    to: startOfNextDay(today, zone),
+    pageSize: 100,
+  });
   const now = useNow();
-  const items = meetings.data?.items ?? [];
-  const waiting = items.filter(
+  const waiting = (meetings.data?.items ?? []).filter(
     (meeting) => new Date(meeting.startsAt).getTime() + meeting.durationMinutes * 60_000 < now,
   );
-  const ahead = items.filter((meeting) => !waiting.includes(meeting));
 
-  const row = (meeting: MeetingResponse) => (
-    <Group key={meeting.id} justify="space-between" wrap="nowrap" align="flex-start">
-      <div>
-        <Text size="sm" fw={500}>
-          {meeting.title}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {[formatDateTime(meeting.startsAt), meeting.place, meeting.customerName]
-            .filter((part) => part !== undefined)
-            .join(" · ")}
-        </Text>
-      </div>
-      {meeting.canEdit && waiting.includes(meeting) && (
-        <Button
-          size="xs"
-          variant="light"
-          onClick={() => {
-            setResulting(meeting);
-          }}
-        >
-          {t("meeting.saveResult")}
-        </Button>
-      )}
-    </Group>
-  );
-
-  return (
-    <SectionCard title={`${t("home.meetingsToday")} (${ahead.length})`}>
-      {meetings.isPending ? (
-        <Loader size="xs" aria-label={t("common.loading")} />
-      ) : meetings.isError ? (
+  if (meetings.isError) {
+    return (
+      <SectionCard title={t("home.needResult")}>
         <Alert color="red">{t(apiErrorKey(meetings.error))}</Alert>
-      ) : (
-        <Stack gap="sm">
-          {ahead.length === 0 && (
-            <Text size="sm" c="dimmed">
-              {t("home.noMeetingsToday")}
-            </Text>
-          )}
-          {ahead.map(row)}
-          {waiting.length > 0 && (
-            <>
-              <Text size="sm" fw={600} c="orange" mt="sm">
-                {t("home.needResult")} ({waiting.length})
+      </SectionCard>
+    );
+  }
+  if (waiting.length === 0) {
+    return null;
+  }
+  return (
+    <SectionCard title={`${t("home.needResult")} (${waiting.length})`}>
+      <Stack gap="sm">
+        {waiting.map((meeting) => (
+          <Group key={meeting.id} justify="space-between" wrap="nowrap" align="flex-start">
+            <div>
+              <Text size="sm" fw={500}>
+                {meeting.title}
               </Text>
-              {waiting.map(row)}
-            </>
-          )}
-        </Stack>
-      )}
+              <Text size="xs" c="dimmed">
+                {[formatDateTime(meeting.startsAt), meeting.place, meeting.customerName]
+                  .filter((part) => part !== undefined)
+                  .join(" · ")}
+              </Text>
+            </div>
+            {meeting.canEdit && (
+              <Button
+                size="xs"
+                variant="light"
+                onClick={() => {
+                  setResulting(meeting);
+                }}
+              >
+                {t("meeting.saveResult")}
+              </Button>
+            )}
+          </Group>
+        ))}
+      </Stack>
       {resulting !== null && (
         <MeetingResultModal
           meeting={resulting}
@@ -144,7 +141,7 @@ function TasksPanel() {
         </Text>
       ) : (
         <Stack gap="sm">
-          {due.map((task) => (
+          {due.slice(0, TASKS_SHOWN).map((task) => (
             <TaskItem
               key={task.id}
               task={task}
@@ -154,6 +151,11 @@ function TasksPanel() {
               }}
             />
           ))}
+          {due.length > TASKS_SHOWN && (
+            <Anchor component={Link} to="/tasks" size="sm">
+              {t("home.moreTasks", { count: due.length - TASKS_SHOWN })}
+            </Anchor>
+          )}
         </Stack>
       )}
       {editing !== null && (

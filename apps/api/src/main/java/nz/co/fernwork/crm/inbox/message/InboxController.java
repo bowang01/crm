@@ -3,6 +3,7 @@ package nz.co.fernwork.crm.inbox.message;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.inbox.message.InboxThreadService.AttachmentContent;
 import nz.co.fernwork.crm.inbox.message.dto.ConversationResponse;
@@ -10,6 +11,8 @@ import nz.co.fernwork.crm.inbox.message.dto.ConversationResponse.MessageHtmlResp
 import nz.co.fernwork.crm.inbox.message.dto.ConversationSummaryResponse;
 import nz.co.fernwork.crm.inbox.message.dto.InboxSummaryResponse;
 import nz.co.fernwork.crm.inbox.message.dto.LinkConversationRequest;
+import nz.co.fernwork.crm.inbox.message.dto.RecordConversationResponse;
+import nz.co.fernwork.crm.sales.spi.WorkRecordService.Subject;
 import nz.co.fernwork.crm.shared.web.FileResponses;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
@@ -35,9 +38,27 @@ import org.springframework.web.bind.annotation.RestController;
 class InboxController {
 
     private final InboxThreadService inboxThreadService;
+    private final RecordConversationService recordConversationService;
 
-    InboxController(InboxThreadService inboxThreadService) {
+    InboxController(InboxThreadService inboxThreadService, RecordConversationService recordConversationService) {
         this.inboxThreadService = inboxThreadService;
+        this.recordConversationService = recordConversationService;
+    }
+
+    /**
+     * The conversations of one customer (those on no lead or project), lead or project, with the activities filed
+     * from them; give exactly one id. Whoever may open the record may list them, without the inbox switch.
+     */
+    @GetMapping("/record-conversations")
+    PageResponse<RecordConversationResponse> listRecordConversations(
+            @RequestParam Optional<UUID> customerId,
+            @RequestParam Optional<UUID> leadId,
+            @RequestParam Optional<UUID> projectId,
+            @RequestParam(defaultValue = PageParams.DEFAULT_PAGE) @Min(1) int page,
+            @RequestParam(defaultValue = PageParams.DEFAULT_PAGE_SIZE) @Min(1) @Max(PageParams.MAX_PAGE_SIZE)
+                    int pageSize) {
+        return recordConversationService.list(
+                new Subject(customerId, leadId, projectId), new PageParams(page, pageSize));
     }
 
     @GetMapping("/conversations")

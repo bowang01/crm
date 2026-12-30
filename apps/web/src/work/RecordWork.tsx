@@ -17,15 +17,7 @@ import {
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  CalendarPlus,
-  ClipboardCheck,
-  Ellipsis,
-  ListPlus,
-  MessageSquarePlus,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { CalendarPlus, ClipboardCheck, Ellipsis, ListPlus, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -55,22 +47,39 @@ import { type WorkSubject, refreshWork } from "./workCache";
 
 interface PanelProps {
   subject: WorkSubject;
-  /** Without the buttons to add something, for a page that has them elsewhere (ProjectActionRail). */
+  /** Without the buttons to add something, for a page that has them elsewhere (RecordActionRail). */
   readOnly?: boolean;
 }
 
-/** The tasks, meetings, activities and files of a customer, lead or project. */
-export function RecordWork({ subject, readOnly = false }: PanelProps) {
+/**
+ * The tasks, meetings, messages, activities and files of a customer, lead or project. Beside the action rail
+ * (RecordActionRail) the buttons to add are left out, and so are the messages and activities: the rail's
+ * activity drawer lists them.
+ */
+export function RecordWork({
+  subject,
+  besideRail = false,
+}: {
+  subject: WorkSubject;
+  besideRail?: boolean;
+}) {
   return (
     <Stack gap="md">
-      <SimpleGrid cols={{ base: 1, md: 2 }}>
-        <TaskPanel subject={subject} />
-        <MeetingPanel subject={subject} readOnly={readOnly} />
-      </SimpleGrid>
-      <MessagesPanel subject={subject} readOnly={readOnly} />
-      <ActivityPanel subject={subject} readOnly={readOnly} />
-      <FilesPanel subject={subject} readOnly={readOnly} />
+      <TasksAndMeetings subject={subject} readOnly={besideRail} />
+      {!besideRail && <MessagesPanel subject={subject} />}
+      {!besideRail && <ActivityPanel subject={subject} />}
+      <FilesPanel subject={subject} readOnly={besideRail} />
     </Stack>
+  );
+}
+
+/** The tasks and meetings of a record side by side, for a page that places them itself (the project page). */
+export function TasksAndMeetings({ subject, readOnly = false }: PanelProps) {
+  return (
+    <SimpleGrid cols={{ base: 1, md: 2 }}>
+      <TaskPanel subject={subject} />
+      <MeetingPanel subject={subject} readOnly={readOnly} />
+    </SimpleGrid>
   );
 }
 
@@ -449,30 +458,21 @@ export function TaskItem({
   );
 }
 
-/** What was logged on a record, newest first. */
-export function ActivityPanel({ subject, readOnly = false }: PanelProps) {
+/**
+ * What happened on a record, newest first. Activities are written while the lead or project is worked on (emails,
+ * SMS, calls, notes, meeting results), so the timeline has no button to log one.
+ */
+export function ActivityPanel({ subject }: { subject: WorkSubject }) {
   const { t } = useTranslation();
   const activities = useListActivities({ ...subject, pageSize: 100 });
-  const [editing, setEditing] = useState<ActivityResponse | "new" | null>(null);
+  const [editing, setEditing] = useState<ActivityResponse | null>(null);
   const items = activities.data?.items ?? [];
 
   return (
     <Card withBorder padding="lg">
-      <Group justify="space-between" mb="md">
-        <Title order={4}>{t("activity.title")}</Title>
-        {!readOnly && (
-          <Button
-            size="xs"
-            variant="light"
-            leftSection={<MessageSquarePlus size={14} />}
-            onClick={() => {
-              setEditing("new");
-            }}
-          >
-            {t("activity.log")}
-          </Button>
-        )}
-      </Group>
+      <Title order={4} mb="md">
+        {t("activity.title")}
+      </Title>
       <PanelState query={activities} empty={items.length === 0 ? t("activity.empty") : null} />
       <Stack gap="md">
         {items.map((activity) => (
@@ -488,7 +488,7 @@ export function ActivityPanel({ subject, readOnly = false }: PanelProps) {
       {editing !== null && (
         <ActivityModal
           subject={subject}
-          {...(editing === "new" ? {} : { activity: editing })}
+          activity={editing}
           onClose={() => {
             setEditing(null);
           }}
@@ -498,7 +498,13 @@ export function ActivityPanel({ subject, readOnly = false }: PanelProps) {
   );
 }
 
-function ActivityItem({ activity, onEdit }: { activity: ActivityResponse; onEdit: () => void }) {
+export function ActivityItem({
+  activity,
+  onEdit,
+}: {
+  activity: ActivityResponse;
+  onEdit: () => void;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const formatDateTime = useFormatDateTime();

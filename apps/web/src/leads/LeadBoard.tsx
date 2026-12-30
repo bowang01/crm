@@ -265,6 +265,7 @@ function LeadCard(props: {
   const { lead } = props;
   const open = lead.stage.outcome === undefined;
   const overdue = open && lead.expectedCloseDate !== undefined && lead.expectedCloseDate < today();
+  const navigate = useNavigate();
 
   return (
     <Card
@@ -272,7 +273,7 @@ function LeadCard(props: {
       padding="sm"
       radius="md"
       draggable={open}
-      style={{ cursor: open ? "grab" : undefined }}
+      style={{ cursor: open ? "grab" : "pointer" }}
       onDragStart={(event) => {
         event.dataTransfer.setData("text/plain", lead.id);
         event.dataTransfer.effectAllowed = "move";
@@ -280,6 +281,11 @@ function LeadCard(props: {
       }}
       onDragEnd={() => {
         props.onDrag(undefined);
+      }}
+      // The whole card opens the lead (a drag is no click); the name stays a link for the keyboard and a new tab
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest("a, button") !== null) return;
+        void navigate(`/leads/${lead.id}`);
       }}
     >
       <Stack gap={2}>

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -156,7 +156,7 @@ describe("home page", () => {
     });
   });
 
-  it("splits planned meetings into today's and those waiting for a result", async () => {
+  it("lists only the planned meetings that have ended without a result", async () => {
     const soon = new Date(Date.now() + 60 * 60 * 1000).toISOString();
     mockApi({
       ...common,
@@ -184,11 +184,38 @@ describe("home page", () => {
     );
     renderApp("/");
 
-    expect(await screen.findByRole("heading", { name: "Meetings today (1)" })).toBeInTheDocument();
-    expect(screen.getAllByText("Quote visit").length).toBeGreaterThan(0);
-    expect(screen.getByText("Meetings waiting for a result (1)")).toBeInTheDocument();
-    expect(screen.getAllByText("Measure the deck").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Save result" })).toBeInTheDocument();
+    const panel = (
+      await screen.findByRole("heading", { name: "Meetings waiting for a result (1)" })
+    ).closest("div.mantine-Paper-root");
+    expect(panel).not.toBeNull();
+    const inPanel = within(panel as HTMLElement);
+    expect(inPanel.getByText("Measure the deck")).toBeInTheDocument();
+    // A meeting still ahead today shows in the calendar only
+    expect(inPanel.queryByText("Quote visit")).not.toBeInTheDocument();
+    expect(inPanel.getByRole("button", { name: "Save result" })).toBeInTheDocument();
+  });
+
+  it("lists the first five tasks due and links to My tasks for the rest", async () => {
+    mockApi({
+      ...common,
+      "GET /api/v1/leads/summary": { body: summary },
+      "GET /api/v1/tasks?status=OPEN&pageSize=100": {
+        body: page(
+          Array.from({ length: 7 }, (_, index) =>
+            task({ id: `k-${String(index)}`, title: `Due task ${String(index + 1)}` }),
+          ),
+        ),
+      },
+    });
+    renderApp("/");
+
+    expect(await screen.findByRole("heading", { name: "Tasks due (7)" })).toBeInTheDocument();
+    expect(screen.getByText("Due task 5")).toBeInTheDocument();
+    expect(screen.queryByText("Due task 6")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "2 more in My tasks" })).toHaveAttribute(
+      "href",
+      "/tasks",
+    );
   });
 
   it("says so when there is nothing to follow up and nothing due", async () => {

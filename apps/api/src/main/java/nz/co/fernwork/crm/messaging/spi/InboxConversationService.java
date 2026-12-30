@@ -1,7 +1,9 @@
 package nz.co.fernwork.crm.messaging.spi;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.messaging.conversation.ConversationService;
@@ -91,6 +93,12 @@ public class InboxConversationService {
     @Transactional(propagation = Propagation.MANDATORY)
     public long countSent(UUID conversationId) {
         return conversationService.countSent(conversationId);
+    }
+
+    /** The activities filed for the emails sent in these conversations, by conversation. The caller checked access. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Map<UUID, List<UUID>> sentActivityIds(Collection<UUID> conversationIds) {
+        return conversationService.sentActivityIds(conversationIds);
     }
 
     /** The conversation a received message joins, if any (see ConversationService.findForReceived). */
