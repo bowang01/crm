@@ -18,14 +18,14 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * minute job still picks up whatever this misses.
  */
 @Component
-class SyncSoonListener implements MeetingCalendarListener {
+class ImmediateSyncMeetingCalendarListener implements MeetingCalendarListener {
 
-    private static final Logger LOG = LoggerFactory.getLogger(SyncSoonListener.class);
+    private static final Logger LOG = LoggerFactory.getLogger(ImmediateSyncMeetingCalendarListener.class);
 
     private final JobScheduler jobScheduler;
     private final CalendarSyncJob calendarSyncJob;
 
-    SyncSoonListener(JobScheduler jobScheduler, CalendarSyncJob calendarSyncJob) {
+    ImmediateSyncMeetingCalendarListener(JobScheduler jobScheduler, CalendarSyncJob calendarSyncJob) {
         this.jobScheduler = jobScheduler;
         this.calendarSyncJob = calendarSyncJob;
     }
