@@ -80,6 +80,42 @@ class GoogleCalendarClientTests {
     }
 
     @Test
+    void anEventReadBackHasItsTimesAttendeesAndEtag() {
+        CalendarClient.RemoteEvent event = GoogleCalendarClient.parse(JSON.readTree("""
+                {"id":"abc","etag":"\\"3\\"","status":"confirmed","summary":"Site visit",
+                 "location":"12 Queen St","description":"Bring <b>samples</b>",
+                 "start":{"dateTime":"2026-12-31T09:00:00+13:00"},"end":{"dateTime":"2026-12-31T10:30:00+13:00"},
+                 "attendees":[{"email":"me@example.com","self":true},{"email":"kim@example.com"}],
+                 "hangoutLink":"https://meet.google.com/abc","updated":"2026-12-29T03:00:00.123Z"}
+                """));
+
+        assertThat(event.id()).isEqualTo("abc");
+        assertThat(event.etag()).contains("\"3\"");
+        assertThat(event.cancelled()).isFalse();
+        assertThat(event.start()).contains(Instant.parse("2026-12-30T20:00:00Z"));
+        assertThat(event.end()).contains(Instant.parse("2026-12-30T21:30:00Z"));
+        assertThat(event.attendees())
+                .containsExactly(
+                        new CalendarClient.Attendee("me@example.com", true),
+                        new CalendarClient.Attendee("kim@example.com", false));
+        assertThat(event.joinUrl()).contains("https://meet.google.com/abc");
+        assertThat(event.updated()).contains(Instant.parse("2026-12-29T03:00:00.123Z"));
+    }
+
+    @Test
+    void aCancelledOrAllDayEventIsReadAsSuch() {
+        CalendarClient.RemoteEvent cancelled =
+                GoogleCalendarClient.parse(JSON.readTree("{\"id\":\"abc\",\"status\":\"cancelled\"}"));
+        CalendarClient.RemoteEvent allDay = GoogleCalendarClient.parse(JSON.readTree("""
+                {"id":"def","start":{"date":"2026-12-31"},"end":{"date":"2027-01-01"}}
+                """));
+
+        assertThat(cancelled.cancelled()).isTrue();
+        assertThat(allDay.start()).isEmpty();
+        assertThat(allDay.end()).isEmpty();
+    }
+
+    @Test
     void consentAsksForOfflineAccessWithPkce() {
         String url = client.authorizationUrl("https://crm.example/cb", "state-1", "challenge-1");
 
@@ -89,5 +125,26 @@ class GoogleCalendarClientTests {
                 .contains("code_challenge=challenge-1")
                 .contains("code_challenge_method=S256")
                 .contains("calendar.events");
+    }
+
+    @Test
+    void aConnectionNeedsTheCalendarInTheGrantedScopes() {
+        assertThat(
+                        GoogleCalendarClient.grantsCalendar(
+                                "openid https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/userinfo.email"))
+                .isTrue();
+        // An earlier grant of the whole calendar also lets the CRM write events
+        assertThat(GoogleCalendarClient.grantsCalendar("openid https://www.googleapis.com/auth/calendar"))
+                .isTrue();
+    }
+
+    @Test
+    void aMemberWhoLeftTheCalendarOutAtConsentIsNotConnected() {
+        assertThat(GoogleCalendarClient.grantsCalendar("openid https://www.googleapis.com/auth/userinfo.email"))
+                .isFalse();
+        assertThat(GoogleCalendarClient.grantsCalendar("")).isFalse();
+        // Read-only access to the calendar cannot write the meetings
+        assertThat(GoogleCalendarClient.grantsCalendar("openid https://www.googleapis.com/auth/calendar.readonly"))
+                .isFalse();
     }
 }

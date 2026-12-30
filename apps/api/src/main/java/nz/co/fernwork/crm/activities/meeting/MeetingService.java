@@ -17,6 +17,7 @@ import nz.co.fernwork.crm.activities.meeting.dto.MeetingResponse.MeetingPersonRe
 import nz.co.fernwork.crm.activities.meeting.dto.MeetingResponse.MeetingRecordResponse;
 import nz.co.fernwork.crm.activities.meeting.dto.SaveMeetingResultRequest;
 import nz.co.fernwork.crm.activities.meeting.dto.UpdateMeetingRequest;
+import nz.co.fernwork.crm.activities.spi.MeetingCalendarListener;
 import nz.co.fernwork.crm.sales.spi.WorkRecordService;
 import nz.co.fernwork.crm.sales.spi.WorkRecordService.Subject;
 import nz.co.fernwork.crm.sales.spi.WorkRecordService.WorkRecord;
@@ -43,6 +44,7 @@ public class MeetingService {
     private final WorkRecordService workRecordService;
     private final ActivityService activityService;
     private final CurrentUser currentUser;
+    private final List<MeetingCalendarListener> calendarListeners;
     private final Clock clock;
 
     MeetingService(
@@ -51,13 +53,22 @@ public class MeetingService {
             WorkRecordService workRecordService,
             ActivityService activityService,
             CurrentUser currentUser,
+            List<MeetingCalendarListener> calendarListeners,
             Clock clock) {
         this.meetingRepository = meetingRepository;
         this.meetingQueries = meetingQueries;
         this.workRecordService = workRecordService;
         this.activityService = activityService;
         this.currentUser = currentUser;
+        this.calendarListeners = List.copyOf(calendarListeners);
         this.clock = clock;
+    }
+
+    /** The meeting waits for its owner's calendar: the calendar module starts the write after the commit. */
+    private void calendarWaits(Meeting meeting, CurrentMember member) {
+        if (meeting.getCalendarSyncState() == CalendarSyncState.PENDING) {
+            calendarListeners.forEach(listener -> listener.meetingWaitsForCalendar(member.tenantId()));
+        }
     }
 
     /** The meetings of one record the member may open, or (with no record) those the member holds. */
@@ -111,6 +122,7 @@ public class MeetingService {
                 member.userId(),
                 member.teamId()));
         meetingRepository.flush();
+        calendarWaits(meeting, member);
         return get(meeting.getId());
     }
 
@@ -128,6 +140,7 @@ public class MeetingService {
                 request.attendees(),
                 request.note()));
         meetingRepository.flush();
+        calendarWaits(meeting, member);
         return get(id);
     }
 
@@ -163,8 +176,10 @@ public class MeetingService {
     @Transactional
     public void delete(UUID id) {
         CurrentMember member = currentUser.requireMember();
-        findEditable(id, member).delete(clock.instant());
+        Meeting meeting = findEditable(id, member);
+        meeting.delete(clock.instant());
         meetingRepository.flush();
+        calendarWaits(meeting, member);
     }
 
     /** The member's "try again" for a meeting that is not in Outlook. */
@@ -175,6 +190,7 @@ public class MeetingService {
         if (meeting.getCalendarSyncState() == CalendarSyncState.FAILED) {
             meeting.requestCalendarSync();
             meetingRepository.flush();
+            calendarWaits(meeting, member);
         }
         return get(id);
     }

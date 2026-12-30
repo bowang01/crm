@@ -1,5 +1,7 @@
 package nz.co.fernwork.crm.calendar.provider;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -64,5 +66,12 @@ public class LocalCalendarClient implements CalendarClient {
     @Override
     public void deleteEvent(String accessToken, String eventId) {
         LOG.info("Local calendar: event {} deleted", eventId);
+    }
+
+    /** Nothing changes in a calendar that does not exist. */
+    @Override
+    public ChangesPage listChanges(
+            String accessToken, Optional<String> syncToken, Optional<String> pageToken, Instant timeMin) {
+        return new ChangesPage(List.of(), Optional.empty(), Optional.of("local"));
     }
 }

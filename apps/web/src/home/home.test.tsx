@@ -98,6 +98,29 @@ const common = {
   "GET /api/v1/notifications/unread-count": { body: { count: 2 } },
 };
 
+describe("planning a meeting from the calendar", () => {
+  it("starts on the chosen day and needs the customer it is for", async () => {
+    const fetchMock = mockApi({
+      ...common,
+      "GET /api/v1/leads/summary": { body: summary },
+      "GET /api/v1/tasks?status=OPEN&pageSize=100": { body: page([]) },
+      "GET /api/v1/customers": { body: page([]) },
+    });
+    renderApp("/");
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Plan a meeting on this day" }),
+    );
+    expect(await screen.findByRole("dialog", { name: "Plan meeting" })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/^Title/), "Measure the deck");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Choose the customer the meeting is for")).toBeInTheDocument();
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(posts).toHaveLength(0);
+  });
+});
+
 describe("home page", () => {
   it("shows the lead figures, the follow-ups, the meetings waiting for a result and the tasks due", async () => {
     const fetchMock = mockApi({

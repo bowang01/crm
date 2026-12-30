@@ -96,6 +96,7 @@ class MeetingEventWriter {
                             joinUrl,
                             Optional.empty());
                 case NEEDS_RECONNECT:
+                    LOG.warn("Meeting {}: the owner's calendar needs connecting again", meeting.id());
                     return new Result(
                             Outcome.FAILED,
                             eventId,
@@ -129,8 +130,11 @@ class MeetingEventWriter {
                     Optional.of(meeting.ownerId()),
                     Optional.of(provider.name()),
                     online ? written.joinUrl() : Optional.empty(),
-                    Optional.empty());
+                    Optional.empty(),
+                    written.etag());
         } catch (CalendarException e) {
+            // The HTTP status says why (403: API not enabled or scope not granted); ids and codes only
+            LOG.warn("Meeting {}: the calendar answered {}", meeting.id(), e.describe());
             boolean giveUp = !e.retryable() || meeting.attempts() + 1 >= MAX_ATTEMPTS;
             if (e.authFailed()) {
                 // A token that looked good was refused: forget it, so the next try refreshes. When the refresh

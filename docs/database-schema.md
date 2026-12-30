@@ -541,25 +541,28 @@ Index: (tenant_id, customer_id, occurred_at desc), and the same for lead_id and 
 
 ### meetings
 
-| Column              | Type         | Null | Notes                                                                                          |
-| ------------------- | ------------ | ---- | ---------------------------------------------------------------------------------------------- |
-| type                | varchar(30)  | no   | SITE, TEAMS, MEET (Google Meet, V33), PHONE                                                    |
-| title               | varchar(300) | no   |                                                                                                |
-| starts_at           | timestamptz  | no   |                                                                                                |
-| duration_minutes    | integer      | no   |                                                                                                |
-| place               | varchar(500) | yes  |                                                                                                |
-| attendees           | jsonb        | no   | Email addresses of invited people; default []                                                  |
-| note                | text         | yes  |                                                                                                |
-| done_at             | timestamptz  | yes  | Set when the result is saved as an activity                                                    |
-| calendar_event_id   | varchar(300) | yes  | Outlook or Google event (ADR 0009, ADR 0018)                                                   |
-| join_url            | varchar(500) | yes  | Teams or Meet link (ADR 0009, ADR 0018)                                                        |
-| calendar_user_id    | uuid         | yes  | Member whose calendar holds the event; FK (tenant_id, calendar_user_id) to tenant_memberships  |
-| calendar_provider   | varchar(30)  | yes  | MICROSOFT, GOOGLE: whose calendar holds the event; set exactly when calendar_event_id is (V33) |
-| calendar_sync_state | varchar(30)  | no   | NONE, PENDING, SYNCING, SYNCED, FAILED; default NONE                                           |
-| calendar_attempts   | integer      | no   | Failed tries of the current change; default 0                                                  |
-| calendar_error      | varchar(50)  | yes  | Error code of the last failed sync; never a message from Microsoft or Google                   |
+| Column              | Type         | Null | Notes                                                                                                                                                        |
+| ------------------- | ------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| type                | varchar(30)  | no   | SITE, TEAMS, MEET (Google Meet, V33), PHONE                                                                                                                  |
+| title               | varchar(300) | no   |                                                                                                                                                              |
+| starts_at           | timestamptz  | no   |                                                                                                                                                              |
+| duration_minutes    | integer      | no   |                                                                                                                                                              |
+| place               | varchar(500) | yes  |                                                                                                                                                              |
+| attendees           | jsonb        | no   | Email addresses of invited people; default []                                                                                                                |
+| note                | text         | yes  |                                                                                                                                                              |
+| done_at             | timestamptz  | yes  | Set when the result is saved as an activity                                                                                                                  |
+| calendar_event_id   | varchar(300) | yes  | Outlook or Google event (ADR 0009, ADR 0018)                                                                                                                 |
+| join_url            | varchar(500) | yes  | Teams or Meet link (ADR 0009, ADR 0018)                                                                                                                      |
+| calendar_user_id    | uuid         | yes  | Member whose calendar holds the event; FK (tenant_id, calendar_user_id) to tenant_memberships                                                                |
+| calendar_provider   | varchar(30)  | yes  | MICROSOFT, GOOGLE: whose calendar holds the event; set exactly when calendar_event_id is (V33)                                                               |
+| calendar_sync_state | varchar(30)  | no   | NONE, PENDING, SYNCING, SYNCED, FAILED; default NONE                                                                                                         |
+| calendar_attempts   | integer      | no   | Failed tries of the current change; default 0                                                                                                                |
+| calendar_error      | varchar(50)  | yes  | Error code of the last failed sync; never a message from Microsoft or Google                                                                                 |
+| calendar_event_etag | varchar(200) | yes  | Google's etag of the event as the CRM last wrote or read it; a change read back with the same etag is the CRM's own (V36, ADR 0020)                          |
+| calendar_written_at | timestamptz  | yes  | When the CRM last wrote the event; a change Google made before it is not applied (V37, ADR 0020)                                                             |
+| calendar_claimed_at | timestamptz  | yes  | When a sync job took the meeting to write its event; empty when no write runs. No other job takes it meanwhile, unless older than 10 minutes (V38, ADR 0020) |
 
-Indexes: (tenant_id, owner_id, starts_at), (tenant_id, team_id), (tenant_id, calendar_user_id) and a partial index on calendar_sync_state = PENDING.
+Indexes: (tenant_id, owner_id, starts_at), (tenant_id, team_id), (tenant_id, calendar_user_id), (tenant_id, calendar_user_id, calendar_event_id) where calendar_event_id is set (V37) and a partial index on calendar_sync_state = PENDING.
 
 ### attachments
 
@@ -930,16 +933,18 @@ Tokens are stored encrypted (AES-256-GCM, a random nonce in front, base64 text).
 
 Shared: one live row per member, visible only to that member (access is checked in the service, not by scope).
 
-| Column                  | Type         | Null | Notes                                                                        |
-| ----------------------- | ------------ | ---- | ---------------------------------------------------------------------------- |
-| user_id                 | uuid         | no   | The member; FK (tenant_id, user_id) to tenant_memberships                    |
-| provider                | varchar(30)  | no   | MICROSOFT, GOOGLE (V33, ADR 0018)                                            |
-| account_email           | varchar(256) | no   | The Microsoft or Google account, shown in the settings. Personal information |
-| refresh_token_encrypted | text         | yes  | Null only after a disconnect                                                 |
-| access_token_encrypted  | text         | yes  | Kept until shortly before it expires                                         |
-| access_token_expires_at | timestamptz  | yes  |                                                                              |
-| status                  | varchar(30)  | no   | ACTIVE, NEEDS_RECONNECT                                                      |
-| connected_at            | timestamptz  | no   |                                                                              |
+| Column                  | Type         | Null | Notes                                                                                                                                       |
+| ----------------------- | ------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| user_id                 | uuid         | no   | The member; FK (tenant_id, user_id) to tenant_memberships                                                                                   |
+| provider                | varchar(30)  | no   | MICROSOFT, GOOGLE (V33, ADR 0018)                                                                                                           |
+| account_email           | varchar(256) | no   | The Microsoft or Google account, shown in the settings. Personal information                                                                |
+| refresh_token_encrypted | text         | yes  | Null only after a disconnect                                                                                                                |
+| access_token_encrypted  | text         | yes  | Kept until shortly before it expires                                                                                                        |
+| access_token_expires_at | timestamptz  | yes  |                                                                                                                                             |
+| status                  | varchar(30)  | no   | ACTIVE, NEEDS_RECONNECT                                                                                                                     |
+| connected_at            | timestamptz  | no   |                                                                                                                                             |
+| sync_token              | text         | yes  | Google's sync token for reading changes back (V36, ADR 0020); null until the first full list, and after Google refuses it. Not a credential |
+| pulled_at               | timestamptz  | yes  | When changes were last read back from Google (V36)                                                                                          |
 
 - Unique: (tenant_id, user_id, provider) where deleted_at is null; V33 makes it (tenant_id, user_id), one calendar per member (connecting the other provider disconnects the first). Disconnecting soft-deletes the row and clears both token columns. CHECK: a row that is not deleted has a refresh token.
 

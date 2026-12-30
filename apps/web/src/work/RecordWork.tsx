@@ -49,6 +49,7 @@ import { MessagesPanel } from "../messaging/MessagesPanel";
 import { ActivityModal } from "./ActivityModal";
 import { FilesPanel } from "./FilesPanel";
 import { MeetingModal, MeetingResultModal } from "./MeetingModal";
+import { MeetingSyncStatus } from "./MeetingSyncStatus";
 import { TaskModal } from "./TaskModal";
 import { type WorkSubject, refreshWork } from "./workCache";
 
@@ -113,40 +114,6 @@ function PanelState({
     <Text size="sm" c="dimmed">
       {empty}
     </Text>
-  );
-}
-
-const SYNC_ERRORS = ["RECONNECT_NEEDED", "REJECTED", "UNAVAILABLE", "INTERNAL_ERROR"] as const;
-
-/** The error code of a failed Outlook write, when it is one the page has a text for. */
-function syncErrorKey(code: string | undefined): (typeof SYNC_ERRORS)[number] | undefined {
-  return SYNC_ERRORS.find((known) => known === code);
-}
-
-/** Whether the meeting is on its way to, or failed to reach, the owner's Outlook (docs/adr/0009). */
-function MeetingSyncStatus({
-  meeting,
-  onRetry,
-}: {
-  meeting: MeetingResponse;
-  onRetry: () => void;
-}) {
-  const { t } = useTranslation();
-  const state = meeting.calendarSyncState;
-  if (state !== "PENDING" && state !== "SYNCING" && state !== "FAILED") return null;
-  const error = syncErrorKey(meeting.calendarError);
-  return (
-    <Group gap="xs">
-      <Text size="xs" c={state === "FAILED" ? "red" : "dimmed"}>
-        {t(`meeting.sync.${state}`)}
-        {error !== undefined && ` (${t(`meeting.sync.${error}`)})`}
-      </Text>
-      {state === "FAILED" && meeting.canEdit && (
-        <Anchor component="button" type="button" size="xs" onClick={onRetry}>
-          {t("meeting.sync.retry")}
-        </Anchor>
-      )}
-    </Group>
   );
 }
 
@@ -234,6 +201,7 @@ function MeetingPanel({ subject, readOnly = false }: PanelProps) {
                 onRetry={() => {
                   retrySync.mutate({ id: meeting.id });
                 }}
+                retrying={retrySync.isPending && retrySync.variables.id === meeting.id}
               />
             </div>
             {meeting.canEdit && (

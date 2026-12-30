@@ -55,7 +55,10 @@ class MeetingEventWriterTests {
         public EventResult createEvent(String accessToken, CalendarEvent event) {
             calls.add("create " + accessToken);
             fail();
-            return new EventResult("new-event", event.online() ? Optional.of("https://link/new") : Optional.empty());
+            return new EventResult(
+                    "new-event",
+                    event.online() ? Optional.of("https://link/new") : Optional.empty(),
+                    Optional.of("\"etag-1\""));
         }
 
         @Override
@@ -145,6 +148,15 @@ class MeetingEventWriterTests {
 
         assertThat(calls).containsExactly("update event-1 token-of-owner", "create token-of-owner");
         assertThat(result.eventId()).contains("new-event");
+    }
+
+    @Test
+    void theEtagOfTheWrittenEventIsKeptSoItsReadBackIsKnownAsTheCrmsOwn() {
+        ownerCalendar = CalendarProvider.GOOGLE;
+
+        Result result = writer.write(meeting(Optional.empty(), Optional.empty(), false, false, 0));
+
+        assertThat(result.etag()).contains("\"etag-1\"");
     }
 
     @Test

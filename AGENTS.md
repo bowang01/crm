@@ -6,7 +6,7 @@
 
 A multi-tenant SaaS CRM for businesses in New Zealand to manage customers, leads with quotes, projects, activities, tasks and meetings. Built for trades and service businesses that quote for a job, win it and then do the work.
 Each customer business is a tenant; tenants must never see each other's data.
-Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; 0003 package layout inside a model; 0004 quote PDF; 0005 file storage; 0006 pool intake; 0007 email, SMS and the inbox; 0008 campaigns and marketing consent; 0009 Outlook calendar, Teams links and Xero invoices; 0010 online quote answer, reviews, checklist and sign-off; 0011 conversations and pool assignment (its personal mailboxes replaced by 0018); 0012 optional source and enquiry type; 0013 lead ads from Google Ads and Meta; 0014 invoices made in the CRM without Xero; 0015 Xero webhook, incremental sync and recovery from failed syncs; 0016 production on the shared VPS; 0017 platform admin: opening and suspending businesses; 0018 business mailbox over IMAP, rich email and a live inbox; 0019 full emails, received files and replies without a record; new decisions start at 0020)
+Decisions: docs/adr/ (0001 architecture and stack; 0002 domain model: customers, leads, projects, tenant settings; 0003 package layout inside a model; 0004 quote PDF; 0005 file storage; 0006 pool intake; 0007 email, SMS and the inbox; 0008 campaigns and marketing consent; 0009 Outlook calendar, Teams links and Xero invoices; 0010 online quote answer, reviews, checklist and sign-off; 0011 conversations and pool assignment (its personal mailboxes replaced by 0018); 0012 optional source and enquiry type; 0013 lead ads from Google Ads and Meta; 0014 invoices made in the CRM without Xero; 0015 Xero webhook, incremental sync and recovery from failed syncs; 0016 production on the shared VPS; 0017 platform admin: opening and suspending businesses; 0018 business mailbox over IMAP, rich email and a live inbox; 0019 full emails, received files and replies without a record; 0020 two-way Google Calendar sync and planning from the home calendar; new decisions start at 0021)
 
 ## Which doc to read
 
@@ -58,7 +58,7 @@ Local environment (repo root):
 - Start the prototype (localhost:8090): docker compose up -d --build prototype. Stop it: docker compose stop prototype
 - Stop without losing data: docker compose stop
 
-During development run ./mvnw test for the backend and all checks for the frontend; do not run ./mvnw verify.
+During development run ./mvnw test for the backend and all checks for the frontend; do not run ./mvnw verify. A small change (a text, label or hint; a few lines in one or two files) needs only what it can break: the typecheck (or a compile) and the test files that cover the changed code. The full checks run once when a feature is done.
 
 ## Layout
 
@@ -109,7 +109,7 @@ During development run ./mvnw test for the backend and all checks for the fronte
 
 - Always use the Context7 MCP to look up current library docs before writing code that uses a third-party library or API. Do not write library APIs from memory
 - State the plan before changing code; for changes touching more than 3 files, propose the approach first
-- Run the checks of Commands when done (./mvnw test for the backend, all frontend checks); only call it finished when they all pass
+- Run the checks of Commands when a feature is done (./mvnw test for the backend, all frontend checks); only call it finished when they all pass. For a small change, run only the typecheck and the affected tests (see Commands)
 - Never commit or push before the user has reviewed the changes and said to commit. When the checks pass, leave the changes uncommitted, summarise what changed and wait. This covers every change (code, tests, docs, config), including small fixes and fixes for a failed CI check; approval of a plan or of an earlier commit does not count
 
 ## Branches
