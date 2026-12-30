@@ -158,6 +158,8 @@ export function NewLeadPage() {
       personName: received.outsideName ?? "",
       email: received.outsideEmail,
       description: (first?.body ?? "").slice(0, 4000),
+      // The source the business chose for leads from inbox mail (docs/adr/0018)
+      sourceId: received.leadSourceId ?? null,
     });
   }, [received, form]);
   const sourceOptions = (sources.data?.items ?? []).map((source) => ({

@@ -205,7 +205,7 @@ public class MeetingService {
         return switch (type) {
             case SITE -> ActivityType.VISIT;
             case PHONE -> ActivityType.CALL;
-            case TEAMS -> ActivityType.NOTE;
+            case TEAMS, MEET -> ActivityType.NOTE;
         };
     }
 

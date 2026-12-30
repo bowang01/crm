@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.Optional;
+import org.jsoup.nodes.Entities;
 
 /**
  * Fills the words in braces of a template for a record: {name} the person's first name, {project} the lead
@@ -21,6 +22,17 @@ public final class MessageFiller {
             Optional<BigDecimal> amount,
             String senderName,
             String businessName) {}
+
+    /** The same for HTML: the values are escaped, so a name cannot add markup (docs/adr/0018). */
+    public static String fillHtml(String html, Values values) {
+        Values escaped = new Values(
+                Entities.escape(values.personName()),
+                values.recordName().map(Entities::escape),
+                values.amount(),
+                Entities.escape(values.senderName()),
+                Entities.escape(values.businessName()));
+        return fill(html, escaped);
+    }
 
     public static String fill(String text, Values values) {
         String firstName = values.personName().strip().split("\\s+", 2)[0];

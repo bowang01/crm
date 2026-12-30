@@ -24,7 +24,8 @@ class InboundAddressLookup {
             UUID tenantId,
             UUID sentMessageId,
             String toAddress,
-            UUID customerId,
+            /** Empty for a reply sent before its conversation had a record (docs/adr/0019). */
+            Optional<UUID> customerId,
             Optional<UUID> leadId,
             Optional<UUID> projectId,
             UUID ownerId,
@@ -46,7 +47,7 @@ class InboundAddressLookup {
                         rs.getObject(1, UUID.class),
                         rs.getObject(2, UUID.class),
                         rs.getString(3),
-                        rs.getObject(4, UUID.class),
+                        Optional.ofNullable(rs.getObject(4, UUID.class)),
                         Optional.ofNullable(rs.getObject(5, UUID.class)),
                         Optional.ofNullable(rs.getObject(6, UUID.class)),
                         rs.getObject(7, UUID.class),

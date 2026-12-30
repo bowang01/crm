@@ -93,6 +93,9 @@ public class TenantSettings extends BaseEntity {
     @Column(name = "inbox_key", nullable = false, length = 40)
     private String inboxKey;
 
+    @Column(name = "inbox_lead_source_id")
+    private UUID inboxLeadSourceId;
+
     protected TenantSettings() {}
 
     static TenantSettings defaults(UUID newCustomerStageId, UUID wonCustomerStageId) {
@@ -120,6 +123,15 @@ public class TenantSettings extends BaseEntity {
 
     String getInboxKey() {
         return inboxKey;
+    }
+
+    Optional<UUID> getInboxLeadSourceId() {
+        return Optional.ofNullable(inboxLeadSourceId);
+    }
+
+    /** The source a lead made from inbox mail starts with (docs/adr/0018); the caller checked it is MANUAL. */
+    void chooseInboxLeadSource(Optional<UUID> sourceId) {
+        inboxLeadSourceId = sourceId.orElse(null);
     }
 
     /** The old inbox address stops working at once. */

@@ -4,12 +4,21 @@
  * Fernwork CRM API
  * OpenAPI spec version: v1
  */
+import type { CalendarConnectionResponseProvider } from './calendarConnectionResponseProvider';
 import type { CalendarConnectionResponseStatus } from './calendarConnectionResponseStatus';
 
 export interface CalendarConnectionResponse {
   accountEmail?: string;
-  available: boolean;
   connected: boolean;
-  local: boolean;
+  /** Whether Google Calendar can be connected on this server */
+  googleAvailable: boolean;
+  /** Google Calendar is the development stand-in */
+  googleLocal: boolean;
+  /** Whether Outlook can be connected on this server */
+  microsoftAvailable: boolean;
+  /** Outlook is the development stand-in */
+  microsoftLocal: boolean;
+  /** The connected calendar; a member has one */
+  provider?: CalendarConnectionResponseProvider;
   status?: CalendarConnectionResponseStatus;
 }

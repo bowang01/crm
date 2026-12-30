@@ -11,6 +11,8 @@ import type { ThreadMessage } from './threadMessage';
 export interface ConversationResponse {
   id: string;
   inPool: boolean;
+  /** The source "Convert to lead" starts with (docs/adr/0018) */
+  leadSourceId?: string;
   linkedTo?: LinkedTo;
   mayRead: boolean;
   mayReply: boolean;

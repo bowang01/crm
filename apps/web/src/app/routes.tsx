@@ -30,6 +30,7 @@ import { MyTasksPage } from "../work/MyTasksPage";
 import { MetaCallbackPage } from "../settings/MetaCallbackPage";
 import { META_CALLBACK_PATH } from "../settings/metaConnection";
 import { SettingsPage } from "../settings/SettingsPage";
+import { MySettingsPage } from "../account/MySettingsPage";
 
 export const routes: RouteObject[] = [
   { path: "/sign-in", element: <SignInPage /> },
@@ -71,6 +72,7 @@ export const routes: RouteObject[] = [
               { path: "notifications", element: <NotificationsPage /> },
               { path: "quotes/:id", element: <QuoteDetailPage /> },
               { path: "settings/:section?", element: <SettingsPage /> },
+              { path: "my-settings", element: <MySettingsPage /> },
               { path: "*", element: <NotFoundPage /> },
             ],
           },

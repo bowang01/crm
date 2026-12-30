@@ -24,7 +24,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  InboxAddressResponse
+  InboxAddressResponse,
+  SaveInboxLeadSourceRequest
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -32,6 +33,26 @@ import { apiFetch } from '../../../http';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -143,7 +164,74 @@ export function useGetInboxAddress<TData = Awaited<ReturnType<typeof getInboxAdd
 
 
 
-export const getReplaceInboxAddressUrl = () => {
+export const getChooseInboxLeadSourceUrl = () => {
+
+
+
+
+  return `/api/v1/settings/inbox-address/lead-source`
+}
+
+export const chooseInboxLeadSource = async (saveInboxLeadSourceRequest: SaveInboxLeadSourceRequest, options?: Parameters<typeof apiFetch>[1]): Promise<InboxAddressResponse> => {
+
+  return apiFetch<InboxAddressResponse>(getChooseInboxLeadSourceUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveInboxLeadSourceRequest)
+  }
+);}
+
+
+
+
+
+export const getChooseInboxLeadSourceMutationKey = () => ['chooseInboxLeadSource'] as const;
+
+export const getChooseInboxLeadSourceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chooseInboxLeadSource>>, TError,ChooseInboxLeadSourceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof chooseInboxLeadSource>>, TError,ChooseInboxLeadSourceMutationVariables, TContext> => {
+
+const mutationKey = getChooseInboxLeadSourceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chooseInboxLeadSource>>, ChooseInboxLeadSourceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  chooseInboxLeadSource(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChooseInboxLeadSourceMutationResult = NonNullable<Awaited<ReturnType<typeof chooseInboxLeadSource>>>
+    export type ChooseInboxLeadSourceMutationBody = SaveInboxLeadSourceRequest
+    export type ChooseInboxLeadSourceMutationError = unknown
+    export type ChooseInboxLeadSourceMutationVariables = {data: SaveInboxLeadSourceRequest}
+
+    export const useChooseInboxLeadSource = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chooseInboxLeadSource>>, TError,ChooseInboxLeadSourceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof chooseInboxLeadSource>>,
+        TError,
+        ChooseInboxLeadSourceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChooseInboxLeadSourceMutationOptions(options), queryClient);
+    }
+    export const getReplaceInboxAddressUrl = () => {
 
 
 

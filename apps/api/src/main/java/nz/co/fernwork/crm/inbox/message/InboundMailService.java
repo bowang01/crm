@@ -14,14 +14,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import nz.co.fernwork.crm.activities.spi.MessageActivityService;
+import nz.co.fernwork.crm.inbox.live.InboxEventPublisher;
 import nz.co.fernwork.crm.inbox.message.InboundAddressLookup.SentMessageTarget;
 import nz.co.fernwork.crm.inbox.message.InboundAddressLookup.SourceTarget;
 import nz.co.fernwork.crm.inbox.message.InboxMessage.Received;
 import nz.co.fernwork.crm.messaging.spi.InboxConversationService;
 import nz.co.fernwork.crm.messaging.spi.InboxConversationService.Link;
 import nz.co.fernwork.crm.messaging.spi.InboxConversationService.Summary;
+import nz.co.fernwork.crm.messaging.spi.MailFile;
 import nz.co.fernwork.crm.pool.spi.PoolMailIntakeService;
+import nz.co.fernwork.crm.shared.mail.EmailHtml;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.spi.TenantWorkService;
@@ -63,6 +67,8 @@ public class InboundMailService {
     private final InboundRateLimiter inboundRateLimiter;
     private final JdbcClient jdbcClient;
     private final Clock clock;
+    private final InboxEventPublisher inboxEventPublisher;
+    private final ReceivedFiles receivedFiles;
     private final String secret;
     private final String inboundDomain;
 
@@ -76,6 +82,8 @@ public class InboundMailService {
             InboundRateLimiter inboundRateLimiter,
             JdbcClient jdbcClient,
             Clock clock,
+            InboxEventPublisher inboxEventPublisher,
+            ReceivedFiles receivedFiles,
             @Value("${crm.messaging.postmark.inbound-secret:}") String secret,
             @Value("${crm.messaging.inbound-domain:}") String inboundDomain) {
         this.inboundAddressLookup = inboundAddressLookup;
@@ -87,6 +95,8 @@ public class InboundMailService {
         this.inboundRateLimiter = inboundRateLimiter;
         this.jdbcClient = jdbcClient;
         this.clock = clock;
+        this.inboxEventPublisher = inboxEventPublisher;
+        this.receivedFiles = receivedFiles;
         this.secret = secret;
         this.inboundDomain = inboundDomain;
     }
@@ -148,9 +158,70 @@ public class InboundMailService {
     private void store(UUID tenantId, JsonNode mail, Optional<SentMessageTarget> reply) {
         inboundRateLimiter.hit(tenantId);
         Received received = received(mail);
+        storeWithRetry(
+                tenantId,
+                received,
+                receivedFiles.check(received.files()),
+                reply,
+                conversationId ->
+                        InboxMessage.receive(received, reply.map(SentMessageTarget::sentMessageId), conversationId));
+    }
+
+    /**
+     * Mail read from the business mailbox's INBOX (docs/adr/0018), stored like mail through the webhook: in its
+     * conversation, filed on the linked record. A message read before (same Message-ID) is left alone.
+     */
+    void storeFromMailbox(UUID tenantId, Received received, long uidValidity, long uid) {
+        storeWithRetry(
+                tenantId,
+                received,
+                receivedFiles.check(received.files()),
+                Optional.empty(),
+                conversationId -> InboxMessage.receiveFromMailbox(received, conversationId, uidValidity, uid));
+    }
+
+    /**
+     * Mail written in the business mailbox itself, read from its Sent folder (docs/adr/0018): shown in the
+     * conversation with that address, or a new one, on the business side. It is not filed as an activity and
+     * nobody is told about it.
+     */
+    void storeWrittenInMailbox(UUID tenantId, Received written, String toEmail, long uidValidity, long uid) {
+        ReceivedFiles.Checked files = receivedFiles.check(written.files());
+        tenantWorkService.inTenant(tenantId, () -> {
+            if (alreadySeen(tenantId, written.internetMessageId())) {
+                return null;
+            }
+            Optional<UUID> found = inboxConversationService.findForReceived(
+                    toEmail, Optional.empty(), MailHeaders.named(written.inReplyTo(), written.referenceIds()));
+            // A linked conversation is locked after its customer, like every row added to a record
+            found.flatMap(inboxConversationService::find)
+                    .flatMap(Summary::link)
+                    .ifPresent(linked -> lockCustomer(tenantId, linked.customerId()));
+            UUID conversationId = inboxConversationService.received(
+                    found, toEmail, Optional.empty(), written.subject(), written.receivedAt());
+            InboxMessage message = InboxMessage.sentFromMailbox(written, toEmail, conversationId, uidValidity, uid);
+            message.notKept(files.refused());
+            InboxMessage saved = inboxMessageRepository.save(message);
+            inboxMessageRepository.flush();
+            receivedFiles.store(tenantId, saved.getId(), files.kept());
+            inboxEventPublisher.changed(
+                    tenantId,
+                    found.flatMap(inboxConversationService::find)
+                            .flatMap(Summary::link)
+                            .flatMap(Link::ownerId));
+            return null;
+        });
+    }
+
+    private void storeWithRetry(
+            UUID tenantId,
+            Received received,
+            ReceivedFiles.Checked files,
+            Optional<SentMessageTarget> reply,
+            Function<UUID, InboxMessage> message) {
         for (int attempt = 1; ; attempt++) {
             try {
-                storeOnce(tenantId, received, reply);
+                storeOnce(tenantId, received, files, reply, message);
                 return;
             } catch (LinkChangedException e) {
                 if (attempt == STORE_ATTEMPTS) {
@@ -164,7 +235,12 @@ public class InboundMailService {
      * One try at storing: the link is read before the customer is locked, then checked again once the conversation
      * is locked. A link made in between rolls this back (LinkChangedException) and the next try files the mail.
      */
-    private void storeOnce(UUID tenantId, Received received, Optional<SentMessageTarget> reply) {
+    private void storeOnce(
+            UUID tenantId,
+            Received received,
+            ReceivedFiles.Checked files,
+            Optional<SentMessageTarget> reply,
+            Function<UUID, InboxMessage> newMessage) {
         tenantWorkService.inTenant(tenantId, () -> {
             if (alreadySeen(tenantId, received.internetMessageId())) {
                 return null;
@@ -187,8 +263,8 @@ public class InboundMailService {
                     .equals(link)) {
                 throw new LinkChangedException();
             }
-            InboxMessage message =
-                    InboxMessage.receive(received, reply.map(SentMessageTarget::sentMessageId), conversationId);
+            InboxMessage message = newMessage.apply(conversationId);
+            message.notKept(files.refused());
             if (filedBy.isPresent()) {
                 Link linked = link.get();
                 UUID activityId = messageActivityService.recordReply(
@@ -202,8 +278,10 @@ public class InboundMailService {
                 message.fileAsReply(
                         linked.customerId(), linked.leadId(), linked.projectId(), activityId, clock.instant());
             }
-            inboxMessageRepository.save(message);
+            InboxMessage saved = inboxMessageRepository.save(message);
             inboxMessageRepository.flush();
+            receivedFiles.store(tenantId, saved.getId(), files.kept());
+            inboxEventPublisher.messageArrived(tenantId, conversationId, link.flatMap(Link::ownerId));
             return null;
         });
     }
@@ -217,6 +295,7 @@ public class InboundMailService {
     private void intake(SourceTarget source, JsonNode mail) {
         inboundRateLimiter.hit(source.tenantId());
         Received received = received(mail);
+        ReceivedFiles.Checked files = receivedFiles.check(received.files());
         String name = received.fromName().filter(text -> !text.isBlank()).orElse(null);
         String replyTo = mail.path("ReplyTo").asString("").strip();
         String address = replyTo.contains("@") && !replyTo.contains(",") && !replyTo.contains(" ")
@@ -233,8 +312,12 @@ public class InboundMailService {
                     received.fromName(),
                     received.subject(),
                     received.receivedAt());
-            inboxMessageRepository.save(InboxMessage.receive(received, Optional.empty(), conversationId));
+            InboxMessage message = InboxMessage.receive(received, Optional.empty(), conversationId);
+            message.notKept(files.refused());
+            InboxMessage saved = inboxMessageRepository.save(message);
             inboxMessageRepository.flush();
+            receivedFiles.store(source.tenantId(), saved.getId(), files.kept());
+            inboxEventPublisher.messageArrived(source.tenantId(), conversationId, Optional.empty());
             if (name == null) {
                 return null;
             }
@@ -282,18 +365,37 @@ public class InboundMailService {
     private Received received(JsonNode mail) {
         String text = mail.path("TextBody").asString("");
         if (text.isBlank()) {
-            text = stripTags(mail.path("HtmlBody").asString(""));
+            text = EmailHtml.toText(mail.path("HtmlBody").asString(""));
         }
         text = text.strip();
         if (text.length() > MAX_BODY) {
             text = text.substring(0, MAX_BODY);
         }
         List<String> attachments = new ArrayList<>();
+        List<MailFile> files = new ArrayList<>();
         for (JsonNode attachment : mail.path("Attachments")) {
-            String name = attachment.path("Name").asString("");
-            if (!name.isBlank() && attachments.size() < 20) {
-                attachments.add(name.length() > 200 ? name.substring(0, 200) : name);
+            String name = attachment.path("Name").asString("").strip();
+            if (name.isBlank() || attachments.size() + files.size() >= ReceivedFiles.MAX_FILES) {
+                continue;
             }
+            name = name.length() > 200 ? name.substring(0, 200) : name;
+            Optional<byte[]> content = decoded(attachment.path("Content").asString(""));
+            if (content.isEmpty()) {
+                attachments.add(name);
+                continue;
+            }
+            // Postmark gives the Content-ID without angle brackets; a picture with one is shown inside the HTML
+            Optional<String> contentId = Optional.of(
+                            attachment.path("ContentID").asString("").strip())
+                    .map(id -> id.startsWith("cid:") ? id.substring(4) : id)
+                    .filter(id -> !id.isEmpty() && id.length() <= 300);
+            boolean inline = contentId.isPresent()
+                    && attachment
+                            .path("ContentType")
+                            .asString("")
+                            .toLowerCase(Locale.ROOT)
+                            .startsWith("image/");
+            files.add(new MailFile(name, contentId, inline, content.get()));
         }
         String subject = mail.path("Subject").asString("").strip();
         return new Received(
@@ -309,7 +411,22 @@ public class InboundMailService {
                 messageId(mail),
                 receivedAt(mail),
                 MailHeaders.inReplyTo(header(mail, "In-Reply-To")),
-                MailHeaders.references(header(mail, "References")));
+                MailHeaders.references(header(mail, "References")),
+                EmailHtml.cleanReceived(mail.path("HtmlBody").asString("")),
+                List.copyOf(files));
+    }
+
+    /** The bytes of a base64 attachment; empty when it is missing or broken. */
+    private static Optional<byte[]> decoded(String base64) {
+        if (base64.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            byte[] bytes = Base64.getMimeDecoder().decode(base64);
+            return bytes.length == 0 ? Optional.empty() : Optional.of(bytes);
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     /** The value of a header, empty when the mail does not have it. */
@@ -373,20 +490,6 @@ public class InboundMailService {
                 return clock.instant();
             }
         }
-    }
-
-    /** Tags and entities out of an HTML-only mail; the result is shown as plain text, never as HTML. */
-    private static String stripTags(String html) {
-        return html.replaceAll("(?is)<(script|style)[^>]*>.*?</\\1>", " ")
-                .replaceAll("(?i)<br\\s*/?>|</p>|</div>|</li>", "\n")
-                .replaceAll("<[^>]*>", " ")
-                .replace("&nbsp;", " ")
-                .replace("&amp;", "&")
-                .replace("&lt;", "<")
-                .replace("&gt;", ">")
-                .replace("&quot;", "\"")
-                .replaceAll("[ \\t]+", " ")
-                .replaceAll("\\n\\s*\\n+", "\n\n");
     }
 
     private static String activityText(Received received) {

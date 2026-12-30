@@ -226,7 +226,7 @@ function MeetingPanel({ subject, readOnly = false }: PanelProps) {
               </Text>
               {meeting.joinUrl?.startsWith("https://") === true && (
                 <Anchor href={meeting.joinUrl} target="_blank" rel="noreferrer" size="xs">
-                  {t("meeting.joinTeams")}
+                  {t(meeting.type === "MEET" ? "meeting.joinMeet" : "meeting.joinTeams")}
                 </Anchor>
               )}
               <MeetingSyncStatus

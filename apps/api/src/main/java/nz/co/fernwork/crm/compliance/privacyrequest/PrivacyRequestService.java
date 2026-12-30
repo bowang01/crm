@@ -165,7 +165,7 @@ public class PrivacyRequestService {
         sections.putAll(customerPersonDataService.export(customerId));
         sections.putAll(activityPersonDataService.export(customerId, person.emails()));
         sections.putAll(poolPersonDataService.export(customerId, person.emails(), person.phones()));
-        sections.put("sentMessages", messagingPersonDataService.export(customerId));
+        sections.put("sentMessages", messagingPersonDataService.export(customerId, person.emails()));
         sections.put("conversations", messagingPersonDataService.exportConversations(customerId, person.emails()));
         sections.put("invoices", invoicePersonDataService.export(customerId));
         sections.put("delivery", deliveryPersonDataService.export(customerId));

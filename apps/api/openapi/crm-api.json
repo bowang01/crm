@@ -1416,6 +1416,42 @@
         "tags" : [ "import-job-controller" ]
       }
     },
+    "/api/v1/inbox/attachments/{id}/content" : {
+      "get" : {
+        "operationId" : "downloadInboxAttachment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "inline",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
+      }
+    },
     "/api/v1/inbox/conversations" : {
       "get" : {
         "operationId" : "listConversations",
@@ -1556,6 +1592,41 @@
         "tags" : [ "inbox-controller" ]
       }
     },
+    "/api/v1/inbox/conversations/{id}/messages/{messageId}/html" : {
+      "get" : {
+        "operationId" : "getMessageHtml",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "messageId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageHtmlResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
+      }
+    },
     "/api/v1/inbox/conversations/{id}/read" : {
       "post" : {
         "operationId" : "markConversationRead",
@@ -1581,6 +1652,77 @@
           }
         },
         "tags" : [ "inbox-controller" ]
+      }
+    },
+    "/api/v1/inbox/events" : {
+      "get" : {
+        "operationId" : "streamInboxEvents",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SseEmitter"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-event-controller" ]
+      }
+    },
+    "/api/v1/inbox/mailbox" : {
+      "delete" : {
+        "operationId" : "disconnectMailbox",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "mailbox-connection-controller" ]
+      },
+      "get" : {
+        "operationId" : "getMailbox",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailboxResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mailbox-connection-controller" ]
+      },
+      "put" : {
+        "operationId" : "connectMailbox",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectMailboxRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailboxResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mailbox-connection-controller" ]
       }
     },
     "/api/v1/inbox/summary" : {
@@ -1631,6 +1773,16 @@
     "/api/v1/integrations/calendar/connect" : {
       "post" : {
         "operationId" : "startCalendarConnection",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "provider",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "MICROSOFT",
+            "enum" : [ "MICROSOFT", "GOOGLE" ]
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -1640,6 +1792,39 @@
                 }
               }
             },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-connection-controller" ]
+      }
+    },
+    "/api/v1/integrations/google/callback" : {
+      "get" : {
+        "operationId" : "finishGoogleCalendarConnection",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "code",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "error",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
             "description" : "OK"
           }
         },
@@ -3240,6 +3425,139 @@
         "tags" : [ "lifecycle-stage-controller" ]
       }
     },
+    "/api/v1/me/signature" : {
+      "delete" : {
+        "operationId" : "removeMySignature",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "signature-controller" ]
+      },
+      "get" : {
+        "operationId" : "getMySignature",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignatureResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "signature-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveMySignature",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveSignatureRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignatureResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "signature-controller" ]
+      }
+    },
+    "/api/v1/me/signature/images" : {
+      "post" : {
+        "operationId" : "addSignatureImage",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignatureImageResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "signature-controller" ]
+      }
+    },
+    "/api/v1/me/signature/images/{id}" : {
+      "delete" : {
+        "operationId" : "removeSignatureImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "signature-controller" ]
+      },
+      "get" : {
+        "operationId" : "showSignatureImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "signature-controller" ]
+      }
+    },
     "/api/v1/meetings" : {
       "get" : {
         "operationId" : "listMeetings",
@@ -3724,6 +4042,15 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "in" : "query",
+          "name" : "personName",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
         } ],
         "responses" : {
           "200" : {
@@ -3802,6 +4129,96 @@
           }
         },
         "tags" : [ "sent-message-controller" ]
+      }
+    },
+    "/api/v1/messages/attachments" : {
+      "post" : {
+        "operationId" : "uploadMessageAttachment",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageAttachmentResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "message-attachment-controller" ]
+      }
+    },
+    "/api/v1/messages/attachments/{id}" : {
+      "delete" : {
+        "operationId" : "removeMessageAttachment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "message-attachment-controller" ]
+      }
+    },
+    "/api/v1/messages/attachments/{id}/content" : {
+      "get" : {
+        "operationId" : "downloadMessageAttachment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "inline",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "message-attachment-controller" ]
       }
     },
     "/api/v1/messages/context" : {
@@ -6216,6 +6633,34 @@
         "tags" : [ "inbox-address-controller" ]
       }
     },
+    "/api/v1/settings/inbox-address/lead-source" : {
+      "put" : {
+        "operationId" : "chooseInboxLeadSource",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveInboxLeadSourceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxAddressResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-address-controller" ]
+      }
+    },
     "/api/v1/settings/inbox-address/replace" : {
       "post" : {
         "operationId" : "replaceInboxAddress",
@@ -6852,21 +7297,36 @@
           "accountEmail" : {
             "type" : "string"
           },
-          "available" : {
-            "type" : "boolean"
-          },
           "connected" : {
             "type" : "boolean"
           },
-          "local" : {
-            "type" : "boolean"
+          "googleAvailable" : {
+            "type" : "boolean",
+            "description" : "Whether Google Calendar can be connected on this server"
+          },
+          "googleLocal" : {
+            "type" : "boolean",
+            "description" : "Google Calendar is the development stand-in"
+          },
+          "microsoftAvailable" : {
+            "type" : "boolean",
+            "description" : "Whether Outlook can be connected on this server"
+          },
+          "microsoftLocal" : {
+            "type" : "boolean",
+            "description" : "Outlook is the development stand-in"
+          },
+          "provider" : {
+            "type" : "string",
+            "description" : "The connected calendar; a member has one",
+            "enum" : [ "MICROSOFT", "GOOGLE" ]
           },
           "status" : {
             "type" : "string",
             "enum" : [ "ACTIVE", "NEEDS_RECONNECT" ]
           }
         },
-        "required" : [ "available", "connected", "local" ]
+        "required" : [ "connected", "googleAvailable", "googleLocal", "microsoftAvailable", "microsoftLocal" ]
       },
       "CampaignAudienceResponse" : {
         "type" : "object",
@@ -7238,6 +7698,53 @@
         },
         "required" : [ "code", "state" ]
       },
+      "ConnectMailboxRequest" : {
+        "type" : "object",
+        "properties" : {
+          "emailAddress" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 256,
+            "minLength" : 0
+          },
+          "imapHost" : {
+            "type" : "string"
+          },
+          "imapPort" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "imapSecurity" : {
+            "type" : "string",
+            "enum" : [ "TLS", "STARTTLS" ]
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "preset" : {
+            "type" : "string",
+            "enum" : [ "GMAIL", "OTHER" ]
+          },
+          "smtpHost" : {
+            "type" : "string"
+          },
+          "smtpPort" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "smtpSecurity" : {
+            "type" : "string",
+            "enum" : [ "TLS", "STARTTLS" ]
+          },
+          "username" : {
+            "type" : "string",
+            "description" : "Sign-in name when it is not the address"
+          }
+        },
+        "required" : [ "emailAddress", "password", "preset" ]
+      },
       "ConsentChangeResponse" : {
         "type" : "object",
         "properties" : {
@@ -7276,6 +7783,11 @@
           },
           "inPool" : {
             "type" : "boolean"
+          },
+          "leadSourceId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The source \"Convert to lead\" starts with (docs/adr/0018)"
           },
           "linkedTo" : {
             "$ref" : "#/components/schemas/LinkedTo"
@@ -7663,7 +8175,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "SITE", "TEAMS", "PHONE" ]
+            "enum" : [ "SITE", "TEAMS", "MEET", "PHONE" ]
           }
         },
         "required" : [ "durationMinutes", "startsAt", "title", "type" ]
@@ -7673,8 +8185,11 @@
         "properties" : {
           "body" : {
             "type" : "string",
-            "maxLength" : 5000,
-            "minLength" : 0
+            "description" : "The text of an SMS template"
+          },
+          "bodyHtml" : {
+            "type" : "string",
+            "description" : "The HTML of an email template; cleaned by the server (docs/adr/0018)"
           },
           "channel" : {
             "type" : "string",
@@ -7689,7 +8204,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "body", "channel", "name" ]
+        "required" : [ "channel", "name" ]
       },
       "CreatePrivacyRequestRequest" : {
         "type" : "object",
@@ -8239,6 +8754,10 @@
           "body" : {
             "type" : "string"
           },
+          "bodyHtml" : {
+            "type" : "string",
+            "description" : "For an email template: the filled HTML for the editor"
+          },
           "subject" : {
             "type" : "string"
           }
@@ -8399,6 +8918,11 @@
           "inboundDomain" : {
             "type" : "string"
           },
+          "inboxLeadSourceId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The source a lead made from inbox mail starts with (docs/adr/0018)"
+          },
           "key" : {
             "type" : "string"
           }
@@ -8408,12 +8932,17 @@
       "InboxSummaryResponse" : {
         "type" : "object",
         "properties" : {
+          "unhandledShared" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Shared conversations with received mail that nobody linked yet; 0 without the inbox switch"
+          },
           "unread" : {
             "type" : "integer",
             "format" : "int64"
           }
         },
-        "required" : [ "unread" ]
+        "required" : [ "unhandledShared", "unread" ]
       },
       "InvoiceAccount" : {
         "type" : "object",
@@ -9547,6 +10076,71 @@
         },
         "required" : [ "customerId" ]
       },
+      "MailboxResponse" : {
+        "type" : "object",
+        "properties" : {
+          "available" : {
+            "type" : "boolean",
+            "description" : "Whether passwords can be stored (the key is set)"
+          },
+          "connected" : {
+            "type" : "boolean"
+          },
+          "connectedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "emailAddress" : {
+            "type" : "string"
+          },
+          "imapHost" : {
+            "type" : "string"
+          },
+          "imapPort" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "imapSecurity" : {
+            "type" : "string",
+            "enum" : [ "TLS", "STARTTLS" ]
+          },
+          "lastError" : {
+            "type" : "string",
+            "description" : "Short code of the last failure, e.g. AUTH_FAILED or TIMEOUT"
+          },
+          "lastSyncedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "preset" : {
+            "type" : "string",
+            "enum" : [ "GMAIL", "OTHER" ]
+          },
+          "sentFolderFound" : {
+            "type" : "boolean",
+            "description" : "Whether a Sent folder was found, so mail written in the mailbox shows in the CRM"
+          },
+          "smtpHost" : {
+            "type" : "string"
+          },
+          "smtpPort" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "smtpSecurity" : {
+            "type" : "string",
+            "enum" : [ "TLS", "STARTTLS" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "NEEDS_RECONNECT" ]
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "connected" ]
+      },
       "MarkPrivacyNotifiedRequest" : {
         "type" : "object",
         "properties" : {
@@ -9675,7 +10269,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "SITE", "TEAMS", "PHONE" ]
+            "enum" : [ "SITE", "TEAMS", "MEET", "PHONE" ]
           },
           "version" : {
             "type" : "integer",
@@ -9729,6 +10323,26 @@
         },
         "required" : [ "id", "name" ]
       },
+      "MessageAttachmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "contentType", "fileName", "id", "sizeBytes" ]
+      },
       "MessageContextResponse" : {
         "type" : "object",
         "properties" : {
@@ -9740,10 +10354,23 @@
           }
         }
       },
+      "MessageHtmlResponse" : {
+        "type" : "object",
+        "properties" : {
+          "html" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "html" ]
+      },
       "MessageTemplateResponse" : {
         "type" : "object",
         "properties" : {
           "body" : {
+            "type" : "string",
+            "description" : "Plain text; for an email template derived from the HTML"
+          },
+          "bodyHtml" : {
             "type" : "string"
           },
           "channel" : {
@@ -11844,6 +12471,15 @@
         },
         "required" : [ "defaultChecklistItems", "reviewAutoRequest", "version" ]
       },
+      "SaveInboxLeadSourceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "leadSourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "SaveLifecycleStagesRequest" : {
         "type" : "object",
         "properties" : {
@@ -11880,6 +12516,17 @@
           }
         },
         "required" : [ "content", "version" ]
+      },
+      "SaveSignatureRequest" : {
+        "type" : "object",
+        "properties" : {
+          "bodyHtml" : {
+            "type" : "string",
+            "maxLength" : 40000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "bodyHtml" ]
       },
       "SegmentResponse" : {
         "type" : "object",
@@ -11973,10 +12620,22 @@
       "SendEmailRequest" : {
         "type" : "object",
         "properties" : {
+          "attachmentIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid",
+              "maxLength" : 10,
+              "minLength" : 0
+            }
+          },
           "body" : {
             "type" : "string",
-            "maxLength" : 5000,
-            "minLength" : 0
+            "description" : "Plain text; give this or bodyHtml"
+          },
+          "bodyHtml" : {
+            "type" : "string",
+            "description" : "HTML from the editor; give this or body"
           },
           "conversationId" : {
             "type" : "string",
@@ -12015,7 +12674,7 @@
             "pattern" : "^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+$"
           }
         },
-        "required" : [ "body", "subject", "to" ]
+        "required" : [ "subject", "to" ]
       },
       "SendSmsRequest" : {
         "type" : "object",
@@ -12245,6 +12904,49 @@
         },
         "required" : [ "signatureFileId", "signedAt", "signerName" ]
       },
+      "SignatureImageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "url" : {
+            "type" : "string",
+            "description" : "Where the picture is served, also used in the HTML"
+          }
+        },
+        "required" : [ "id", "sizeBytes", "url" ]
+      },
+      "SignatureResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bodyHtml" : {
+            "type" : "string",
+            "description" : "Cleaned HTML; empty when the member has no signature"
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SignatureImageResponse"
+            }
+          }
+        },
+        "required" : [ "images" ]
+      },
+      "SseEmitter" : {
+        "type" : "object",
+        "properties" : {
+          "timeout" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "Stage" : {
         "type" : "object",
         "properties" : {
@@ -12424,6 +13126,33 @@
         },
         "required" : [ "id", "name" ]
       },
+      "ThreadAttachment" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "RECEIVED", "SENT" ]
+          },
+          "previewable" : {
+            "type" : "boolean"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "contentType", "fileName", "id", "kind", "previewable", "sizeBytes" ]
+      },
       "ThreadMessage" : {
         "type" : "object",
         "properties" : {
@@ -12437,15 +13166,24 @@
               "type" : "string"
             }
           },
+          "attachments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ThreadAttachment"
+            }
+          },
           "body" : {
             "type" : "string"
           },
           "direction" : {
             "type" : "string",
-            "enum" : [ "RECEIVED", "SENT" ]
+            "enum" : [ "RECEIVED", "SENT", "MAILBOX_SENT" ]
           },
           "errorCode" : {
             "type" : "string"
+          },
+          "hasHtml" : {
+            "type" : "boolean"
           },
           "id" : {
             "type" : "string",
@@ -12466,7 +13204,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "at", "attachmentNames", "body", "direction", "id", "read" ]
+        "required" : [ "at", "attachmentNames", "attachments", "body", "direction", "hasHtml", "id", "read" ]
       },
       "UnreadCountResponse" : {
         "type" : "object",
@@ -12706,7 +13444,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "SITE", "TEAMS", "PHONE" ]
+            "enum" : [ "SITE", "TEAMS", "MEET", "PHONE" ]
           },
           "version" : {
             "type" : "integer",
@@ -12720,8 +13458,11 @@
         "properties" : {
           "body" : {
             "type" : "string",
-            "maxLength" : 5000,
-            "minLength" : 0
+            "description" : "The text of an SMS template"
+          },
+          "bodyHtml" : {
+            "type" : "string",
+            "description" : "The HTML of an email template; cleaned by the server (docs/adr/0018)"
           },
           "name" : {
             "type" : "string",
@@ -12736,7 +13477,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "body", "name", "version" ]
+        "required" : [ "name", "version" ]
       },
       "UpdateProjectRequest" : {
         "type" : "object",

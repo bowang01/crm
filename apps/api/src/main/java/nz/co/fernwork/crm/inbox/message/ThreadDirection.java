@@ -5,5 +5,7 @@ public enum ThreadDirection {
     /** Mail the business received. */
     RECEIVED,
     /** Mail a member sent. */
-    SENT
+    SENT,
+    /** Mail written in the business mailbox itself, outside the CRM (docs/adr/0018). */
+    MAILBOX_SENT
 }

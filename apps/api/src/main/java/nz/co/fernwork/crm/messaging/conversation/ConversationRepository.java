@@ -20,6 +20,22 @@ interface ConversationRepository extends Repository<Conversation, UUID> {
     @Query("select conversation from Conversation conversation where conversation.id = :id")
     Optional<Conversation> findAndLockById(UUID id);
 
+    /** Soft-deletes the conversations of a deleted lead with its deletedAt, whoever owns them. Native. */
+    @Modifying
+    @Query(value = """
+            update conversations set deleted_at = :deletedAt, updated_at = :deletedAt, version = version + 1
+            where tenant_id = :tenantId and lead_id = :leadId and deleted_at is null
+            """, nativeQuery = true)
+    int deleteForLead(UUID tenantId, UUID leadId, Instant deletedAt);
+
+    /** Soft-deletes the conversations of a deleted customer that belong to no lead. Native. */
+    @Modifying
+    @Query(value = """
+            update conversations set deleted_at = :deletedAt, updated_at = :deletedAt, version = version + 1
+            where tenant_id = :tenantId and customer_id = :customerId and lead_id is null and deleted_at is null
+            """, nativeQuery = true)
+    int deleteForCustomer(UUID tenantId, UUID customerId, Instant deletedAt);
+
     /** Links the conversations of a won lead to its project as well. Native. */
     @Modifying
     @Query(value = """

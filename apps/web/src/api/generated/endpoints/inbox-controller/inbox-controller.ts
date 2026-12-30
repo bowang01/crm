@@ -25,9 +25,11 @@ import type {
 
 import type {
   ConversationResponse,
+  DownloadInboxAttachmentParams,
   InboxSummaryResponse,
   LinkConversationRequest,
   ListConversationsParams,
+  MessageHtmlResponse,
   PageResponseConversationSummaryResponse
 } from '../../model';
 
@@ -72,6 +74,115 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getDownloadInboxAttachmentUrl = (id: string,
+    params?: DownloadInboxAttachmentParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/inbox/attachments/${id}/content?${stringifiedParams}` : `/api/v1/inbox/attachments/${id}/content`
+}
+
+export const downloadInboxAttachment = async (id: string,
+    params?: DownloadInboxAttachmentParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getDownloadInboxAttachmentUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadInboxAttachmentQueryKey = (id: string,
+    params?: DownloadInboxAttachmentParams,) => {
+    const queryKey = [
+    `/api/v1/inbox/attachments/${id}/content`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof downloadInboxAttachment>>, unknown>;
+    }
+
+
+export const getDownloadInboxAttachmentQueryOptions = <TData = Awaited<ReturnType<typeof downloadInboxAttachment>>, TError = unknown>(id: string,
+    params?: DownloadInboxAttachmentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadInboxAttachment>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadInboxAttachmentQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadInboxAttachment>>> = ({ signal }) => downloadInboxAttachment(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadInboxAttachment>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadInboxAttachment>>, TError> }
+}
+
+export type DownloadInboxAttachmentQueryResult = NonNullable<Awaited<ReturnType<typeof downloadInboxAttachment>>>
+export type DownloadInboxAttachmentQueryError = unknown
+
+
+export function useDownloadInboxAttachment<TData = Awaited<ReturnType<typeof downloadInboxAttachment>>, TError = unknown>(
+ id: string,
+    params: undefined |  DownloadInboxAttachmentParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadInboxAttachment>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadInboxAttachment>>,
+          TError,
+          Awaited<ReturnType<typeof downloadInboxAttachment>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadInboxAttachment>>, TError> }
+export function useDownloadInboxAttachment<TData = Awaited<ReturnType<typeof downloadInboxAttachment>>, TError = unknown>(
+ id: string,
+    params?: DownloadInboxAttachmentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadInboxAttachment>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadInboxAttachment>>,
+          TError,
+          Awaited<ReturnType<typeof downloadInboxAttachment>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadInboxAttachment>>, TError> }
+export function useDownloadInboxAttachment<TData = Awaited<ReturnType<typeof downloadInboxAttachment>>, TError = unknown>(
+ id: string,
+    params?: DownloadInboxAttachmentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadInboxAttachment>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadInboxAttachment>>, TError> }
+export function useDownloadInboxAttachment<TData = Awaited<ReturnType<typeof downloadInboxAttachment>>, TError = unknown>(
+ id: string,
+    params?: DownloadInboxAttachmentParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadInboxAttachment>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadInboxAttachment>>, TError> } {
+
+  const queryOptions = getDownloadInboxAttachmentQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadInboxAttachment>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export const getListConversationsUrl = (params?: ListConversationsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -403,7 +514,109 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getLinkConversationMutationOptions(options), queryClient);
     }
-    export const getMarkConversationReadUrl = (id: string,) => {
+    export const getGetMessageHtmlUrl = (id: string,
+    messageId: string,) => {
+
+
+
+
+  return `/api/v1/inbox/conversations/${id}/messages/${messageId}/html`
+}
+
+export const getMessageHtml = async (id: string,
+    messageId: string, options?: Parameters<typeof apiFetch>[1]): Promise<MessageHtmlResponse> => {
+
+  return apiFetch<MessageHtmlResponse>(getGetMessageHtmlUrl(id,messageId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMessageHtmlQueryKey = (id: string,
+    messageId: string,) => {
+    const queryKey = [
+    `/api/v1/inbox/conversations/${id}/messages/${messageId}/html`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getMessageHtml>>, unknown>;
+    }
+
+
+export const getGetMessageHtmlQueryOptions = <TData = Awaited<ReturnType<typeof getMessageHtml>>, TError = unknown>(id: string,
+    messageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMessageHtml>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMessageHtmlQueryKey(id,messageId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMessageHtml>>> = ({ signal }) => getMessageHtml(id,messageId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && messageId !== null && messageId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMessageHtml>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMessageHtml>>, TError> }
+}
+
+export type GetMessageHtmlQueryResult = NonNullable<Awaited<ReturnType<typeof getMessageHtml>>>
+export type GetMessageHtmlQueryError = unknown
+
+
+export function useGetMessageHtml<TData = Awaited<ReturnType<typeof getMessageHtml>>, TError = unknown>(
+ id: string,
+    messageId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMessageHtml>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMessageHtml>>,
+          TError,
+          Awaited<ReturnType<typeof getMessageHtml>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMessageHtml>>, TError> }
+export function useGetMessageHtml<TData = Awaited<ReturnType<typeof getMessageHtml>>, TError = unknown>(
+ id: string,
+    messageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMessageHtml>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMessageHtml>>,
+          TError,
+          Awaited<ReturnType<typeof getMessageHtml>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMessageHtml>>, TError> }
+export function useGetMessageHtml<TData = Awaited<ReturnType<typeof getMessageHtml>>, TError = unknown>(
+ id: string,
+    messageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMessageHtml>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMessageHtml>>, TError> }
+export function useGetMessageHtml<TData = Awaited<ReturnType<typeof getMessageHtml>>, TError = unknown>(
+ id: string,
+    messageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMessageHtml>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMessageHtml>>, TError> } {
+
+  const queryOptions = getGetMessageHtmlQueryOptions(id,messageId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMessageHtml>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getMarkConversationReadUrl = (id: string,) => {
 
 
 

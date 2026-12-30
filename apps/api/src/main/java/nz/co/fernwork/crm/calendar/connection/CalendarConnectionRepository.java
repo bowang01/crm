@@ -11,14 +11,14 @@ interface CalendarConnectionRepository extends Repository<CalendarConnection, UU
 
     CalendarConnection save(CalendarConnection connection);
 
-    /** The member's own live connection. */
-    @Query("select c from CalendarConnection c where c.userId = :userId and c.provider = :provider")
-    Optional<CalendarConnection> findByUser(UUID userId, CalendarProvider provider);
+    /** The member's own live connection, of either provider: a member has one (docs/adr/0018). */
+    @Query("select c from CalendarConnection c where c.userId = :userId")
+    Optional<CalendarConnection> findByUser(UUID userId);
 
     /** The same, locked: a refresh token is used once at a time. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select c from CalendarConnection c where c.userId = :userId and c.provider = :provider")
-    Optional<CalendarConnection> findAndLockByUser(UUID userId, CalendarProvider provider);
+    @Query("select c from CalendarConnection c where c.userId = :userId")
+    Optional<CalendarConnection> findAndLockByUser(UUID userId);
 
     void flush();
 }

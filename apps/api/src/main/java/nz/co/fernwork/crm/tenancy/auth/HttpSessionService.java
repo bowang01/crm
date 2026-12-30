@@ -9,6 +9,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.shared.security.SignedOutEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -34,9 +36,14 @@ class HttpSessionService {
     private final SecurityContextRepository securityContextRepository;
     private final CsrfTokenRepository csrfTokenRepository;
     private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
 
     HttpSessionService(
-            SecurityContextRepository securityContextRepository, CsrfTokenRepository csrfTokenRepository, Clock clock) {
+            SecurityContextRepository securityContextRepository,
+            CsrfTokenRepository csrfTokenRepository,
+            Clock clock,
+            ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
         this.securityContextRepository = securityContextRepository;
         this.csrfTokenRepository = csrfTokenRepository;
         this.clock = clock;
@@ -66,8 +73,10 @@ class HttpSessionService {
     }
 
     void signOut(HttpServletRequest request, HttpServletResponse response) {
-        new SecurityContextLogoutHandler()
-                .logout(request, response, SecurityContextHolder.getContext().getAuthentication());
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        new SecurityContextLogoutHandler().logout(request, response, authentication);
+        // Closes what stays open for the user, such as the live inbox streams
+        userId(authentication).ifPresent(id -> eventPublisher.publishEvent(new SignedOutEvent(id)));
         renewCsrfToken(request, response);
     }
 

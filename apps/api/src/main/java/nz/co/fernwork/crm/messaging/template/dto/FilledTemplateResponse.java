@@ -8,4 +8,7 @@ import java.util.Optional;
 /** A template filled in for one record, for the member to read and change before sending. */
 public record FilledTemplateResponse(
         Optional<String> subject,
-        @Schema(requiredMode = REQUIRED) String body) {}
+        @Schema(requiredMode = REQUIRED) String body,
+
+        @Schema(description = "For an email template: the filled HTML for the editor")
+        Optional<String> bodyHtml) {}

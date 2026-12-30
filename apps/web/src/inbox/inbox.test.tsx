@@ -47,6 +47,8 @@ const thread = (extra: Partial<ConversationResponse> = {}): ConversationResponse
       subject: "Deck quote",
       body: "Can you quote a deck, 4 by 6 metres?",
       attachmentNames: [],
+      attachments: [],
+      hasHtml: false,
       read: false,
     },
   ],
@@ -64,6 +66,8 @@ const linked = thread({
       at: "2026-12-20T22:00:00Z",
       body: "Can you quote a deck, 4 by 6 metres?",
       attachmentNames: [],
+      attachments: [],
+      hasHtml: false,
       read: true,
     },
     {
@@ -72,6 +76,8 @@ const linked = thread({
       at: "2026-12-20T23:00:00Z",
       body: "Happy to, when suits?",
       attachmentNames: [],
+      attachments: [],
+      hasHtml: false,
       read: true,
       status: "DELIVERED",
       senderName: "Mere Tane",
@@ -117,7 +123,7 @@ describe("inbox", () => {
 
     expect(await screen.findByText("Can you quote a deck, 4 by 6 metres?")).toBeInTheDocument();
     expect(screen.getByText("Customer: Aroha Smith")).toBeInTheDocument();
-    expect(screen.getByText("Link the conversation to a record to reply here")).toBeInTheDocument();
+    expect(screen.getByText("You can't reply to this conversation")).toBeInTheDocument();
     await waitFor(() => {
       expect(read).toBe(true);
     });
@@ -128,7 +134,7 @@ describe("inbox", () => {
     });
   });
 
-  it("offers to create a lead from the conversation of a stranger", async () => {
+  it("offers to convert the conversation of a stranger to a lead", async () => {
     mockApi({
       ...common,
       "GET /api/v1/inbox/conversations/c-9": {
@@ -139,7 +145,7 @@ describe("inbox", () => {
     renderApp("/inbox/c-9");
 
     expect(await screen.findByText("Nobody your business knows")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Create lead" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Convert to lead" })).toHaveAttribute(
       "href",
       "/leads/new?conversation=c-9",
     );
@@ -150,6 +156,8 @@ describe("inbox", () => {
     mockApi({
       ...common,
       "GET /api/v1/inbox/conversations/c-9": { body: linked },
+      "GET /api/v1/me/signature": { body: { images: [] } },
+      "GET /api/v1/message-templates?channel=EMAIL&pageSize=100": { body: page([]) },
       "POST /api/v1/messages/email": (body) => {
         sent = body;
         return { status: 201, body: { id: "s-2" } };
@@ -159,7 +167,7 @@ describe("inbox", () => {
 
     expect(await screen.findByText("Happy to, when suits?")).toBeInTheDocument();
     expect(screen.getByText("Mere Tane")).toBeInTheDocument();
-    await userEvent.type(screen.getByRole("textbox", { name: "Reply" }), "Thursday works");
+    await userEvent.type(await screen.findByRole("textbox", { name: "Reply" }), "Thursday works");
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => {
       expect(sent).toEqual({
@@ -167,7 +175,7 @@ describe("inbox", () => {
         conversationId: "c-9",
         to: "aroha@example.com",
         subject: "Re: Deck quote",
-        body: "Thursday works",
+        bodyHtml: "<p>Thursday works</p>",
       });
     });
   });

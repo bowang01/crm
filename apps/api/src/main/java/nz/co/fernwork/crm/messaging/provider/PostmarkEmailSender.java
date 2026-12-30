@@ -34,6 +34,7 @@ class PostmarkEmailSender implements EmailSender {
         email.replyTo().ifPresent(replyTo -> body.put("ReplyTo", replyTo));
         body.put("Subject", email.subject());
         body.put("TextBody", email.body());
+        email.html().ifPresent(html -> body.put("HtmlBody", html));
         body.put("TrackOpens", false);
         body.put("TrackLinks", "None");
         body.put("MessageStream", "outbound");
@@ -47,8 +48,20 @@ class PostmarkEmailSender implements EmailSender {
         if (!headers.isEmpty()) {
             body.put("Headers", headers);
         }
-        if (!email.attachments().isEmpty()) {
+        List<InlinePart> inline = email.html().isPresent() ? email.inline() : List.of();
+        if (!email.attachments().isEmpty() || !inline.isEmpty()) {
             List<Map<String, String>> attachments = new ArrayList<>();
+            for (InlinePart part : inline) {
+                attachments.add(Map.of(
+                        "Name",
+                        part.contentId(),
+                        "Content",
+                        Base64.getEncoder().encodeToString(part.content()),
+                        "ContentType",
+                        part.contentType(),
+                        "ContentID",
+                        "cid:" + part.contentId()));
+            }
             for (Attachment attachment : email.attachments()) {
                 attachments.add(Map.of(
                         "Name",

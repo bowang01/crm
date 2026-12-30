@@ -1,7 +1,7 @@
 # 0011 Conversations, personal mailboxes and pool assignment
 
 - Date: 2026-12-22
-- Status: Proposed
+- Status: Proposed. The personal mailbox section is replaced by ADR 0018
 
 ## Context
 
@@ -59,6 +59,8 @@ The work is split over two sprints. Sprint 16 needs no outside approval: convers
 - The automatic step runs without a session, inside the tenant of the source (tenancy.spi.TenantWorkService), as the assigned member (tenancy.spi.ActingMemberService, a new reviewed entry point next to ADR 0010's)
 
 ### Personal mailbox: Microsoft 365 (Sprint 17)
+
+Replaced by docs/adr/0018-business-mailbox-imap-rich-email-and-live-inbox.md (2026-12-29): one business mailbox connected over IMAP and SMTP, used by all members, instead of a personal Microsoft 365 mailbox per member. This section was not built; it stays as the record of what was planned.
 
 - The member's Microsoft connection of ADR 0009 is widened: scopes `Mail.Read` and `Mail.Send` are added to `offline_access`, `Calendars.ReadWrite` and `User.Read`. The member turns mail on in the same dialog; an existing connection must be reconnected to give the new consent. Organisations that need an administrator to approve the app must approve the new scopes too
 - Only the Inbox folder is read (not Junk, Sent or other folders), from the moment mail is turned on; older mail is not imported. A JobRunr job per tenant (every minute, like the calendar sync) reads changes with Microsoft Graph's delta query on the Inbox folder and stores the delta link per connection. Graph change notifications (webhooks) can replace the polling later

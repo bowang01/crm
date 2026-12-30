@@ -46,6 +46,8 @@ export const API_ERROR_CODES = [
   "INVOICE_GST_DETAILS",
   "INVOICE_BUYER_DETAILS",
   "INVOICE_SOURCE_CHANGED",
+  "MAILBOX_SIGN_IN_FAILED",
+  "MAILBOX_NEEDS_RECONNECT",
   "INTERNAL_ERROR",
 ] as const;
 
@@ -65,6 +67,8 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode | undefined;
   /** Field messages of VALIDATION_FAILED, as the backend sent them. */
   readonly errors: unknown;
+  /** The detail the backend sent; for some codes a short code of its own (e.g. MAILBOX_SIGN_IN_FAILED). */
+  readonly detail: string | undefined;
 
   constructor(status: number, problem: ProblemDetail) {
     super(problem.detail ?? problem.title ?? `HTTP ${status}`);
@@ -72,6 +76,7 @@ export class ApiError extends Error {
     this.status = status;
     this.code = isApiErrorCode(problem.code) ? problem.code : undefined;
     this.errors = problem.errors;
+    this.detail = problem.detail;
   }
 }
 

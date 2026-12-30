@@ -12,7 +12,10 @@ public interface EmailSender {
     /** Hands the email to the provider and returns the id the provider gave it. */
     String send(OutgoingEmail email);
 
-    /** An email as the provider needs it: plain text, one recipient, optional attachments and thread headers. */
+    /**
+     * An email as the provider needs it: plain text, optionally cleaned HTML with inline pictures (docs/adr/0018),
+     * one recipient, attachments and thread headers. The HTML refers to an inline picture as cid:&lt;contentId&gt;.
+     */
     record OutgoingEmail(
             String fromName,
             String to,
@@ -20,7 +23,21 @@ public interface EmailSender {
             String subject,
             String body,
             List<Attachment> attachments,
-            Threading threading) {
+            Threading threading,
+            Optional<String> html,
+            List<InlinePart> inline) {
+
+        /** A plain-text email. */
+        public OutgoingEmail(
+                String fromName,
+                String to,
+                Optional<String> replyTo,
+                String subject,
+                String body,
+                List<Attachment> attachments,
+                Threading threading) {
+            this(fromName, to, replyTo, subject, body, attachments, threading, Optional.empty(), List.of());
+        }
 
         /** An email that starts no thread of its own, such as an invitation. */
         public OutgoingEmail(
@@ -42,6 +59,9 @@ public interface EmailSender {
 
         public static final Threading NONE = new Threading(Optional.empty(), Optional.empty(), List.of());
     }
+
+    /** A picture shown in the HTML, sent as an inline part with this Content-ID (without the angle brackets). */
+    record InlinePart(String contentId, String contentType, byte[] content) {}
 
     /** A file sent with the email. */
     record Attachment(String name, String contentType, byte[] content) {}

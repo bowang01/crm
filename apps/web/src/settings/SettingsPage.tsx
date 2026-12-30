@@ -29,6 +29,7 @@ import { DeliverySettings } from "./DeliverySettings";
 import { EnquiryTypeSettings } from "./EnquiryTypeSettings";
 import { ImportSettings } from "./ImportSettings";
 import { InboxAddressSettings } from "./InboxAddressSettings";
+import { MailboxSettings } from "./MailboxSettings";
 import { LeadSourceSettings } from "./LeadSourceSettings";
 import { MetaSettings } from "./MetaSettings";
 import { MessageTemplateSettings } from "../messaging/MessageTemplateSettings";
@@ -47,6 +48,7 @@ interface Section {
     | "billing.title"
     | "sources.title"
     | "messageTemplate.title"
+    | "inboxSettings.tab"
     | "inboxSettings.title"
     | "invoicing.title"
     | "meta.title"
@@ -87,9 +89,14 @@ const groups: {
       { key: "meta", labelKey: "meta.title", icon: Megaphone, content: <MetaSettings /> },
       {
         key: "inbox",
-        labelKey: "inboxSettings.title",
+        labelKey: "inboxSettings.tab",
         icon: Inbox,
-        content: <InboxAddressSettings />,
+        content: (
+          <Stack gap="xl">
+            <MailboxSettings />
+            <InboxAddressSettings />
+          </Stack>
+        ),
       },
       { key: "xero", labelKey: "invoicing.title", icon: Landmark, content: <XeroSettings /> },
       {

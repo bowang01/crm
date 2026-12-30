@@ -4,15 +4,18 @@
  * Fernwork CRM API
  * OpenAPI spec version: v1
  */
+import type { ThreadAttachment } from './threadAttachment';
 import type { ThreadMessageDirection } from './threadMessageDirection';
 import type { ThreadMessageStatus } from './threadMessageStatus';
 
 export interface ThreadMessage {
   at: string;
   attachmentNames: string[];
+  attachments: ThreadAttachment[];
   body: string;
   direction: ThreadMessageDirection;
   errorCode?: string;
+  hasHtml: boolean;
   id: string;
   read: boolean;
   senderName?: string;

@@ -48,6 +48,13 @@ public class MessageActivityService {
         return activityService.recordReplyReceived(customerId, leadId, projectId, ownerId, teamId, content, receivedAt);
     }
 
+    /** An email sent before its conversation had a record, filed now for its sender (docs/adr/0019). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID recordSentEmail(
+            WorkRecord record, String content, Instant sentAt, UUID senderId, Optional<UUID> senderTeamId) {
+        return activityService.recordSentMessage(record, content, sentAt, senderId, senderTeamId);
+    }
+
     /** Writes an SMS activity dated now, by the signed-in member; returns its id. */
     @Transactional(propagation = Propagation.MANDATORY)
     public UUID recordSms(WorkRecord record, String content) {

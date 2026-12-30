@@ -14,7 +14,9 @@ public record UpdateMessageTemplateRequest(
 
         Optional<@Size(max = 300) String> subject,
 
-        @Schema(requiredMode = REQUIRED) @NotBlank @Size(max = 5000)
-        String body,
+        @Schema(description = "The text of an SMS template") Optional<@Size(max = 1000) String> body,
+
+        @Schema(description = "The HTML of an email template; cleaned by the server (docs/adr/0018)")
+        Optional<@Size(max = 100_000) String> bodyHtml,
 
         @Schema(requiredMode = REQUIRED) int version) {}

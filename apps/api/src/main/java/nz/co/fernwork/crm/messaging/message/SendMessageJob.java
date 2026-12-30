@@ -6,9 +6,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.messaging.mailbox.MailboxSendService;
+import nz.co.fernwork.crm.messaging.mailbox.MailboxSendService.MailboxAccount;
+import nz.co.fernwork.crm.messaging.mailbox.MailboxSendService.Route;
 import nz.co.fernwork.crm.messaging.message.SentMessage.Outgoing;
 import nz.co.fernwork.crm.messaging.provider.SmsSender;
 import nz.co.fernwork.crm.messaging.provider.SmsSender.OutgoingSms;
+import nz.co.fernwork.crm.messaging.signature.SignatureService;
+import nz.co.fernwork.crm.messaging.signature.SignatureService.SignatureForEmail;
 import nz.co.fernwork.crm.messaging.spi.InvoiceAttachmentSource;
 import nz.co.fernwork.crm.messaging.spi.InvoiceAttachmentSource.InvoiceFile;
 import nz.co.fernwork.crm.messaging.template.MessageChannel;
@@ -17,6 +22,7 @@ import nz.co.fernwork.crm.sales.spi.QuoteDocumentService.QuoteFile;
 import nz.co.fernwork.crm.shared.mail.DeliveryException;
 import nz.co.fernwork.crm.shared.mail.EmailSender;
 import nz.co.fernwork.crm.shared.mail.EmailSender.Attachment;
+import nz.co.fernwork.crm.shared.mail.EmailSender.InlinePart;
 import nz.co.fernwork.crm.shared.mail.EmailSender.OutgoingEmail;
 import nz.co.fernwork.crm.shared.mail.EmailSender.Threading;
 import nz.co.fernwork.crm.shared.persistence.TenantTransactionRunner;
@@ -50,6 +56,9 @@ public class SendMessageJob {
     private final QuoteDocumentService quoteDocumentService;
     private final InvoiceAttachmentSource invoiceAttachmentSource;
     private final EmailSender emailSender;
+    private final MailboxSendService mailboxSendService;
+    private final MessageAttachmentService messageAttachmentService;
+    private final SignatureService signatureService;
     private final SmsSender smsSender;
     private final JdbcClient jdbcClient;
     private final Clock clock;
@@ -62,6 +71,9 @@ public class SendMessageJob {
             QuoteDocumentService quoteDocumentService,
             InvoiceAttachmentSource invoiceAttachmentSource,
             EmailSender emailSender,
+            MailboxSendService mailboxSendService,
+            MessageAttachmentService messageAttachmentService,
+            SignatureService signatureService,
             SmsSender smsSender,
             JdbcClient jdbcClient,
             Clock clock,
@@ -72,6 +84,9 @@ public class SendMessageJob {
         this.quoteDocumentService = quoteDocumentService;
         this.invoiceAttachmentSource = invoiceAttachmentSource;
         this.emailSender = emailSender;
+        this.mailboxSendService = mailboxSendService;
+        this.messageAttachmentService = messageAttachmentService;
+        this.signatureService = signatureService;
         this.smsSender = smsSender;
         this.jdbcClient = jdbcClient;
         this.clock = clock;
@@ -101,11 +116,11 @@ public class SendMessageJob {
             return;
         }
         Outgoing outgoing = found.get();
-        String providerId;
+        Delivered delivered;
         try {
-            providerId = outgoing.channel() == MessageChannel.EMAIL
-                    ? sendEmail(tenantId, outgoing)
-                    : sendSms(tenantId, outgoing);
+            delivered = outgoing.channel() == MessageChannel.EMAIL
+                    ? sendEmail(tenantId, messageId, outgoing)
+                    : new Delivered(sendSms(tenantId, outgoing), SentVia.PLATFORM);
         } catch (RuntimeException unexpected) {
             // Not a provider answer (for example the quote PDF could not be made): do not leave it queued for ever
             DeliveryException e = unexpected instanceof DeliveryException delivery
@@ -126,20 +141,29 @@ public class SendMessageJob {
             }
             LOG.warn("Message {} failed (code {})", messageId, e.code());
             tenantTransactionRunner.inTenant(tenantId, () -> {
-                sentMessageRepository.findById(messageId).ifPresent(message -> message.markFailed(e.code()));
+                // Locked: linking its conversation may file the message at the same moment (docs/adr/0019)
+                sentMessageRepository.findAndLockById(messageId).ifPresent(message -> message.markFailed(e.code()));
                 return null;
             });
             return;
         }
         tenantTransactionRunner.inTenant(tenantId, () -> {
             sentMessageRepository
-                    .findById(messageId)
-                    .ifPresent(message -> message.markSent(providerId, clock.instant()));
+                    .findAndLockById(messageId)
+                    .ifPresent(message -> message.markSent(delivered.providerId(), delivered.via(), clock.instant()));
             return null;
         });
     }
 
-    private String sendEmail(UUID tenantId, Outgoing outgoing) {
+    /**
+     * Sends from the business mailbox when the tenant has one (replies come back to it, so no reply address of
+     * the platform), otherwise from the platform address (docs/adr/0018).
+     */
+    private Delivered sendEmail(UUID tenantId, UUID messageId, Outgoing outgoing) {
+        Route route = tenantTransactionRunner.inTenant(tenantId, mailboxSendService::route);
+        if (route == Route.NEEDS_RECONNECT) {
+            throw new DeliveryException(MailboxSendService.NEEDS_RECONNECT, false);
+        }
         Sender sender = sender(tenantId, outgoing.ownerId());
         List<Attachment> attachments = new ArrayList<>();
         if (outgoing.quoteId().isPresent()) {
@@ -160,6 +184,15 @@ public class SendMessageJob {
                     .orElseThrow(() -> new DeliveryException("INVOICE_UNAVAILABLE", false));
             attachments.add(new Attachment(pdf.fileName(), "application/pdf", pdf.content()));
         }
+        attachments.addAll(tenantTransactionRunner.inTenant(tenantId, () -> messageAttachmentService.parts(messageId)));
+        Optional<SignatureForEmail> html = outgoing.bodyHtml()
+                .map(body -> tenantTransactionRunner.inTenant(
+                        tenantId, () -> signatureService.inlinePictures(outgoing.ownerId(), body)));
+        Optional<String> htmlBody = html.map(SignatureForEmail::html);
+        List<InlinePart> inline = html.map(found -> found.pictures().stream()
+                        .map(picture -> new InlinePart(picture.contentId(), picture.contentType(), picture.content()))
+                        .toList())
+                .orElse(List.of());
         Optional<String> replyTo = outgoing.replyToken()
                 .filter(token -> !inboundDomain.isBlank())
                 .map(token -> "reply+" + token + "@" + inboundDomain)
@@ -171,15 +204,47 @@ public class SendMessageJob {
                 outgoing.internetMessageId(),
                 earlier.isEmpty() ? Optional.empty() : Optional.of(earlier.getLast()),
                 MessageIds.references(earlier));
-        return emailSender.send(new OutgoingEmail(
+        if (route == Route.MAILBOX) {
+            OutgoingEmail email = new OutgoingEmail(
+                    sender.name(),
+                    outgoing.to(),
+                    Optional.empty(),
+                    outgoing.subject().orElse(""),
+                    outgoing.body(),
+                    attachments,
+                    threading,
+                    htmlBody,
+                    inline);
+            MailboxAccount account = tenantTransactionRunner
+                    .inTenant(tenantId, mailboxSendService::account)
+                    .orElseThrow(() -> new DeliveryException(MailboxSendService.NEEDS_RECONNECT, false));
+            try {
+                return new Delivered(mailboxSendService.send(account, email), SentVia.MAILBOX);
+            } catch (DeliveryException e) {
+                if (e.code().equals(MailboxSendService.NEEDS_RECONNECT)) {
+                    tenantTransactionRunner.inTenant(tenantId, () -> {
+                        mailboxSendService.markNeedsReconnect();
+                        return null;
+                    });
+                }
+                throw e;
+            }
+        }
+        String providerId = emailSender.send(new OutgoingEmail(
                 sender.name() + " (" + sender.businessName() + ")",
                 outgoing.to(),
                 replyTo,
                 outgoing.subject().orElse(""),
                 outgoing.body(),
                 attachments,
-                threading));
+                threading,
+                htmlBody,
+                inline));
+        return new Delivered(providerId, SentVia.PLATFORM);
     }
+
+    /** The id the provider gave the message, and the way it went out. */
+    private record Delivered(String providerId, SentVia via) {}
 
     /**
      * The Message-IDs of the conversation's mail from before this message was queued, received and sent, oldest

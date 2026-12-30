@@ -11,5 +11,6 @@ export type UpdateMeetingRequestType = typeof UpdateMeetingRequestType[keyof typ
 export const UpdateMeetingRequestType = {
   SITE: 'SITE',
   TEAMS: 'TEAMS',
+  MEET: 'MEET',
   PHONE: 'PHONE',
 } as const;

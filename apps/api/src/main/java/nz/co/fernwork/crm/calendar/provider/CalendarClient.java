@@ -15,7 +15,7 @@ public interface CalendarClient {
         return true;
     }
 
-    /** True for the stand-in used when no Microsoft app is configured: it only pretends. */
+    /** True for the stand-in used in development when the provider's app is not configured: it only pretends. */
     boolean local();
 
     /** The address the member is sent to, to give their consent. */

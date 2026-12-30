@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** A received message of a conversation; read with JPQL. */
+/** A message of the inbox in a conversation, received or written in the business mailbox; read with JPQL. */
 record ReceivedRow(
         UUID id,
         UUID conversationId,
@@ -12,4 +12,6 @@ record ReceivedRow(
         String body,
         List<String> attachmentNames,
         Instant receivedAt,
-        Instant readAt) {}
+        Instant readAt,
+        MailDirection direction,
+        boolean hasHtml) {}

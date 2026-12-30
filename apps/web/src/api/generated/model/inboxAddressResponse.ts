@@ -7,5 +7,7 @@
 
 export interface InboxAddressResponse {
   inboundDomain?: string;
+  /** The source a lead made from inbox mail starts with (docs/adr/0018) */
+  inboxLeadSourceId?: string;
   key: string;
 }

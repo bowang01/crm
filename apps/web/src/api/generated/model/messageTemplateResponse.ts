@@ -7,7 +7,9 @@
 import type { MessageTemplateResponseChannel } from './messageTemplateResponseChannel';
 
 export interface MessageTemplateResponse {
+  /** Plain text; for an email template derived from the HTML */
   body: string;
+  bodyHtml?: string;
   channel: MessageTemplateResponseChannel;
   id: string;
   name: string;

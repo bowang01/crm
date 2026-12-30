@@ -12,36 +12,54 @@ import org.junit.jupiter.api.Test;
 
 class MessageTemplateTests {
 
-    @Test
-    void anEmailTemplateNeedsASubjectAndAnSmsTemplateHasNone() {
-        MessageTemplate email = MessageTemplate.create(MessageChannel.EMAIL, "Follow up", Optional.of("Hi"), "Body");
-        MessageTemplate sms = MessageTemplate.create(MessageChannel.SMS, "Reminder", Optional.empty(), "Body");
+    private static MessageTemplate email(String name, Optional<String> subject, String html) {
+        return MessageTemplate.create(MessageChannel.EMAIL, name, subject, Optional.empty(), Optional.of(html));
+    }
 
-        assertThat(email.getSubject()).contains("Hi");
-        assertThat(sms.getSubject()).isEmpty();
-        assertValidationFailed(() -> MessageTemplate.create(MessageChannel.EMAIL, "No subject", Optional.empty(), "B"));
-        assertValidationFailed(() -> MessageTemplate.create(MessageChannel.SMS, "Subject", Optional.of("Hi"), "B"));
-        assertValidationFailed(() -> email.change("Follow up", Optional.empty(), "Body"));
-        assertValidationFailed(() -> sms.change("Reminder", Optional.of("Hi"), "Body"));
+    private static MessageTemplate sms(String name, String text) {
+        return MessageTemplate.create(MessageChannel.SMS, name, Optional.empty(), Optional.of(text), Optional.empty());
     }
 
     @Test
-    void emailTextIsLimitedToFiveThousandCharactersAndSmsToOneThousand() {
-        MessageTemplate.create(MessageChannel.EMAIL, "Max", Optional.of("S"), "x".repeat(5000));
-        MessageTemplate.create(MessageChannel.SMS, "Max", Optional.empty(), "x".repeat(1000));
+    void anEmailTemplateNeedsASubjectAndAnSmsTemplateHasNone() {
+        MessageTemplate email = email("Follow up", Optional.of("Hi"), "<p>Body</p>");
+        MessageTemplate sms = sms("Reminder", "Body");
 
+        assertThat(email.getSubject()).contains("Hi");
+        assertThat(sms.getSubject()).isEmpty();
+        assertValidationFailed(() -> email("No subject", Optional.empty(), "<p>B</p>"));
+        assertValidationFailed(() -> MessageTemplate.create(
+                MessageChannel.SMS, "Subject", Optional.of("Hi"), Optional.of("B"), Optional.empty()));
         assertValidationFailed(
-                () -> MessageTemplate.create(MessageChannel.EMAIL, "Long", Optional.of("S"), "x".repeat(5001)));
+                () -> email.change("Follow up", Optional.empty(), Optional.empty(), Optional.of("<p>B</p>")));
         assertValidationFailed(
-                () -> MessageTemplate.create(MessageChannel.SMS, "Long", Optional.empty(), "x".repeat(1001)));
+                () -> sms.change("Reminder", Optional.empty(), Optional.of("B"), Optional.of("<p>B</p>")));
+    }
+
+    @Test
+    void anEmailTemplateIsCleanedHtmlWithItsTextDerived() {
+        MessageTemplate template =
+                email("Quote", Optional.of("Your quote"), "<p>Kia ora {name}<script>x()</script></p><p>Thanks</p>");
+
+        assertThat(template.getBodyHtml()).contains("<p>Kia ora {name}</p><p>Thanks</p>");
+        assertThat(template.getBody()).isEqualTo("Kia ora {name}\n\nThanks");
+        assertValidationFailed(() -> email("Empty", Optional.of("S"), "<p> </p>"));
+    }
+
+    @Test
+    void emailTextIsLimitedToTenThousandCharactersAndSmsToOneThousand() {
+        email("Max", Optional.of("S"), "<p>" + "x".repeat(10_000) + "</p>");
+        sms("Max", "x".repeat(1000));
+
+        assertValidationFailed(() -> email("Long", Optional.of("S"), "<p>" + "x".repeat(10_001) + "</p>"));
+        assertValidationFailed(() -> sms("Long", "x".repeat(1001)));
     }
 
     @Test
     void changingKeepsTheChannelAndReplacesTheText() {
-        MessageTemplate template =
-                MessageTemplate.create(MessageChannel.EMAIL, "Old", Optional.of("Old subject"), "Old");
+        MessageTemplate template = email("Old", Optional.of("Old subject"), "<p>Old</p>");
 
-        template.change("New", Optional.of("New subject"), "New body");
+        template.change("New", Optional.of("New subject"), Optional.empty(), Optional.of("<p>New body</p>"));
 
         assertThat(template.getChannel()).isEqualTo(MessageChannel.EMAIL);
         assertThat(template.getSubject()).contains("New subject");
@@ -50,7 +68,7 @@ class MessageTemplateTests {
 
     @Test
     void deletingHidesTheTemplate() {
-        MessageTemplate template = MessageTemplate.create(MessageChannel.SMS, "Gone", Optional.empty(), "Body");
+        MessageTemplate template = sms("Gone", "Body");
         Instant now = Instant.parse("2026-12-21T00:00:00Z");
 
         template.delete(now);

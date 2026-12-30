@@ -8,6 +8,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import nz.co.fernwork.crm.calendar.provider.CalendarProvider;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 
 /**
@@ -112,6 +113,10 @@ class CalendarConnection extends BaseEntity {
             return Optional.empty();
         }
         return Optional.of(accessTokenEncrypted);
+    }
+
+    CalendarProvider getProvider() {
+        return provider;
     }
 
     UUID getUserId() {

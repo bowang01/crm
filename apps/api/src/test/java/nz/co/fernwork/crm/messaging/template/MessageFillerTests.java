@@ -76,4 +76,14 @@ class MessageFillerTests {
     private static Values values(String personName) {
         return new Values(personName, Optional.empty(), Optional.empty(), "Ben", "Kauri Ltd");
     }
+
+    @Test
+    void valuesFilledIntoHtmlAreEscaped() {
+        MessageFiller.Values values = new MessageFiller.Values(
+                "Kim <b>Lee</b>", java.util.Optional.of("Deck & stairs"), java.util.Optional.empty(), "Bo", "Acme");
+
+        assertThat(MessageFiller.fillHtml("<p>Hi {name}, about {project}</p>", values))
+                .isEqualTo("<p>Hi Kim, about Deck &amp; stairs</p>");
+        assertThat(MessageFiller.fillHtml("<p>{business} {me}</p>", values)).isEqualTo("<p>Acme Bo</p>");
+    }
 }

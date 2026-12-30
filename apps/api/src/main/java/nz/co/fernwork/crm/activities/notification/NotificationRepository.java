@@ -16,6 +16,12 @@ interface NotificationRepository extends Repository<Notification, UUID> {
             + " where notification.id = :id and notification.userId = :userId")
     Optional<Notification> findOfUser(UUID id, UUID userId);
 
+    /** Whether the user has an unread notification of this type about this record. */
+    @Query("select count(notification) > 0 from Notification notification"
+            + " where notification.userId = :userId and notification.type = :type"
+            + " and notification.entityId = :entityId and notification.readAt is null")
+    boolean existsUnread(UUID userId, NotificationType type, UUID entityId);
+
     /** The unread notifications of one user. */
     @Query("select count(notification) from Notification notification"
             + " where notification.userId = :userId and notification.readAt is null")

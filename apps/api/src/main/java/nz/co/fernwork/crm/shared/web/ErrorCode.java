@@ -39,6 +39,10 @@ public enum ErrorCode {
     INVOICE_GST_DETAILS(HttpStatus.CONFLICT),
     INVOICE_BUYER_DETAILS(HttpStatus.CONFLICT),
     INVOICE_SOURCE_CHANGED(HttpStatus.CONFLICT),
+    /** The mail server refused or could not be reached when connecting the business mailbox (docs/adr/0018). */
+    MAILBOX_SIGN_IN_FAILED(HttpStatus.UNPROCESSABLE_CONTENT),
+    /** The business mailbox refused its password; nothing is sent until it is replaced (docs/adr/0018). */
+    MAILBOX_NEEDS_RECONNECT(HttpStatus.CONFLICT),
     /** A set-up link that is unknown, used, replaced or expired (docs/adr/0017). */
     SETUP_LINK_INVALID(HttpStatus.GONE),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);

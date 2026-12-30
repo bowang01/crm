@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
+import { useInboxEvents } from "../../inbox/useInboxEvents";
 import { useMayUseCampaigns } from "../../campaigns/useMayUseCampaigns";
 import {
   getGetSessionQueryKey,
@@ -136,6 +137,7 @@ export function AppLayout() {
   const session = useGetSession();
   const navGroups = useNavGroups();
   const tenantKey = `${session.data?.user.id ?? ""}-${session.data?.currentTenant?.id ?? ""}`;
+  useInboxEvents(tenantKey);
 
   return (
     <AppShell
@@ -325,7 +327,10 @@ function UserMenu() {
         </Menu.Target>
         <Menu.Dropdown>
           <Menu.Label>{user.email}</Menu.Label>
-          <Menu.Item onClick={openCalendar}>{t("nav.outlook")}</Menu.Item>
+          <Menu.Item component={Link} to="/my-settings">
+            {t("nav.mySettings")}
+          </Menu.Item>
+          <Menu.Item onClick={openCalendar}>{t("nav.calendar")}</Menu.Item>
           {accepting !== undefined && (
             <Menu.Item
               onClick={() => {

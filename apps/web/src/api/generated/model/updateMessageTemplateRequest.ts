@@ -6,11 +6,10 @@
  */
 
 export interface UpdateMessageTemplateRequest {
-  /**
-     * @minLength 0
-     * @maxLength 5000
-     */
-  body: string;
+  /** The text of an SMS template */
+  body?: string;
+  /** The HTML of an email template; cleaned by the server (docs/adr/0018) */
+  bodyHtml?: string;
   /**
      * @minLength 0
      * @maxLength 100

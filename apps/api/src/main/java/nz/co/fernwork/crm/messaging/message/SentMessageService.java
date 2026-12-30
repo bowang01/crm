@@ -4,10 +4,13 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.activities.spi.MessageActivityService;
 import nz.co.fernwork.crm.messaging.conversation.ConversationService;
+import nz.co.fernwork.crm.messaging.mailbox.MailboxSendService;
+import nz.co.fernwork.crm.messaging.mailbox.MailboxSendService.Route;
 import nz.co.fernwork.crm.messaging.message.dto.MessageContextResponse;
 import nz.co.fernwork.crm.messaging.message.dto.SendEmailRequest;
 import nz.co.fernwork.crm.messaging.message.dto.SendSmsRequest;
@@ -51,6 +54,8 @@ public class SentMessageService {
     private final MessageActivityService messageActivityService;
     private final SendMessageJob sendMessageJob;
     private final ConversationService conversationService;
+    private final MailboxSendService mailboxSendService;
+    private final MessageAttachmentService messageAttachmentService;
     private final CurrentUser currentUser;
     private final Clock clock;
     private final int smsDailyLimit;
@@ -68,6 +73,8 @@ public class SentMessageService {
             MessageActivityService messageActivityService,
             SendMessageJob sendMessageJob,
             ConversationService conversationService,
+            MailboxSendService mailboxSendService,
+            MessageAttachmentService messageAttachmentService,
             CurrentUser currentUser,
             Clock clock,
             @Value("${crm.messaging.sms-daily-limit:100}") int smsDailyLimit,
@@ -83,6 +90,8 @@ public class SentMessageService {
         this.messageActivityService = messageActivityService;
         this.sendMessageJob = sendMessageJob;
         this.conversationService = conversationService;
+        this.mailboxSendService = mailboxSendService;
+        this.messageAttachmentService = messageAttachmentService;
         this.currentUser = currentUser;
         this.clock = clock;
         this.smsDailyLimit = smsDailyLimit;
@@ -118,6 +127,13 @@ public class SentMessageService {
 
     @Transactional
     public SentMessageResponse sendEmail(SendEmailRequest request) {
+        Optional<UUID> replyIn = orEmpty(request.conversationId());
+        boolean noRecord = orEmpty(request.customerId()).isEmpty()
+                && orEmpty(request.leadId()).isEmpty()
+                && orEmpty(request.projectId()).isEmpty();
+        if (noRecord && replyIn.isPresent()) {
+            return replyWithoutRecord(request, replyIn.get());
+        }
         CurrentMember member = currentUser.requireMember();
         Subject subject =
                 new Subject(orEmpty(request.customerId()), orEmpty(request.leadId()), orEmpty(request.projectId()));
@@ -130,14 +146,18 @@ public class SentMessageService {
                 >= emailDailyLimit) {
             throw new CrmException(ErrorCode.TOO_MANY_REQUESTS, "The daily email limit is reached");
         }
+        Route route = mailboxSendService.route();
+        if (route == Route.NEEDS_RECONNECT) {
+            throw new CrmException(ErrorCode.MAILBOX_NEEDS_RECONNECT, "The business mailbox needs a new app password");
+        }
         String to = request.to().strip();
         String subjectLine = request.subject().strip();
-        String body = request.body().strip();
+        EmailBody body = EmailBody.of(orEmpty(request.body()), orEmpty(request.bodyHtml()));
+        List<UUID> attachmentIds = orEmpty(request.attachmentIds()).orElse(List.of());
         // A reply joins its conversation (locked after the record); any other email starts one on the record
-        Optional<UUID> replyIn = orEmpty(request.conversationId());
         replyIn.ifPresent(id -> conversationService.replied(id, record, to));
         UUID conversationId = replyIn.orElseGet(() -> conversationService.startForSent(record, to, subjectLine));
-        UUID activityId = messageActivityService.recordEmail(record, subjectLine + "\n\n" + body);
+        UUID activityId = messageActivityService.recordEmail(record, subjectLine + "\n\n" + body.text());
         SentMessage message = sentMessageRepository.save(SentMessage.queue(
                 record.customerId(),
                 record.leadId(),
@@ -147,13 +167,56 @@ public class SentMessageService {
                 MessageChannel.EMAIL,
                 to,
                 Optional.of(subjectLine),
-                body,
+                body.text(),
+                body.html(),
                 quoteId,
                 invoiceId,
                 activityId,
-                replyByInbox ? Optional.of(newToken()) : Optional.empty(),
+                // Replies to the business mailbox come back through it, not through a platform reply address
+                replyByInbox && route == Route.PLATFORM ? Optional.of(newToken()) : Optional.empty(),
                 Optional.of(conversationId),
                 Optional.of(MessageIds.newMessageId(messageIdDomain))));
+        sentMessageRepository.flush();
+        messageAttachmentService.attach(attachmentIds, member.userId(), message.getId());
+        return queued(message, member);
+    }
+
+    /**
+     * A reply in a conversation of the shared mailbox that has no record yet (docs/adr/0019): for members with the
+     * inbox switch, without an activity; it is filed on the record when the conversation is linked. A quote or an
+     * invoice is sent from its record only.
+     */
+    private SentMessageResponse replyWithoutRecord(SendEmailRequest request, UUID conversationId) {
+        CurrentMember member = currentUser.requireInboxUser();
+        if (orEmpty(request.quoteId()).isPresent()
+                || orEmpty(request.invoiceId()).isPresent()) {
+            throw new CrmException(ErrorCode.VALIDATION_FAILED, "A quote or an invoice is sent from its record");
+        }
+        if (sentMessageQueries.countSince(MessageChannel.EMAIL, clock.instant().minus(Duration.ofHours(24)))
+                >= emailDailyLimit) {
+            throw new CrmException(ErrorCode.TOO_MANY_REQUESTS, "The daily email limit is reached");
+        }
+        Route route = mailboxSendService.route();
+        if (route == Route.NEEDS_RECONNECT) {
+            throw new CrmException(ErrorCode.MAILBOX_NEEDS_RECONNECT, "The business mailbox needs a new app password");
+        }
+        String to = request.to().strip();
+        String subjectLine = request.subject().strip();
+        EmailBody body = EmailBody.of(orEmpty(request.body()), orEmpty(request.bodyHtml()));
+        List<UUID> attachmentIds = orEmpty(request.attachmentIds()).orElse(List.of());
+        conversationService.repliedUnlinked(conversationId, to);
+        SentMessage message = sentMessageRepository.save(SentMessage.queueInConversation(
+                member.userId(),
+                member.teamId(),
+                to,
+                subjectLine,
+                body.text(),
+                body.html(),
+                replyByInbox && route == Route.PLATFORM ? Optional.of(newToken()) : Optional.empty(),
+                conversationId,
+                MessageIds.newMessageId(messageIdDomain)));
+        sentMessageRepository.flush();
+        messageAttachmentService.attach(attachmentIds, member.userId(), message.getId());
         return queued(message, member);
     }
 
@@ -184,6 +247,7 @@ public class SentMessageService {
                 to,
                 Optional.empty(),
                 body,
+                Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
                 activityId,

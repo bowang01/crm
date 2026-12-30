@@ -44,10 +44,8 @@ class ConversationFiling {
     void linkAndFile(UUID conversationId, WorkRecord record, Optional<UUID> linkedBy, UUID savedBy) {
         inboxConversationService.link(conversationId, record, linkedBy);
         Instant now = clock.instant();
-        for (InboxMessage message : inboxMessageRepository.findAndLockByConversationId(conversationId)) {
-            if (message.isSaved()) {
-                continue;
-            }
+        // Mail written in the business mailbox (OUT) is shown in the conversation only, not filed as an activity
+        for (InboxMessage message : inboxMessageRepository.findAndLockUnfiledByConversationId(conversationId)) {
             UUID activityId =
                     messageActivityService.recordReceivedEmail(record, activityText(message), message.getReceivedAt());
             message.saveTo(record.customerId(), record.leadId(), record.projectId(), activityId, savedBy, now);
