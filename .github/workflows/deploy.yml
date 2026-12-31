@@ -1,7 +1,8 @@
 name: Deploy
 
-# Deploys a branch (develop for now) to the Hostinger VPS, started by hand: Actions → Deploy → Run workflow,
-# then pick the branch (docs/adr/0016-production-on-the-shared-vps.md). Hostinger's action hands
+# Deploys main to the Hostinger VPS on every push to main, that is every merge of develop into main
+# (docs/adr/0016-production-on-the-shared-vps.md). It can also be started by hand (Actions → Deploy → Run
+# workflow, then pick main or develop), to deploy again or to try develop. Hostinger's action hands
 # deploy/docker-compose.prod.yml and the values below to the VPS, which builds the images from this repository.
 #
 # Repository settings → Environments → production:
@@ -16,6 +17,8 @@ name: Deploy
 #
 # The VPS builds the commit this run started from (github.sha), so the code always matches the compose file.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -68,3 +71,19 @@ jobs:
             CRM_MESSAGING_POSTMARK_WEBHOOK_SECRET=${{ secrets.CRM_MESSAGING_POSTMARK_WEBHOOK_SECRET }}
             CRM_MESSAGING_TWILIO_ACCOUNT_SID=${{ vars.CRM_MESSAGING_TWILIO_ACCOUNT_SID }}
             CRM_MESSAGING_TWILIO_AUTH_TOKEN=${{ secrets.CRM_MESSAGING_TWILIO_AUTH_TOKEN }}
+      - name: Check that the CRM answers healthy
+        # The VPS builds and starts the images after the step above; a failed run here sends GitHub's failure mail.
+        # It only shows that a healthy api answers, not which commit it runs. Rolling back stays by hand
+        env:
+          HEALTH_URL: ${{ vars.CRM_PUBLIC_BASE_URL || 'https://crm.bowang.tech' }}/actuator/health
+        run: |
+          sleep 60
+          for attempt in $(seq 1 40); do
+            if curl -fsS --max-time 10 "$HEALTH_URL" | grep -q '"status":"UP"'; then
+              echo "Healthy after attempt $attempt"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::$HEALTH_URL did not answer UP within about 11 minutes"
+          exit 1
