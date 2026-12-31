@@ -1,14 +1,13 @@
 import {
   ActionIcon,
   Alert,
-  Anchor,
   Button,
   Card,
+  Center,
   FileButton,
   Group,
   Image,
   Loader,
-  SimpleGrid,
   Stack,
   Text,
   Title,
@@ -16,7 +15,8 @@ import {
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
-import { Download, FileText, Trash2, Upload } from "lucide-react";
+import { Download, Eye, FileText, Trash2, Upload } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   getDownloadAttachmentUrl,
@@ -28,8 +28,14 @@ import {
 import type { AttachmentResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { useFormatDate } from "../shared/format";
+import { FileViewerModal } from "./FileViewerModal";
+import { PhotoEditorModal } from "./PhotoEditorModal";
+import { previewKind } from "./photoEdit";
 import { useUploadFiles } from "./useUploadFiles";
 import type { WorkSubject } from "./workCache";
+
+/** The small preview in front of every file: a photo's or a PDF's thumbnail, or a file icon. */
+const PREVIEW_SIZE = 48;
 
 /** 1 MB = 1000 kB, as the file managers of the people who use this show it. */
 function fileSize(bytes: number): string {
@@ -54,6 +60,8 @@ export function FilesPanel({
   const formatDate = useFormatDate();
   const files = useListAttachments({ ...subject, pageSize: 100 });
   const { upload, uploading } = useUploadFiles(subject);
+  const [viewing, setViewing] = useState<AttachmentResponse | null>(null);
+  const [editing, setEditing] = useState<AttachmentResponse | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: getListAttachmentsQueryKey() });
   const remove = useDeleteAttachment({
     mutation: {
@@ -68,12 +76,11 @@ export function FilesPanel({
   });
 
   const items = files.data?.items ?? [];
-  const photos = items.filter((file) => file.hasThumbnail);
-  const others = items.filter((file) => !file.hasThumbnail);
 
   const confirmDelete = (file: AttachmentResponse) => {
     modals.openConfirmModal({
       title: t("file.deleteTitle", { name: file.fileName }),
+      centered: true,
       children: <Text size="sm">{t("common.deleteText")}</Text>,
       labels: { confirm: t("common.delete"), cancel: t("common.cancel") },
       confirmProps: { color: "red" },
@@ -164,48 +171,34 @@ export function FilesPanel({
         </Text>
       )}
       <Stack gap="sm">
-        {photos.length > 0 && (
-          <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }} spacing="xs">
-            {photos.map((file) => (
-              <div key={file.id}>
-                <Image
-                  src={getShowThumbnailUrl(file.id)}
-                  alt={file.fileName}
-                  h={96}
-                  radius="md"
-                  style={{ cursor: "zoom-in" }}
-                  onClick={() => {
-                    modals.open({
-                      title: file.fileName,
-                      size: "lg",
-                      children: (
-                        <Stack gap="sm">
-                          <Image
-                            src={getShowThumbnailUrl(file.id)}
-                            alt={file.fileName}
-                            radius="md"
-                          />
-                          <Anchor href={getDownloadAttachmentUrl(file.id)} size="sm" download>
-                            {t("file.downloadOriginal", { size: fileSize(file.sizeBytes) })}
-                          </Anchor>
-                        </Stack>
-                      ),
-                    });
-                  }}
-                />
-                <Group justify="space-between" wrap="nowrap" gap={4}>
-                  <Text size="xs" truncate title={file.fileName}>
-                    {file.fileName}
-                  </Text>
-                  {deleteButton(file)}
-                </Group>
-              </div>
-            ))}
-          </SimpleGrid>
-        )}
-        {others.map((file) => (
+        {items.map((file) => (
           <Group key={file.id} gap="sm" wrap="nowrap">
-            <FileText size={20} />
+            {file.hasThumbnail ? (
+              <Image
+                src={getShowThumbnailUrl(file.id)}
+                alt={file.fileName}
+                w={PREVIEW_SIZE}
+                h={PREVIEW_SIZE}
+                radius="sm"
+                fit="cover"
+                style={{
+                  flex: "none",
+                  cursor: previewKind(file) === null ? undefined : "zoom-in",
+                }}
+                onClick={() => {
+                  if (previewKind(file) !== null) setViewing(file);
+                }}
+              />
+            ) : (
+              <Center
+                w={PREVIEW_SIZE}
+                h={PREVIEW_SIZE}
+                bg="var(--mantine-color-gray-1)"
+                style={{ flex: "none", borderRadius: "var(--mantine-radius-sm)" }}
+              >
+                <FileText size={22} color="var(--mantine-color-gray-6)" />
+              </Center>
+            )}
             <div style={{ flex: 1, minWidth: 0 }}>
               <Text size="sm" fw={500} truncate title={file.fileName}>
                 {file.fileName}
@@ -216,6 +209,19 @@ export function FilesPanel({
                   .join(", ")}
               </Text>
             </div>
+            {previewKind(file) !== null && (
+              <Button
+                size="compact-sm"
+                variant="subtle"
+                leftSection={<Eye size={14} />}
+                aria-label={`${t("file.view")}: ${file.fileName}`}
+                onClick={() => {
+                  setViewing(file);
+                }}
+              >
+                {t("file.view")}
+              </Button>
+            )}
             <Button
               component="a"
               href={getDownloadAttachmentUrl(file.id)}
@@ -231,6 +237,30 @@ export function FilesPanel({
           </Group>
         ))}
       </Stack>
+      {viewing !== null && (
+        <FileViewerModal
+          file={viewing}
+          sizeLabel={fileSize(viewing.sizeBytes)}
+          onClose={() => {
+            setViewing(null);
+          }}
+          onEdit={() => {
+            setEditing(viewing);
+            setViewing(null);
+          }}
+        />
+      )}
+      {editing !== null && (
+        <PhotoEditorModal
+          file={editing}
+          onClose={() => {
+            setEditing(null);
+          }}
+          onSaved={() => {
+            setEditing(null);
+          }}
+        />
+      )}
     </Card>
   );
 }

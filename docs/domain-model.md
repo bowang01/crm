@@ -230,8 +230,9 @@ Design: docs/adr/0008-campaigns-and-marketing-consent.md.
 ## Files and photos
 
 - A file belongs to a customer, and optionally to one of its leads or projects, and follows them for access like an activity: whoever may open the record sees its files. Winning a lead links its files to the project too
-- Anyone who may open the record can upload; only whoever uploaded a file, or an admin, can delete it. A file cannot be changed or renamed; upload a new one instead
-- Up to 20 MB a file. Allowed: photos (JPG, PNG, GIF, WebP, HEIC), PDF, Word, Excel, PowerPoint, TXT and CSV. JPG, PNG and GIF get a thumbnail (640 pixels at most). Where and how files are kept: docs/adr/0005-file-storage.md
+- Anyone who may open the record can upload; only whoever uploaded a file, or an admin, can delete it. A file cannot be changed or renamed; upload a new one instead. The one exception: whoever may delete a photo with a thumbnail (JPG, PNG, GIF) can turn or crop it in the browser. The edited copy becomes a new file on the same records, with the same uploader and a new thumbnail, and the original is deleted, so its content stays for the purge. A GIF is saved as a PNG
+- Pictures (not HEIC) and PDFs can be viewed in the page; other files are downloaded
+- Up to 20 MB a file. Allowed: photos (JPG, PNG, GIF, WebP, HEIC), PDF, Word, Excel, PowerPoint, TXT and CSV. JPG, PNG and GIF get a thumbnail (640 pixels at most), and so does a PDF, of its first page, when it can be drawn (ADR 0021). Where and how files are kept: docs/adr/0005-file-storage.md
 - Deleting a file hides it; its content stays on disk until the privacy purge (Sprint 10) removes it
 - Photos can show a person: the purge and the export of one person must include the files of their records
 

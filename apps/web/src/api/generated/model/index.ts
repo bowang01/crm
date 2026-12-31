@@ -352,6 +352,8 @@ export * from './recordConversationResponse';
 export * from './recordInvoicePaymentRequest';
 export * from './ref';
 export * from './reopenChecklistRequest';
+export * from './replaceAttachmentBody';
+export * from './replaceAttachmentParams';
 export * from './replaceIntakeKeyRequest';
 export * from './role';
 export * from './roleCreateScope';

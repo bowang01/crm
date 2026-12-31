@@ -97,6 +97,16 @@ class AttachmentController {
                 .body(new InputStreamResource(content.stream()));
     }
 
+    /**
+     * Replaces a photo (JPG, PNG or GIF) with its edited copy, sent as the part "file" with the version the edit
+     * started from. The answer is the new file; the old one is deleted. Only whoever uploaded it, or an admin.
+     */
+    @PostMapping(path = "/{id}/replace", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    AttachmentResponse replaceAttachment(
+            @PathVariable UUID id, @RequestPart("file") MultipartFile file, @RequestParam @Min(0) int version) {
+        return attachmentService.replace(id, version, UploadedFile.read(file));
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteAttachment(@PathVariable UUID id) {

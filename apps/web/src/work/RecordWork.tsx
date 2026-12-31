@@ -68,7 +68,8 @@ export function RecordWork({
       <TasksAndMeetings subject={subject} readOnly={besideRail} />
       {!besideRail && <MessagesPanel subject={subject} />}
       {!besideRail && <ActivityPanel subject={subject} />}
-      <FilesPanel subject={subject} readOnly={besideRail} />
+      {/* Uploads stay here: the rail has no file button */}
+      <FilesPanel subject={subject} />
     </Stack>
   );
 }

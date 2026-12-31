@@ -22,6 +22,7 @@
         <tests.excluded.groups>integration</tests.excluded.groups>
         <springdoc.version>3.3.0</springdoc.version>
         <openpdf.version>3.0.8</openpdf.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
         <jobrunr.version>9.1.1</jobrunr.version>
         <commons-csv.version>1.14.1</commons-csv.version>
         <jsoup.version>1.24.1</jsoup.version>
@@ -88,6 +89,13 @@
             <groupId>com.github.librepdf</groupId>
             <artifactId>openpdf</artifactId>
             <version>${openpdf.version}</version>
+        </dependency>
+
+        <!-- Thumbnails of the first page of uploaded PDFs (ADR 0005); OpenPDF writes PDFs but cannot draw them -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
 
         <!-- Background jobs: task reminders (ADR 0001) -->

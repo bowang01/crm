@@ -145,11 +145,51 @@ public class AttachmentService {
         return new Content(attachment.getFileName(), "image/jpeg", -1, fileStorage.open(key));
     }
 
+    /**
+     * Replaces a photo with its edited copy (turned or cropped in the browser): a new file on the same records with
+     * a new thumbnail, and the old one deleted (Attachment.replaceWith). Locks like an upload: the record the
+     * member may open, then the attachment row through its version.
+     */
+    @Transactional
+    AttachmentResponse replace(UUID id, int version, UploadedFile file) {
+        CurrentMember member = currentUser.requireMember();
+        Attachment original = findOpenable(id);
+        if (!original.mayChange(member.userId(), member.admin())) {
+            throw new CrmException(ErrorCode.NOT_FOUND);
+        }
+        WorkRecord openable =
+                workRecordService
+                        .openRecords(original.getCustomerId(), original.getLeadId(), original.getProjectId())
+                        .stream()
+                        .findFirst()
+                        .orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+        workRecordService.lock(
+                openable.leadId().isPresent()
+                        ? new Subject(Optional.empty(), openable.leadId(), Optional.empty())
+                        : openable.projectId().isPresent()
+                                ? new Subject(Optional.empty(), Optional.empty(), openable.projectId())
+                                : new Subject(Optional.of(openable.customerId()), Optional.empty(), Optional.empty()));
+        original.checkVersion(version);
+        String key = member.tenantId() + "/" + UUID.randomUUID();
+        String thumbnailKey = key + ".thumb";
+        Attachment replacement = original.replaceWith(file, key, thumbnailKey, clock.instant());
+        removeWhenRolledBack(key, Optional.of(thumbnailKey));
+        fileStorage.save(key, file.content());
+        file.thumbnail().ifPresent(bytes -> fileStorage.save(thumbnailKey, bytes));
+        attachmentRepository.save(replacement);
+        // The old row's version guards against two edits of the same photo at once
+        attachmentRepository.flush();
+        auditLogService.recordDelete(member.userId(), "attachments", id);
+        return response(
+                attachmentQueries.find(replacement.getId()).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND)),
+                member);
+    }
+
     @Transactional
     public void delete(UUID id) {
         CurrentMember member = currentUser.requireMember();
         Attachment attachment = findOpenable(id);
-        if (!attachment.getOwnerId().equals(member.userId()) && !member.admin()) {
+        if (!attachment.mayChange(member.userId(), member.admin())) {
             throw new CrmException(ErrorCode.NOT_FOUND);
         }
         attachment.delete(clock.instant());

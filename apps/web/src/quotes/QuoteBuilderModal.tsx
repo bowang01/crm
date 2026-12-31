@@ -4,7 +4,6 @@ import {
   Button,
   Group,
   Loader,
-  Modal,
   NumberInput,
   Select,
   SimpleGrid,
@@ -22,6 +21,8 @@ import dayjs from "dayjs";
 import { Info, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FormPanel } from "../shared/ui/FormPanel";
+import { useFormPanel } from "../shared/ui/useFormPanel";
 import { useNavigate } from "react-router";
 import { useListQuotePackages } from "../api/generated/endpoints/quote-package-controller/quote-package-controller";
 import { useCreateQuote } from "../api/generated/endpoints/quote-controller/quote-controller";
@@ -77,6 +78,7 @@ export function QuoteBuilderModal({ lead, onClose }: { lead: LeadResponse; onClo
   const profile = useGetCompanyProfile();
   const packages = useListQuotePackages({ pageSize: 100 });
   const [replacedBy, setReplacedBy] = useState<{ name: string; hidden: number }>();
+  const { close, panel } = useFormPanel(onClose);
   const serviceLine = (
     name: string,
     unit: string | undefined,
@@ -92,7 +94,8 @@ export function QuoteBuilderModal({ lead, onClose }: { lead: LeadResponse; onClo
       onSuccess: (quote) => {
         notifications.show({ color: "green", message: t("quote.sent", { number: quote.number }) });
         void refreshQuotes(queryClient);
-        onClose();
+        // The quote page replaces this page, so the panel goes with it
+        close();
         void navigate(`/quotes/${quote.id}`);
       },
       onError: (error) => {
@@ -177,7 +180,7 @@ export function QuoteBuilderModal({ lead, onClose }: { lead: LeadResponse; onClo
   };
 
   return (
-    <Modal opened onClose={onClose} title={t("quote.create")} size="xl">
+    <FormPanel panel={panel} title={t("quote.create")} size="xl">
       <form
         noValidate
         onSubmit={form.onSubmit((values) => {
@@ -335,7 +338,7 @@ export function QuoteBuilderModal({ lead, onClose }: { lead: LeadResponse; onClo
             <Text size="sm">{t("quote.sentHint")}</Text>
           </Alert>
           <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="default" onClick={close}>
               {t("common.cancel")}
             </Button>
             <Button type="submit" loading={create.isPending}>
@@ -344,7 +347,7 @@ export function QuoteBuilderModal({ lead, onClose }: { lead: LeadResponse; onClo
           </Group>
         </Stack>
       </form>
-    </Modal>
+    </FormPanel>
   );
 }
 

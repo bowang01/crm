@@ -21,6 +21,8 @@ import dayjs from "dayjs";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FormPanel } from "../shared/ui/FormPanel";
+import { useFormPanel } from "../shared/ui/useFormPanel";
 import {
   getGetInvoiceFormQueryKey,
   getInvoiceForm,
@@ -99,8 +101,9 @@ export function CreateInvoiceModal({
   const form = useGetInvoiceForm();
   const first = quotes.data?.items[0];
   const error = quotes.error ?? form.error;
+  const { close, panel } = useFormPanel(onClose);
   return (
-    <Modal opened onClose={onClose} title={t("invoice.create")} size="min(1400px, 96vw)">
+    <FormPanel panel={panel} title={t("invoice.create")} size="min(1400px, 96vw)">
       {quotes.isFetchedAfterMount && quotes.data !== undefined && first === undefined ? (
         <Alert color="yellow">{t("invoice.noQuotes")}</Alert>
       ) : quotes.isFetchedAfterMount && first !== undefined && form.data !== undefined ? (
@@ -111,14 +114,14 @@ export function CreateInvoiceModal({
           quotes={quotes.data?.items ?? []}
           first={first}
           xero={form.data}
-          onClose={onClose}
+          onClose={close}
         />
       ) : error !== null ? (
         <Alert color="red">{t(apiErrorKey(error))}</Alert>
       ) : (
         <Loader size="sm" aria-label={t("common.loading")} />
       )}
-    </Modal>
+    </FormPanel>
   );
 }
 

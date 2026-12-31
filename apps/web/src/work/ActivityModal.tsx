@@ -1,10 +1,12 @@
-import { Button, Group, Modal, MultiSelect, Select, Stack, Textarea } from "@mantine/core";
+import { Button, Group, MultiSelect, Select, Stack, Textarea } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useState } from "react";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { FormPanel } from "../shared/ui/FormPanel";
+import { useFormPanel } from "../shared/ui/useFormPanel";
 import {
   useCreateActivity,
   useListMentionable,
@@ -26,11 +28,12 @@ export function ActivityModal(props: {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { activity } = props;
+  const { close, panel } = useFormPanel(props.onClose);
   const done = {
     onSuccess: () => {
       notifications.show({ color: "green", message: t("common.saved") });
       void refreshWork(queryClient);
-      props.onClose();
+      close();
     },
     onError: (error: unknown) => {
       notifications.show({ color: "red", message: t(apiErrorKey(error)) });
@@ -54,12 +57,7 @@ export function ActivityModal(props: {
   }));
 
   return (
-    <Modal
-      opened
-      onClose={props.onClose}
-      title={activity ? t("activity.edit") : t("activity.log")}
-      size="lg"
-    >
+    <FormPanel panel={panel} title={activity ? t("activity.edit") : t("activity.log")} size="lg">
       <form
         noValidate
         onSubmit={form.onSubmit((values) => {
@@ -110,7 +108,7 @@ export function ActivityModal(props: {
             />
           )}
           <Group justify="flex-end">
-            <Button variant="default" onClick={props.onClose}>
+            <Button variant="default" onClick={close}>
               {t("common.cancel")}
             </Button>
             <Button type="submit" loading={create.isPending || update.isPending}>
@@ -119,7 +117,7 @@ export function ActivityModal(props: {
           </Group>
         </Stack>
       </form>
-    </Modal>
+    </FormPanel>
   );
 }
 

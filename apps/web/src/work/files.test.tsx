@@ -50,7 +50,7 @@ const common = {
 const LIST = "GET /api/v1/attachments?projectId=p-1&pageSize=100";
 
 describe("files on a project", () => {
-  it("shows photos from their thumbnail and other files with a download link, and deletes one", async () => {
+  it("lists every file with its preview and a download link, and deletes one", async () => {
     let deleted = false;
     mockApi({
       ...common,
@@ -61,6 +61,7 @@ describe("files on a project", () => {
             id: "f-2",
             fileName: "front.jpg",
             contentType: "image/jpeg",
+            sizeBytes: 1_500_000,
             hasThumbnail: true,
             canDelete: false,
           }),

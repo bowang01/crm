@@ -16,6 +16,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Info } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FormPanel } from "../shared/ui/FormPanel";
+import { useFormPanel } from "../shared/ui/useFormPanel";
 import { useNavigate } from "react-router";
 import { useListEnquiryTypes } from "../api/generated/endpoints/enquiry-type-controller/enquiry-type-controller";
 import {
@@ -288,10 +290,11 @@ export function HandOverLeadModal({ lead, onClose }: ModalProps) {
   const maySee = useMaySeeLead();
   const [toUserId, setToUserId] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const { close, panel } = useFormPanel(onClose);
   const handOver = useHandOverLead({
     mutation: {
       onSuccess: (changed) => {
-        onClose();
+        close();
         notifications.show({
           color: "green",
           message: t("lead.handedOverTo", { name: changed.owner?.name ?? "" }),
@@ -313,7 +316,7 @@ export function HandOverLeadModal({ lead, onClose }: ModalProps) {
   const sameOwner = toUserId !== null && toUserId === lead.owner?.id;
 
   return (
-    <Modal opened onClose={onClose} title={t("lead.handOverTitle", { name: lead.name })}>
+    <FormPanel panel={panel} title={t("lead.handOverTitle", { name: lead.name })}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -356,7 +359,7 @@ export function HandOverLeadModal({ lead, onClose }: ModalProps) {
             </Text>
           )}
           <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="default" onClick={close}>
               {t("common.cancel")}
             </Button>
             <Button
@@ -369,6 +372,6 @@ export function HandOverLeadModal({ lead, onClose }: ModalProps) {
           </Group>
         </Stack>
       </form>
-    </Modal>
+    </FormPanel>
   );
 }

@@ -10,6 +10,9 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -44,10 +47,28 @@ class UploadedFileTests {
         UploadedFile file = UploadedFile.read(upload("Quote.pdf", pdf));
 
         assertThat(file.contentType()).isEqualTo("application/pdf");
+        // A PDF that cannot be drawn is still kept, without a thumbnail
         assertThat(file.thumbnail()).isEmpty();
         assertThat(file.content()).isEqualTo(pdf);
         byte[] heic = "\0\0\0\u0018ftypheic".getBytes();
         assertThat(UploadedFile.read(upload("plan.heic", heic)).thumbnail()).isEmpty();
+    }
+
+    @Test
+    void aPdfGetsAThumbnailOfItsFirstPageAtMost640PixelsHigh() throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (PDDocument document = new PDDocument()) {
+            document.addPage(new PDPage(PDRectangle.A4));
+            document.addPage(new PDPage(PDRectangle.A4));
+            document.save(out);
+        }
+
+        UploadedFile file = UploadedFile.read(upload("plan.pdf", out.toByteArray()));
+
+        BufferedImage thumbnail =
+                ImageIO.read(new ByteArrayInputStream(file.thumbnail().orElseThrow()));
+        assertThat(thumbnail.getHeight()).isEqualTo(640);
+        assertThat(thumbnail.getWidth()).isBetween(450, 455);
     }
 
     @Test

@@ -241,6 +241,7 @@ export function CustomerModal(props: {
                   label={t("customer.source")}
                   clearable
                   description={t("customer.sourceFixed")}
+                  inputWrapperOrder={["label", "input", "description", "error"]}
                   data={(sources.data?.items ?? []).map((source) => ({
                     value: source.id,
                     label: source.name,
@@ -251,6 +252,7 @@ export function CustomerModal(props: {
                 <TextInput
                   label={t("customer.sourceDetail")}
                   description={t("customer.sourceDetailHint")}
+                  inputWrapperOrder={["label", "input", "description", "error"]}
                   maxLength={300}
                   {...form.getInputProps("sourceDetail")}
                 />

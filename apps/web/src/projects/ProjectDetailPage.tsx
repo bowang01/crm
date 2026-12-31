@@ -108,8 +108,8 @@ export function ProjectDetailPage() {
             <ReviewPanel projectId={data.id} />
           </SimpleGrid>
           <InvoicesPanel project={data} />
-          {/* Beside the rail: no upload button, the rail has it */}
-          <FilesPanel subject={{ projectId: data.id }} readOnly />
+          {/* Uploads stay here: the rail has no file button */}
+          <FilesPanel subject={{ projectId: data.id }} />
         </Stack>
       </div>
       {editing && (

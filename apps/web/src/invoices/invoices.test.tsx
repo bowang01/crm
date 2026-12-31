@@ -123,7 +123,10 @@ describe("The invoice form", () => {
         ],
       });
     });
-    expect(onClose).toHaveBeenCalled();
+    // The panel closes itself first and tells the parent once it has slid out
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
   });
 
   it("saves a draft without asking", async () => {

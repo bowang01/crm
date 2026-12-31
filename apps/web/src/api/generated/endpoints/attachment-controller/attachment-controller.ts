@@ -27,6 +27,8 @@ import type {
   AttachmentResponse,
   ListAttachmentsParams,
   PageResponseAttachmentResponse,
+  ReplaceAttachmentBody,
+  ReplaceAttachmentParams,
   UploadAttachmentBody,
   UploadAttachmentParams
 } from '../../model';
@@ -403,7 +405,97 @@ export function useDownloadAttachment<TData = Awaited<ReturnType<typeof download
 
 
 
-export const getShowThumbnailUrl = (id: string,) => {
+export const getReplaceAttachmentUrl = (id: string,
+    params: ReplaceAttachmentParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/attachments/${id}/replace?${stringifiedParams}` : `/api/v1/attachments/${id}/replace`
+}
+
+export const replaceAttachment = async (id: string,
+    params: ReplaceAttachmentParams,
+    replaceAttachmentBody?: ReplaceAttachmentBody, options?: Parameters<typeof apiFetch>[1]): Promise<AttachmentResponse> => {
+    const formData = replaceAttachmentBody === undefined ? undefined : (() => {
+const formData = new FormData();
+if(replaceAttachmentBody?.file !== undefined) {
+ formData.append(`file`, replaceAttachmentBody.file);
+ }
+return formData;
+})();
+
+  const requestInit: { body?: unknown } & NonNullable<Parameters<typeof apiFetch>[1]> = {
+    ...options,
+    method: 'POST'
+
+
+  };
+  if (formData === undefined) {
+    delete requestInit.body;
+  } else {
+    requestInit.body = formData;
+  }
+  return apiFetch<AttachmentResponse>(getReplaceAttachmentUrl(id,params),
+  requestInit
+);}
+
+
+
+
+
+export const getReplaceAttachmentMutationKey = () => ['replaceAttachment'] as const;
+
+export const getReplaceAttachmentMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceAttachment>>, TError,ReplaceAttachmentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof replaceAttachment>>, TError,ReplaceAttachmentMutationVariables, TContext> => {
+
+const mutationKey = getReplaceAttachmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replaceAttachment>>, ReplaceAttachmentMutationVariables> = (props) => {
+          const {id,params,data} = props ?? {};
+
+          return  replaceAttachment(id,params,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplaceAttachmentMutationResult = NonNullable<Awaited<ReturnType<typeof replaceAttachment>>>
+    export type ReplaceAttachmentMutationBody = ReplaceAttachmentBody | undefined
+    export type ReplaceAttachmentMutationError = unknown
+    export type ReplaceAttachmentMutationVariables = {id: string;params: ReplaceAttachmentParams;data?: ReplaceAttachmentBody}
+
+    export const useReplaceAttachment = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceAttachment>>, TError,ReplaceAttachmentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof replaceAttachment>>,
+        TError,
+        ReplaceAttachmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReplaceAttachmentMutationOptions(options), queryClient);
+    }
+    export const getShowThumbnailUrl = (id: string,) => {
 
 
 
