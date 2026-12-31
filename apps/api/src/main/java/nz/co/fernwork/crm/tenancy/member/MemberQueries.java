@@ -8,8 +8,12 @@ import nz.co.fernwork.crm.shared.persistence.PagedQuery;
 import nz.co.fernwork.crm.shared.security.AccessScope;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
+import nz.co.fernwork.crm.tenancy.member.dto.ManagedMemberResponse;
 import nz.co.fernwork.crm.tenancy.member.dto.MemberResponse;
 import nz.co.fernwork.crm.tenancy.spi.MemberLookupService.ActiveMember;
 import nz.co.fernwork.crm.tenancy.spi.MemberLookupService.CampaignOwner;
@@ -79,6 +83,50 @@ public class MemberQueries {
                 rows.total());
     }
 
+    /**
+     * Every member of the tenant with email, role, team and status, deactivated ones included, sorted by name. For
+     * admins and members who manage members (the members list of the settings).
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<ManagedMemberResponse> listManaged(PageParams page) {
+        if (!currentUser.requireMember().may(Permission.MANAGE_MEMBERS)) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        String from = """
+                 from TenantMembership membership
+                join UserAccount account on account.id = membership.userId
+                join Role role on role.id = membership.roleId
+                left join Team team on team.id = membership.teamId""";
+        var items = entityManager.createQuery(
+                "select account.id, account.displayName, account.email, role.id, role.name, role.admin,"
+                        + " team.id, team.name, membership.status, membership.version"
+                        + from
+                        + " order by lower(account.displayName), account.id",
+                Object[].class);
+        var count = entityManager.createQuery("select count(membership)" + from, Long.class);
+        PageResponse<Object[]> rows = PagedQuery.page(items, count, page);
+        return new PageResponse<>(
+                rows.items().stream().map(MemberQueries::toManagedResponse).toList(),
+                rows.page(),
+                rows.pageSize(),
+                rows.total());
+    }
+
+    private static ManagedMemberResponse toManagedResponse(Object[] row) {
+        Optional<MemberResponse.MemberTeamResponse> team = Optional.ofNullable((UUID) row[6])
+                .map(id -> new MemberResponse.MemberTeamResponse(id, (String) row[7]));
+        return new ManagedMemberResponse(
+                (UUID) row[0],
+                (String) row[1],
+                (String) row[2],
+                (UUID) row[3],
+                (String) row[4],
+                (boolean) row[5],
+                team,
+                (MembershipStatus) row[8],
+                (int) row[9]);
+    }
+
     /** The active member with this user id in the current tenant, with their team. */
     @Transactional(readOnly = true)
     public Optional<ActiveMember> findActive(UUID userId) {
@@ -134,10 +182,11 @@ public class MemberQueries {
                                 + " join UserAccount account on account.id = membership.userId"
                                 + " join Role role on role.id = membership.roleId"
                                 + " where membership.status = :active and account.active = true"
-                                + " and (role.admin = true or role.canManageSettings = true)"
+                                + " and (role.admin = true or role.permissions contains :permission)"
                                 + " order by account.id",
                         UUID.class)
                 .setParameter("active", MembershipStatus.ACTIVE)
+                .setParameter("permission", Permission.MANAGE_SETTINGS)
                 .getResultList();
     }
 
@@ -173,9 +222,10 @@ public class MemberQueries {
                 join UserAccount account on account.id = membership.userId
                 join Role role on role.id = membership.roleId
                 where membership.status = :active and account.active = true
-                  and membership.userId = :userId and (role.admin = true or role.canUseCampaigns = true)
+                  and membership.userId = :userId and (role.admin = true or role.permissions contains :permission)
                 """, Object[].class)
                 .setParameter("active", MembershipStatus.ACTIVE)
+                .setParameter("permission", Permission.USE_CAMPAIGNS)
                 .setParameter("userId", userId)
                 .getResultStream()
                 .findFirst()

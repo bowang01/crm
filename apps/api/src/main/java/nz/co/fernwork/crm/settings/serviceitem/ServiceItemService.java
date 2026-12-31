@@ -13,6 +13,7 @@ import nz.co.fernwork.crm.settings.serviceitem.dto.ServiceItemResponse;
 import nz.co.fernwork.crm.settings.serviceitem.dto.UpdateServiceItemRequest;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -49,7 +50,7 @@ public class ServiceItemService {
     public PageResponse<ServiceItemResponse> list(Optional<Boolean> active, Optional<String> search, PageParams page) {
         CurrentMember member = currentUser.requireMember();
         PageResponse<ServiceItemRow> rows = serviceItemQueries.list(active, search, page);
-        Map<UUID, Long> counts = member.mayManageSettings()
+        Map<UUID, Long> counts = member.may(Permission.MANAGE_SETTINGS)
                 ? serviceItemUsage.countLines(
                         member.tenantId(),
                         rows.items().stream().map(ServiceItemRow::id).toList())
@@ -62,7 +63,7 @@ public class ServiceItemService {
 
     @Transactional
     public ServiceItemResponse create(CreateServiceItemRequest request) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         String name = request.name().strip();
         if (serviceItemRepository.existsByName(name)) {
             throw new CrmException(ErrorCode.NAME_TAKEN);
@@ -75,7 +76,7 @@ public class ServiceItemService {
 
     @Transactional
     public ServiceItemResponse update(UUID id, UpdateServiceItemRequest request) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         ServiceItem existing =
                 serviceItemRepository.findById(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         existing.checkVersion(request.version());
@@ -92,7 +93,7 @@ public class ServiceItemService {
     /** One in use can only be hidden. The row is locked first, so no line can link to it meanwhile. */
     @Transactional
     public void delete(UUID id) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         ServiceItem existing =
                 serviceItemRepository.findAndLockById(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         if (!serviceItemUsage.countLines(member.tenantId(), List.of(id)).isEmpty()) {
@@ -123,7 +124,7 @@ public class ServiceItemService {
     }
 
     private static ServiceItemResponse toResponse(ServiceItemRow row, long count, CurrentMember member) {
-        boolean manager = member.mayManageSettings();
+        boolean manager = member.may(Permission.MANAGE_SETTINGS);
         return new ServiceItemResponse(
                 row.id(),
                 row.name(),

@@ -46,8 +46,17 @@ public class TenantMembership extends BaseEntity {
         this.acceptingWork = accepting;
     }
 
+    /** Another role; who may give it is checked before (RoleChangeRule). Works from the member's next request. */
+    void changeRole(UUID newRoleId) {
+        this.roleId = newRoleId;
+    }
+
     public UUID getUserId() {
         return userId;
+    }
+
+    UUID getRoleId() {
+        return roleId;
     }
 
     public Optional<UUID> getTeamId() {

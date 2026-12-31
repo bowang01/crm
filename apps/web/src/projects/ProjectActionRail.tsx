@@ -1,19 +1,17 @@
 import { ArrowLeftRight, ReceiptText } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
-import type { ProjectResponse } from "../api/generated/model";
+import { Permission, type ProjectResponse } from "../api/generated/model";
 import { CreateInvoiceModal } from "../invoices/CreateInvoiceModal";
-import { useMayCreateInvoices } from "../invoices/useMayCreateInvoices";
+import { useMay, useMayHandOver } from "../shared/permissions/useMay";
 import { RailButton, RecordActionRail } from "../work/RecordActionRail";
 import { HandOverProjectModal } from "./HandOverProjectModal";
 
 /** What can be done for a project beside its page: the common actions, an invoice and a hand-over. Quotes are made on the lead. */
 export function ProjectActionRail({ project }: { project: ProjectResponse }) {
   const { t } = useTranslation();
-  const role = useGetSession().data?.currentTenant?.role;
-  const mayHandOver = role !== undefined && (role.admin || role.handOverScope !== "NONE");
-  const mayInvoice = useMayCreateInvoices();
+  const mayHandOver = useMayHandOver();
+  const mayInvoice = useMay()(Permission.CREATE_INVOICES);
   const [dialog, setDialog] = useState<"invoice" | "handOver">();
   const close = () => {
     setDialog(undefined);

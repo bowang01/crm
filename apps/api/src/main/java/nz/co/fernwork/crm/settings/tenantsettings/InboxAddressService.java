@@ -6,6 +6,7 @@ import nz.co.fernwork.crm.settings.leadsource.LeadSourceService;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.InboxAddressResponse;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveInboxLeadSourceRequest;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,14 +36,14 @@ public class InboxAddressService {
 
     @Transactional(readOnly = true)
     public InboxAddressResponse get() {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         return response(
                 tenantSettingsRepository.findCurrent().orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND)));
     }
 
     @Transactional
     public InboxAddressResponse replace() {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         TenantSettings settings =
                 tenantSettingsRepository.findAndLockCurrent().orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         settings.replaceInboxKey();
@@ -53,7 +54,7 @@ public class InboxAddressService {
     /** VALIDATION_FAILED unless the source is an active MANUAL one; empty means no source is chosen. */
     @Transactional
     public InboxAddressResponse chooseLeadSource(SaveInboxLeadSourceRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         request.leadSourceId()
                 .filter(id -> !leadSourceService.isActiveManual(id))
                 .ifPresent(id -> {

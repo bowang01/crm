@@ -16,6 +16,7 @@ import nz.co.fernwork.crm.settings.spi.SettingsLinkService.LinkedSource;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -57,7 +58,7 @@ public class PoolService {
     @Transactional(readOnly = true)
     public PageResponse<PoolEnquiryResponse> listOpen(
             Optional<String> q, Optional<UUID> sourceId, Optional<UUID> enquiryTypeId, PageParams page) {
-        currentUser.requirePoolUser();
+        currentUser.require(Permission.USE_POOL);
         PageResponse<PoolEnquiryRow> rows = poolEnquiryQueries.listOpen(new Filter(q, sourceId, enquiryTypeId), page);
         return new PageResponse<>(
                 rows.items().stream().map(PoolService::response).toList(), rows.page(), rows.pageSize(), rows.total());
@@ -65,20 +66,20 @@ public class PoolService {
 
     @Transactional(readOnly = true)
     public PoolEnquiryResponse get(UUID id) {
-        currentUser.requirePoolUser();
+        currentUser.require(Permission.USE_POOL);
         return response(poolEnquiryQueries.find(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND)));
     }
 
     @Transactional(readOnly = true)
     public PoolSummaryResponse summary() {
-        currentUser.requirePoolUser();
+        currentUser.require(Permission.USE_POOL);
         return new PoolSummaryResponse(poolEnquiryQueries.countOpen());
     }
 
     /** Spam, a wrong number or a duplicate. Final; goes to the audit log without personal values. */
     @Transactional
     public void discard(UUID id, int version) {
-        CurrentMember member = currentUser.requirePoolUser();
+        CurrentMember member = currentUser.require(Permission.USE_POOL);
         PoolEnquiry enquiry = findAndLock(id);
         enquiry.checkVersion(version);
         enquiry.discard(member.userId(), clock.instant());
@@ -92,7 +93,7 @@ public class PoolService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public Taken takeForLead(UUID id, UUID sourceId, UUID leadId, boolean automatic) {
-        CurrentMember member = automatic ? requireAssignee(sourceId) : currentUser.requirePoolUser();
+        CurrentMember member = automatic ? requireAssignee(sourceId) : currentUser.require(Permission.USE_POOL);
         PoolEnquiry enquiry = findAndLock(id);
         if (!enquiry.getSourceId().equals(sourceId)) {
             throw new CrmException(ErrorCode.VALIDATION_FAILED, "A lead from the pool keeps the source of the enquiry");
@@ -111,7 +112,7 @@ public class PoolService {
     @Transactional(propagation = Propagation.MANDATORY)
     public EnquiryForLead forLead(UUID id, boolean automatic) {
         if (!automatic) {
-            currentUser.requirePoolUser();
+            currentUser.require(Permission.USE_POOL);
         }
         PoolEnquiryRow row = poolEnquiryQueries.find(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         if (automatic) {

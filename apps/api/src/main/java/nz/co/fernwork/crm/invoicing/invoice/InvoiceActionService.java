@@ -27,6 +27,7 @@ import nz.co.fernwork.crm.invoicing.provider.XeroInvoiceSettings;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.spi.TenantProfileService;
@@ -86,7 +87,7 @@ class InvoiceActionService {
     }
 
     InvoiceResponse changeStatus(UUID id, ChangeInvoiceStatusRequest request) {
-        CurrentMember member = currentUser.requireInvoiceMaker();
+        CurrentMember member = currentUser.require(Permission.CREATE_INVOICES);
         InvoiceStatus from = request.from();
         InvoiceStatus to = request.to();
         if (!from.mayBecome(to)) {
@@ -125,7 +126,7 @@ class InvoiceActionService {
 
     /** refresh reads the bank accounts anew; so does a list without any, as one may just have been added. */
     InvoicePaymentFormResponse paymentForm(UUID id, boolean refresh) {
-        currentUser.requirePaymentRecorder();
+        currentUser.require(Permission.RECORD_PAYMENTS);
         if (own(id)) {
             return new InvoicePaymentFormResponse(Optional.empty(), today(), false, List.of());
         }
@@ -147,7 +148,7 @@ class InvoiceActionService {
     }
 
     InvoiceResponse recordPayment(UUID id, RecordInvoicePaymentRequest request) {
-        CurrentMember member = currentUser.requirePaymentRecorder();
+        CurrentMember member = currentUser.require(Permission.RECORD_PAYMENTS);
         if (request.amount().compareTo(request.amountDue()) > 0) {
             throw new CrmException(ErrorCode.VALIDATION_FAILED, "The payment is more than what is unpaid");
         }
@@ -329,7 +330,7 @@ class InvoiceActionService {
      * CONFLICT when the invoice is not in Xero. No transaction is open while Xero is asked.
      */
     InvoiceResponse refresh(UUID id) {
-        currentUser.requireInvoiceMaker();
+        currentUser.require(Permission.CREATE_INVOICES);
         String xeroId = transactionTemplate.execute(status -> invoiceAccess
                 .open(id)
                 .xeroInvoiceId()

@@ -15,6 +15,7 @@ import nz.co.fernwork.crm.settings.lifecyclestage.dto.LifecycleStageResponse;
 import nz.co.fernwork.crm.settings.lifecyclestage.dto.SaveLifecycleStagesRequest;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import org.springframework.stereotype.Service;
@@ -52,7 +53,7 @@ public class LifecycleStageService {
     public List<LifecycleStageResponse> list(StageKind kind) {
         CurrentMember member = currentUser.requireMember();
         List<LifecycleStage> stages = lifecycleStageRepository.findByKindOrderByPosition(kind);
-        if (!member.mayManageSettings()) {
+        if (!member.may(Permission.MANAGE_SETTINGS)) {
             return stages.stream()
                     .map(stage -> toResponse(stage, Optional.empty(), Optional.empty()))
                     .toList();
@@ -78,7 +79,7 @@ public class LifecycleStageService {
      */
     @Transactional
     public List<LifecycleStageResponse> save(StageKind kind, SaveLifecycleStagesRequest request) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         List<LifecycleStage> existing = lifecycleStageRepository.findAndLockByKind(kind);
         Map<UUID, LifecycleStage> byId = new HashMap<>();
         existing.forEach(stage -> byId.put(stage.getId(), stage));

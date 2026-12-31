@@ -14,6 +14,7 @@ import nz.co.fernwork.crm.settings.leadsource.dto.UpdateLeadSourceRequest;
 import nz.co.fernwork.crm.shared.persistence.PagedQuery;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -74,7 +75,7 @@ public class LeadSourceService {
             count.setParameter("active", value);
         });
         PageResponse<LeadSourceRow> rows = PagedQuery.page(items, count, page);
-        Map<UUID, Long> counts = member.mayManageSettings()
+        Map<UUID, Long> counts = member.may(Permission.MANAGE_SETTINGS)
                 ? leadSourceUsage.countRecords(
                         member.tenantId(),
                         rows.items().stream().map(LeadSourceRow::id).toList())
@@ -87,7 +88,7 @@ public class LeadSourceService {
 
     @Transactional
     public LeadSourceResponse create(CreateLeadSourceRequest request) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         String name = request.name().strip();
         if (leadSourceRepository.existsByName(name)) {
             throw new CrmException(ErrorCode.NAME_TAKEN);
@@ -100,7 +101,7 @@ public class LeadSourceService {
 
     @Transactional
     public LeadSourceResponse update(UUID id, UpdateLeadSourceRequest request) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         LeadSource existing = find(id);
         existing.checkVersion(request.version());
         String name = request.name().strip();
@@ -119,7 +120,7 @@ public class LeadSourceService {
      */
     @Transactional
     public LeadSourceResponse replaceIntakeKey(UUID id, int version) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         LeadSource existing = find(id);
         existing.checkVersion(version);
         existing.replaceIntakeKey();
@@ -134,7 +135,7 @@ public class LeadSourceService {
      */
     @Transactional
     public LeadSourceResponse changeAssignment(UUID id, ChangeAssignmentRequest request) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         LeadSource existing =
                 leadSourceRepository.findAndLockById(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         existing.checkVersion(request.version());
@@ -157,7 +158,7 @@ public class LeadSourceService {
     /** One in use can only be hidden. The row is locked first, so no record can link to it meanwhile. */
     @Transactional
     public void delete(UUID id) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         LeadSource existing =
                 leadSourceRepository.findAndLockById(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         if (!leadSourceUsage.countRecords(member.tenantId(), List.of(id)).isEmpty()) {
@@ -237,7 +238,7 @@ public class LeadSourceService {
     }
 
     private static LeadSourceResponse toResponse(LeadSourceRow row, long count, CurrentMember member) {
-        boolean manager = member.mayManageSettings();
+        boolean manager = member.may(Permission.MANAGE_SETTINGS);
         return new LeadSourceResponse(
                 row.id(),
                 row.name(),

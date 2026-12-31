@@ -29,6 +29,7 @@ import nz.co.fernwork.crm.settings.spi.InvoiceLetterheadService;
 import nz.co.fernwork.crm.settings.spi.InvoiceTermsService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -157,7 +158,7 @@ public class InvoiceService {
     /** The quotes of a project that an invoice can be made from. Needs the role switch. */
     @Transactional(readOnly = true)
     public PageResponse<InvoiceQuoteOptionResponse> quoteOptions(UUID projectId, PageParams page) {
-        currentUser.requireInvoiceMaker();
+        currentUser.require(Permission.CREATE_INVOICES);
         List<InvoiceQuoteOptionResponse> all = projectQuoteService.quotesOf(projectId).stream()
                 .filter(quote -> !"DECLINED".equals(quote.status()))
                 .map(quote -> new InvoiceQuoteOptionResponse(
@@ -184,7 +185,7 @@ public class InvoiceService {
 
     /** What the invoice form offers. Reads Xero, so it holds no transaction. */
     public InvoiceFormResponse form(boolean refresh) {
-        CurrentMember member = currentUser.requireInvoiceMaker();
+        CurrentMember member = currentUser.require(Permission.CREATE_INVOICES);
         if (!xeroConnectionService.newInvoicesInXero()) {
             return InvoiceDocuments.ownForm(
                     invoiceLetterheadService.current(), today(), invoiceTermsService.paymentDays(member.tenantId()));
@@ -237,7 +238,7 @@ public class InvoiceService {
      * on the way, and the form warns the member. Xero's lists are read before the transaction starts.
      */
     public InvoiceResponse create(CreateInvoiceRequest request) {
-        CurrentMember member = currentUser.requireInvoiceMaker();
+        CurrentMember member = currentUser.require(Permission.CREATE_INVOICES);
         Optional<Lists> lists = xeroConnectionService.newInvoicesInXero()
                 ? Optional.of(invoiceFormService.lists(false))
                 : Optional.empty();
@@ -298,7 +299,7 @@ public class InvoiceService {
     /** Tries again to make an invoice that failed. */
     @Transactional
     public InvoiceResponse retry(UUID id) {
-        CurrentMember member = currentUser.requireInvoiceMaker();
+        CurrentMember member = currentUser.require(Permission.CREATE_INVOICES);
         Invoice found = invoiceRepository.findById(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         // The customer, then the project, like making an invoice; NOT_FOUND when the project cannot be opened
         workRecordService.lock(project(found.getProjectId().orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND))));
@@ -314,7 +315,7 @@ public class InvoiceService {
 
     /** Asks Xero about the open invoices of the business now, instead of at the next hour. */
     public void syncNow() {
-        CurrentMember member = currentUser.requireInvoiceMaker();
+        CurrentMember member = currentUser.require(Permission.CREATE_INVOICES);
         invoiceSyncJob.enqueueForMember(member.tenantId());
     }
 
@@ -323,7 +324,7 @@ public class InvoiceService {
      * role switch for settings.
      */
     public void fullSyncNow() {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         xeroConnectionService.requestFullSync();
         invoiceSyncJob.enqueueFullSync(member.tenantId());
     }

@@ -166,6 +166,7 @@ A lifecycle stage, lead source, enquiry type or service in use cannot be deleted
 - Saving the company profile locks the tenants row (business name), then the tenant_settings row
 - Giving a record to an owner locks the owner's tenant_memberships row for share (tenancy.spi.MemberLookupService), so deactivating them or changing their team, which lock it for update and move the records they own, cannot miss the new record
 - Lock order: customer, lead, then the owner's membership, then stages, sources and enquiry types (all share locks of one level, in any order), then standard quotes, then services, then the tenants row, then tenant_settings, always last
+- Roles (tenancy.role): changing or deleting a role locks it for update; deleting then counts its memberships, deactivated ones included (IN_USE). Giving a member another role (tenancy.member.MembershipService.changeRole) locks the membership for update, then the new role for share; when an admin loses the Admin role, the Admin role row is also locked for update before the other active admins are counted, so two admins cannot take it from each other at once (ONLY_ADMIN). Lock order: membership, then roles
 
 ## Background jobs
 

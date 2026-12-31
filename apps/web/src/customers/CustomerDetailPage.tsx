@@ -28,8 +28,8 @@ import {
   useMarkCustomerPrivacyNotified,
 } from "../api/generated/endpoints/customer-controller/customer-controller";
 import { useListStages } from "../api/generated/endpoints/lifecycle-stage-controller/lifecycle-stage-controller";
-import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
-import type { CustomerResponse } from "../api/generated/model";
+import { type CustomerResponse, Permission } from "../api/generated/model";
+import { useMay, useMayHandOver } from "../shared/permissions/useMay";
 import { apiErrorKey } from "../api/http";
 import { CustomerLeads } from "../leads/CustomerLeads";
 import { useFormatDate } from "../shared/format";
@@ -45,9 +45,8 @@ export function CustomerDetailPage() {
   const { t } = useTranslation();
   const { id = "" } = useParams();
   const customer = useGetCustomer(id);
-  const role = useGetSession().data?.currentTenant?.role;
-  const mayHandOver = role !== undefined && role.handOverScope !== "NONE";
-  const mayDelete = role !== undefined && (role.admin || role.canDelete);
+  const mayHandOver = useMayHandOver();
+  const mayDelete = useMay()(Permission.DELETE_RECORDS);
   const [editing, setEditing] = useState(false);
   const [handingOver, setHandingOver] = useState(false);
 

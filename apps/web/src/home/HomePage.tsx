@@ -2,7 +2,8 @@ import { Grid, Stack } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { PoolWaitingCard } from "../pool/PoolWaitingCard";
-import { useMayUsePool } from "../pool/useMayUsePool";
+import { Permission } from "../api/generated/model";
+import { useMay } from "../shared/permissions/useMay";
 import { useFormatDay, useToday } from "../shared/format";
 import { PageHeader } from "../shared/ui/PageHeader";
 import { LeadLists, LeadTiles } from "./LeadFigures";
@@ -19,7 +20,7 @@ export function HomePage() {
   const session = useGetSession().data;
   const today = useToday()();
   const formatDay = useFormatDay();
-  const mayUsePool = useMayUsePool();
+  const mayUsePool = useMay()(Permission.USE_POOL);
   const firstName = session?.user.displayName.split(" ")[0] ?? "";
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", {

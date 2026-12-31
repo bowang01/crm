@@ -26,6 +26,8 @@ import { SignInPage } from "../session/SignInPage";
 import { AppLayout } from "../shared/layout/AppLayout";
 import { NotificationsPage } from "../notifications/NotificationsPage";
 import { NotFoundPage } from "../shared/pages/NotFoundPage";
+import { Permission } from "../api/generated/model";
+import { RequirePermission } from "../shared/permissions/RequirePermission";
 import { MyTasksPage } from "../work/MyTasksPage";
 import { MetaCallbackPage } from "../settings/MetaCallbackPage";
 import { META_CALLBACK_PATH } from "../settings/metaConnection";
@@ -59,10 +61,19 @@ export const routes: RouteObject[] = [
               { path: "leads/new", element: <NewLeadPage /> },
               { path: "leads/:id", element: <LeadDetailPage /> },
               { path: "leads/:id/win", element: <WinLeadPage /> },
-              { path: "pool", element: <PoolPage /> },
-              { path: "campaigns", element: <CampaignsPage /> },
-              { path: "campaigns/new", element: <CampaignEditorPage /> },
-              { path: "campaigns/:id", element: <CampaignEditorPage /> },
+              {
+                element: <RequirePermission permission={Permission.USE_POOL} />,
+                children: [{ path: "pool", element: <PoolPage /> }],
+              },
+              {
+                element: <RequirePermission permission={Permission.USE_CAMPAIGNS} />,
+                children: [
+                  { path: "campaigns", element: <CampaignsPage /> },
+                  { path: "campaigns/new", element: <CampaignEditorPage /> },
+                  { path: "campaigns/:id", element: <CampaignEditorPage /> },
+                ],
+              },
+              // Every member has Assigned to me; USE_INBOX only adds the shared mailbox inside the page
               { path: "inbox", element: <InboxPage /> },
               { path: "inbox/:id", element: <InboxPage /> },
               { path: "invoices", element: <InvoicesPage /> },

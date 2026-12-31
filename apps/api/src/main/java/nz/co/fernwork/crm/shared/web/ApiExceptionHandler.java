@@ -30,14 +30,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
-    /** The unique name indexes of the settings tables (V3); a clash on one of them is NAME_TAKEN. */
+    /** The unique name indexes of the settings tables (V3) and of roles (V39); a clash on one is NAME_TAKEN. */
     private static final Set<String> NAME_INDEXES = Set.of(
             "ux_lifecycle_stages_kind_name",
             "ux_lead_sources_name",
             "ux_enquiry_types_name",
             "ux_services_name",
             "ux_quote_packages_name",
-            "ux_segments_name");
+            "ux_segments_name",
+            "ux_roles_name");
 
     /** Unique email per tenant (V1); a clash written at the same time as the check is DUPLICATE_EMAIL. */
     private static final String CUSTOMER_EMAIL_INDEX = "ux_customers_email";

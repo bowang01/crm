@@ -14,6 +14,7 @@ import nz.co.fernwork.crm.campaigns.segment.SegmentService;
 import nz.co.fernwork.crm.settings.spi.CampaignBrandingService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -66,7 +67,7 @@ class CampaignService {
 
     @Transactional(readOnly = true)
     PageResponse<CampaignResponse> list(PageParams page) {
-        currentUser.requireCampaignUser();
+        currentUser.require(Permission.USE_CAMPAIGNS);
         var rows = campaignQueries.list(page);
         return new PageResponse<>(
                 rows.items().stream().map(CampaignService::response).toList(),
@@ -77,20 +78,20 @@ class CampaignService {
 
     @Transactional(readOnly = true)
     CampaignResponse get(UUID id) {
-        currentUser.requireCampaignUser();
+        currentUser.require(Permission.USE_CAMPAIGNS);
         return response(find(id));
     }
 
     @Transactional(readOnly = true)
     PageResponse<CampaignRecipientResponse> recipients(UUID id, PageParams page) {
-        CurrentMember member = currentUser.requireCampaignUser();
+        CurrentMember member = currentUser.require(Permission.USE_CAMPAIGNS);
         find(id);
         return campaignQueries.recipients(id, member, page);
     }
 
     @Transactional(readOnly = true)
     CampaignAudienceResponse preview(UUID segmentId, Optional<UUID> campaignId) {
-        CurrentMember member = currentUser.requireCampaignUser();
+        CurrentMember member = currentUser.require(Permission.USE_CAMPAIGNS);
         UUID ownerId = campaignId.map(this::find).flatMap(Campaign::getOwnerId).orElse(member.userId());
         CampaignOwner owner = owner(ownerId);
         var preview = segmentService.campaignAudience(
@@ -100,7 +101,7 @@ class CampaignService {
 
     @Transactional
     CampaignResponse create(SaveCampaignRequest request) {
-        CurrentMember member = currentUser.requireCampaignUser();
+        CurrentMember member = currentUser.require(Permission.USE_CAMPAIGNS);
         var active = memberLookupService
                 .lockActiveMember(member.userId())
                 .orElseThrow(() -> new CrmException(ErrorCode.FORBIDDEN));
@@ -113,7 +114,7 @@ class CampaignService {
 
     @Transactional
     CampaignResponse update(UUID id, SaveCampaignRequest request) {
-        currentUser.requireCampaignUser();
+        currentUser.require(Permission.USE_CAMPAIGNS);
         if (request.version() == null) {
             throw new CrmException(ErrorCode.VALIDATION_FAILED);
         }
@@ -128,7 +129,7 @@ class CampaignService {
 
     @Transactional
     CampaignResponse changeSchedule(UUID id, ChangeCampaignScheduleRequest request) {
-        currentUser.requireCampaignUser();
+        currentUser.require(Permission.USE_CAMPAIGNS);
         Campaign campaign = lock(id, request.version());
         if (request.pause()) {
             campaign.pause();

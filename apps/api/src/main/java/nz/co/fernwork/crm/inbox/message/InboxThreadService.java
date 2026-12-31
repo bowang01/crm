@@ -36,6 +36,7 @@ import nz.co.fernwork.crm.settings.spi.InboxLeadSourceService;
 import nz.co.fernwork.crm.shared.mail.EmailHtml;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.FileResponses;
@@ -166,7 +167,8 @@ public class InboxThreadService {
     /** One list of the inbox, newest first. The shared mailbox needs the switch; FORBIDDEN otherwise. */
     @Transactional(readOnly = true)
     public PageResponse<ConversationSummaryResponse> list(InboxList list, InboxFilter filter, PageParams page) {
-        CurrentMember member = list == InboxList.SHARED ? currentUser.requireInboxUser() : currentUser.requireMember();
+        CurrentMember member =
+                list == InboxList.SHARED ? currentUser.require(Permission.USE_INBOX) : currentUser.requireMember();
         MemberAccess access = access(member);
         PageResponse<ConversationRow> rows = inboxThreadQueries.list(list, filter, member.userId(), page);
         List<UUID> ids = rows.items().stream().map(ConversationRow::id).toList();
@@ -196,8 +198,8 @@ public class InboxThreadService {
     public InboxSummaryResponse summary() {
         CurrentMember member = currentUser.requireMember();
         return new InboxSummaryResponse(
-                inboxThreadQueries.countUnread(member.userId(), member.mayUseInbox()),
-                member.mayUseInbox() ? inboxThreadQueries.countUnlinkedShared() : 0);
+                inboxThreadQueries.countUnread(member.userId(), member.may(Permission.USE_INBOX)),
+                member.may(Permission.USE_INBOX) ? inboxThreadQueries.countUnlinkedShared() : 0);
     }
 
     /** The thread, and who the outside address is among the records the member may open. */
@@ -265,7 +267,7 @@ public class InboxThreadService {
     /** Deletes junk: an unlinked conversation of the shared mailbox that nobody answered, with its mail. */
     @Transactional
     public void delete(UUID id) {
-        CurrentMember member = currentUser.requireInboxUser();
+        CurrentMember member = currentUser.require(Permission.USE_INBOX);
         ConversationRow row = find(id);
         if (row.mailbox() != Mailbox.SHARED) {
             throw new CrmException(ErrorCode.NOT_FOUND);
@@ -297,7 +299,7 @@ public class InboxThreadService {
      * follows its record; an unlinked shared one needs the switch.
      */
     private boolean mayRead(ConversationRow row, CurrentMember member) {
-        boolean sharedUser = row.mailbox() == Mailbox.SHARED && member.mayUseInbox();
+        boolean sharedUser = row.mailbox() == Mailbox.SHARED && member.may(Permission.USE_INBOX);
         boolean mayRead = row.linked()
                 ? workRecordService.mayOpen(
                         row.customerId(), Optional.ofNullable(row.leadId()), Optional.ofNullable(row.projectId()))
@@ -386,7 +388,9 @@ public class InboxThreadService {
                 inPool,
                 mayRead,
                 // An open pool enquiry is answered by whoever takes it (docs/adr/0019)
-                mayRead && (row.linked() || (row.mailbox() == Mailbox.SHARED && member.mayUseInbox() && !inPool)),
+                mayRead
+                        && (row.linked()
+                                || (row.mailbox() == Mailbox.SHARED && member.may(Permission.USE_INBOX) && !inPool)),
                 sender(row.outsideEmail(), member),
                 List.copyOf(newest),
                 total,

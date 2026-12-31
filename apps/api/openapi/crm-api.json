@@ -3912,6 +3912,46 @@
         "tags" : [ "member-controller" ]
       }
     },
+    "/api/v1/members/manage" : {
+      "get" : {
+        "operationId" : "listManagedMembers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseManagedMemberResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
     "/api/v1/members/{id}/accepting-work" : {
       "put" : {
         "operationId" : "changeAcceptingWork",
@@ -3929,6 +3969,36 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ChangeAcceptingWorkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
+    "/api/v1/members/{id}/role" : {
+      "put" : {
+        "operationId" : "changeMemberRole",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeMemberRoleRequest"
               }
             }
           },
@@ -6313,6 +6383,127 @@
         "tags" : [ "quote-controller" ]
       }
     },
+    "/api/v1/roles" : {
+      "get" : {
+        "operationId" : "listRoles",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseRoleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "role-controller" ]
+      },
+      "post" : {
+        "operationId" : "createRole",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateRoleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoleResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "role-controller" ]
+      }
+    },
+    "/api/v1/roles/{id}" : {
+      "delete" : {
+        "operationId" : "deleteRole",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "role-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateRole",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateRoleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "role-controller" ]
+      }
+    },
     "/api/v1/segments" : {
       "get" : {
         "operationId" : "listSegments",
@@ -7581,6 +7772,20 @@
         },
         "required" : [ "stageId", "version" ]
       },
+      "ChangeMemberRoleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "roleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "roleId", "version" ]
+      },
       "ChangeProjectStageRequest" : {
         "type" : "object",
         "properties" : {
@@ -8376,6 +8581,21 @@
           }
         },
         "required" : [ "leadId", "lines", "title", "validUntil" ]
+      },
+      "CreateRoleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "copyFromRoleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "copyFromRoleId", "name" ]
       },
       "CreateSegmentRequest" : {
         "type" : "object",
@@ -10209,6 +10429,44 @@
         },
         "required" : [ "available", "connected" ]
       },
+      "ManagedMemberResponse" : {
+        "type" : "object",
+        "properties" : {
+          "admin" : {
+            "type" : "boolean",
+            "description" : "The fixed Admin role"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "roleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roleName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "INACTIVE" ]
+          },
+          "team" : {
+            "$ref" : "#/components/schemas/MemberTeamResponse"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "admin", "email", "id", "name", "roleId", "roleName", "status", "version" ]
+      },
       "MarkPrivacyNotifiedRequest" : {
         "type" : "object",
         "properties" : {
@@ -10981,6 +11239,30 @@
         },
         "required" : [ "items", "page", "pageSize", "total" ]
       },
+      "PageResponseManagedMemberResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ManagedMemberResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
       "PageResponseMeetingResponse" : {
         "type" : "object",
         "properties" : {
@@ -11293,6 +11575,30 @@
         },
         "required" : [ "items", "page", "pageSize", "total" ]
       },
+      "PageResponseRoleResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RoleResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
       "PageResponseSegmentResponse" : {
         "type" : "object",
         "properties" : {
@@ -11388,6 +11694,11 @@
           }
         },
         "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "Permission" : {
+        "type" : "string",
+        "description" : "A feature block a role may use (docs/domain-model.md, \"Data access scope\")",
+        "enum" : [ "USE_POOL", "USE_INBOX", "USE_CAMPAIGNS", "CORRECT_STAGE", "DELETE_RECORDS", "MANAGE_SETTINGS", "MANAGE_MEMBERS", "CREATE_INVOICES", "RECORD_PAYMENTS" ]
       },
       "PersonMatchResponse" : {
         "type" : "object",
@@ -12345,33 +12656,6 @@
           "admin" : {
             "type" : "boolean"
           },
-          "canCorrectStage" : {
-            "type" : "boolean"
-          },
-          "canCreateInvoices" : {
-            "type" : "boolean"
-          },
-          "canDelete" : {
-            "type" : "boolean"
-          },
-          "canManageMembers" : {
-            "type" : "boolean"
-          },
-          "canManageSettings" : {
-            "type" : "boolean"
-          },
-          "canRecordPayments" : {
-            "type" : "boolean"
-          },
-          "canUseCampaigns" : {
-            "type" : "boolean"
-          },
-          "canUseInbox" : {
-            "type" : "boolean"
-          },
-          "canUsePool" : {
-            "type" : "boolean"
-          },
           "createScope" : {
             "type" : "string",
             "enum" : [ "OWN", "TEAM", "ALL" ]
@@ -12387,12 +12671,63 @@
           "name" : {
             "type" : "string"
           },
+          "permissions" : {
+            "type" : "array",
+            "description" : "The feature blocks the role opens; empty for Admin, which may do everything",
+            "items" : {
+              "$ref" : "#/components/schemas/Permission"
+            }
+          },
           "scope" : {
             "type" : "string",
             "enum" : [ "OWN", "TEAM", "ALL" ]
           }
         },
-        "required" : [ "admin", "canCorrectStage", "canCreateInvoices", "canDelete", "canManageMembers", "canManageSettings", "canRecordPayments", "canUseCampaigns", "canUseInbox", "canUsePool", "createScope", "handOverScope", "id", "name", "scope" ]
+        "required" : [ "admin", "createScope", "handOverScope", "id", "name", "permissions", "scope" ]
+      },
+      "RoleResponse" : {
+        "type" : "object",
+        "properties" : {
+          "admin" : {
+            "type" : "boolean",
+            "description" : "The fixed Admin role: may do everything, cannot be changed"
+          },
+          "createScope" : {
+            "type" : "string",
+            "enum" : [ "OWN", "TEAM", "ALL" ]
+          },
+          "handOverScope" : {
+            "type" : "string",
+            "enum" : [ "NONE", "TEAM", "ALL" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "memberCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "permissions" : {
+            "type" : "array",
+            "description" : "Empty for Admin, which may do everything",
+            "items" : {
+              "$ref" : "#/components/schemas/Permission"
+            }
+          },
+          "scope" : {
+            "type" : "string",
+            "enum" : [ "OWN", "TEAM", "ALL" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "admin", "createScope", "handOverScope", "id", "memberCount", "name", "permissions", "scope", "version" ]
       },
       "SaveBillingSettingsRequest" : {
         "type" : "object",
@@ -13656,6 +13991,41 @@
           }
         },
         "required" : [ "lines", "name", "version" ]
+      },
+      "UpdateRoleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "createScope" : {
+            "type" : "string",
+            "enum" : [ "OWN", "TEAM", "ALL" ]
+          },
+          "handOverScope" : {
+            "type" : "string",
+            "enum" : [ "NONE", "TEAM", "ALL" ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "permissions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Permission"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          },
+          "scope" : {
+            "type" : "string",
+            "enum" : [ "OWN", "TEAM", "ALL" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "createScope", "handOverScope", "name", "permissions", "scope", "version" ]
       },
       "UpdateSegmentRequest" : {
         "type" : "object",

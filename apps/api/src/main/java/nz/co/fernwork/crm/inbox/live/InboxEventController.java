@@ -3,6 +3,7 @@ package nz.co.fernwork.crm.inbox.live;
 import jakarta.servlet.http.HttpServletResponse;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +37,6 @@ class InboxEventController {
         // nginx passes the events at once instead of collecting them
         response.setHeader("X-Accel-Buffering", "no");
         response.setHeader("Cache-Control", "no-cache");
-        return hub.open(member.tenantId(), member.userId(), member.mayUseInbox());
+        return hub.open(member.tenantId(), member.userId(), member.may(Permission.USE_INBOX));
     }
 }

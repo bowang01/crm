@@ -36,7 +36,6 @@ import {
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
 import { useInboxEvents } from "../../inbox/useInboxEvents";
-import { useMayUseCampaigns } from "../../campaigns/useMayUseCampaigns";
 import {
   getGetSessionQueryKey,
   useGetSession,
@@ -45,9 +44,9 @@ import { useChangeAcceptingWork } from "../../api/generated/endpoints/member-con
 import { apiErrorKey } from "../../api/http";
 import { CustomerSpotlight } from "../../customers/CustomerSpotlight";
 import { useGetInboxSummary } from "../../api/generated/endpoints/inbox-controller/inbox-controller";
-import { useMayUsePool } from "../../pool/useMayUsePool";
+import { Permission } from "../../api/generated/model";
 import { useSignOut } from "../../session/useSignOut";
-import { useMayManageSettings } from "../../settings/useMayManageSettings";
+import { useMay } from "../permissions/useMay";
 import { CalendarConnectionModal } from "../../calendar/CalendarConnectionModal";
 import { useCalendarReturn } from "../../calendar/useCalendarReturn";
 import { NewMenu } from "./NewMenu";
@@ -82,9 +81,11 @@ interface NavGroup {
 
 /** Menu groups; later sprints add their pages here. Settings only for roles that may change them. */
 function useNavGroups(): NavGroup[] {
-  const mayManageSettings = useMayManageSettings();
-  const mayUsePool = useMayUsePool();
-  const mayUseCampaigns = useMayUseCampaigns();
+  const may = useMay();
+  // Settings opens for business settings or for the members section; Admin has both
+  const maySeeSettings = may(Permission.MANAGE_SETTINGS) || may(Permission.MANAGE_MEMBERS);
+  const mayUsePool = may(Permission.USE_POOL);
+  const mayUseCampaigns = may(Permission.USE_CAMPAIGNS);
   // Every member has Assigned to me; the unread count adds the shared mailbox for roles with the switch
   const unread = useGetInboxSummary({ query: { refetchInterval: 60_000 } }).data?.unread;
   const groups: NavGroup[] = [
@@ -113,7 +114,7 @@ function useNavGroups(): NavGroup[] {
       items: [{ to: "/campaigns", labelKey: "nav.campaigns", icon: Megaphone }],
     });
   }
-  if (mayManageSettings) {
+  if (maySeeSettings) {
     groups.push({
       labelKey: "nav.groups.system",
       items: [{ to: "/settings", labelKey: "nav.settings", icon: Settings }],

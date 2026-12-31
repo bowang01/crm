@@ -5,7 +5,8 @@ import { Link } from "react-router";
 import { useGetInboxSummary } from "../api/generated/endpoints/inbox-controller/inbox-controller";
 import { useGetPoolSummary } from "../api/generated/endpoints/pool-controller/pool-controller";
 import { KpiCard } from "../shared/ui/KpiCard";
-import { useMayUsePool } from "./useMayUsePool";
+import { Permission } from "../api/generated/model";
+import { useMay } from "../shared/permissions/useMay";
 
 /**
  * Home: how many enquiries wait in the pool, and how many conversations of the shared inbox nobody has linked
@@ -13,7 +14,7 @@ import { useMayUsePool } from "./useMayUsePool";
  */
 export function PoolWaitingCard() {
   const { t } = useTranslation();
-  const mayUsePool = useMayUsePool();
+  const mayUsePool = useMay()(Permission.USE_POOL);
   const summary = useGetPoolSummary({ query: { enabled: mayUsePool } });
   const unhandled = useGetInboxSummary().data?.unhandledShared ?? 0;
 

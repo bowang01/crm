@@ -43,12 +43,13 @@ import {
 } from "../api/generated/endpoints/message-template-controller/message-template-controller";
 import { useSendEmail } from "../api/generated/endpoints/sent-message-controller/sent-message-controller";
 import { useGetMySignature } from "../api/generated/endpoints/signature-controller/signature-controller";
-import type {
-  ConversationResponse,
-  ListConversationsFilter,
-  ListConversationsList,
-  MessageAttachmentResponse,
-  ThreadMessage,
+import {
+  type ConversationResponse,
+  type ListConversationsFilter,
+  type ListConversationsList,
+  type MessageAttachmentResponse,
+  Permission,
+  type ThreadMessage,
 } from "../api/generated/model";
 import { useGetMailbox } from "../api/generated/endpoints/mailbox-connection-controller/mailbox-connection-controller";
 import { apiErrorKey } from "../api/http";
@@ -66,7 +67,7 @@ import { MailAttachments } from "./MailAttachments";
 import classes from "./Thread.module.css";
 import { MailBody } from "./MailBody";
 import { recordPath, replyRecord, replySubject } from "./thread";
-import { useMayUseInbox } from "./useMayUseInbox";
+import { useMay } from "../shared/permissions/useMay";
 
 const FILTERS: ListConversationsFilter[] = ["ALL", "UNREAD", "UNKNOWN"];
 
@@ -79,7 +80,7 @@ export function InboxPage() {
   const { t } = useTranslation();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
-  const mayUseShared = useMayUseInbox();
+  const mayUseShared = useMay()(Permission.USE_INBOX);
   const list: ListConversationsList =
     mayUseShared && params.get("list") === "SHARED" ? "SHARED" : "ASSIGNED";
   const [filter, setFilter] = useState<ListConversationsFilter>("ALL");
@@ -247,7 +248,7 @@ function ConversationView({ id, back }: { id: string; back: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const mayUseShared = useMayUseInbox();
+  const mayUseShared = useMay()(Permission.USE_INBOX);
   const conversation = useGetConversation(id);
   const failed = (error: unknown) => {
     notifications.show({ color: "red", message: t(apiErrorKey(error)) });

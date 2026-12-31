@@ -1,8 +1,8 @@
 import { ArrowLeftRight, FileText } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import type { LeadResponse } from "../api/generated/model";
+import { useMayHandOver } from "../shared/permissions/useMay";
 import { QuoteBuilderModal } from "../quotes/QuoteBuilderModal";
 import { RailButton, RecordActionRail } from "../work/RecordActionRail";
 import { HandOverLeadModal } from "./LeadModals";
@@ -10,8 +10,7 @@ import { HandOverLeadModal } from "./LeadModals";
 /** What can be done for a lead beside its page: the common actions, and a quote and a hand-over while it is open. */
 export function LeadActionRail({ lead, closed }: { lead: LeadResponse; closed: boolean }) {
   const { t } = useTranslation();
-  const role = useGetSession().data?.currentTenant?.role;
-  const mayHandOver = role !== undefined && (role.admin || role.handOverScope !== "NONE");
+  const mayHandOver = useMayHandOver();
   const [dialog, setDialog] = useState<"quote" | "handOver">();
   const close = () => {
     setDialog(undefined);

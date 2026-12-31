@@ -3,6 +3,7 @@ package nz.co.fernwork.crm.shared.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.security.AccessScope;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
@@ -26,15 +27,7 @@ class AccessScopeParametersTests {
     private static void bind(UUID sessionTenant, AccessScope scope, Optional<UUID> team) {
         TenantContext.bind(sessionTenant);
         CurrentMember member = new CurrentMember(
-                USER,
-                TENANT,
-                UUID.randomUUID(),
-                false,
-                scope,
-                scope,
-                HandOverScope.NONE,
-                new CurrentMember.RoleSwitches(false, false, false, false, false, false, false, false, false),
-                team);
+                USER, TENANT, UUID.randomUUID(), false, scope, scope, HandOverScope.NONE, Set.of(), team);
         CurrentUser.bind(USER, Optional.of(member));
     }
 

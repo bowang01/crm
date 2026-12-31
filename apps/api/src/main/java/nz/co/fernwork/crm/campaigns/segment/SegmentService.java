@@ -20,6 +20,7 @@ import nz.co.fernwork.crm.settings.spi.SettingsLinkService;
 import nz.co.fernwork.crm.shared.security.AccessScope;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -66,7 +67,7 @@ public class SegmentService {
 
     @Transactional(readOnly = true)
     public PageResponse<SegmentResponse> list(PageParams page, Optional<String> q) {
-        CurrentMember member = currentUser.requireCampaignUser();
+        CurrentMember member = currentUser.require(Permission.USE_CAMPAIGNS);
         PageResponse<Segment> segments = segmentQueries.list(page, q);
         return new PageResponse<>(
                 segments.items().stream()
@@ -79,19 +80,19 @@ public class SegmentService {
 
     @Transactional(readOnly = true)
     public SegmentResponse get(UUID id) {
-        return response(find(id), currentUser.requireCampaignUser());
+        return response(find(id), currentUser.require(Permission.USE_CAMPAIGNS));
     }
 
     /** The numbers for a rule that is being written. */
     @Transactional(readOnly = true)
     public AudienceResponse preview(SegmentRuleRequest request) {
-        CurrentMember member = currentUser.requireCampaignUser();
+        CurrentMember member = currentUser.require(Permission.USE_CAMPAIGNS);
         return audience(rule(request), member);
     }
 
     @Transactional
     public SegmentResponse create(CreateSegmentRequest request) {
-        CurrentMember member = currentUser.requireCampaignUser();
+        CurrentMember member = currentUser.require(Permission.USE_CAMPAIGNS);
         String name = request.name().strip();
         if (segmentRepository.existsByName(name)) {
             throw new CrmException(ErrorCode.NAME_TAKEN);
@@ -104,7 +105,7 @@ public class SegmentService {
 
     @Transactional
     public SegmentResponse update(UUID id, UpdateSegmentRequest request) {
-        CurrentMember member = currentUser.requireCampaignUser();
+        CurrentMember member = currentUser.require(Permission.USE_CAMPAIGNS);
         Segment segment = find(id);
         segment.checkVersion(request.version());
         String name = request.name().strip();
@@ -118,7 +119,7 @@ public class SegmentService {
 
     @Transactional
     public void delete(UUID id) {
-        CurrentMember member = currentUser.requireCampaignUser();
+        CurrentMember member = currentUser.require(Permission.USE_CAMPAIGNS);
         Segment segment = segmentRepository.lock(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         // A reference from any campaign in the tenant protects the shared segment.
         if (jdbcClient

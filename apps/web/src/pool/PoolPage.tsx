@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Group, Loader, Select, Stack, Text, TextInput } from "@mantine/core";
+import { Alert, Badge, Button, Group, Select, Stack, Text, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
@@ -9,7 +9,6 @@ import { fromDesktop, fromLaptop, fromTablet } from "../shared/responsive";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { useListEnquiryTypes } from "../api/generated/endpoints/enquiry-type-controller/enquiry-type-controller";
 import { useClaimPoolEnquiry } from "../api/generated/endpoints/lead-controller/lead-controller";
 import { useListLeadSources } from "../api/generated/endpoints/lead-source-controller/lead-source-controller";
@@ -25,18 +24,18 @@ import { PageHeader } from "../shared/ui/PageHeader";
 import { useSelectState } from "../customers/selectState";
 import { refreshLeads } from "../leads/leadCache";
 import { useFormatDateTime } from "../shared/format";
-import { useMayUsePool } from "./useMayUsePool";
 
 const PAGE_SIZE = 20;
 
-/** Enquiries from website forms and platforms that nobody has taken yet, the newest first. */
+/**
+ * Enquiries from website forms and platforms that nobody has taken yet, the newest first. Behind RequirePermission
+ * USE_POOL in routes.tsx.
+ */
 export function PoolPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const formatDateTime = useFormatDateTime();
-  const sessionLoading = useGetSession().isPending;
-  const mayUsePool = useMayUsePool();
   const [search, setSearch] = useState("");
   const [q] = useDebouncedValue(search.trim(), 300);
   const [sourceId, setSourceId] = useState<string | null>(null);
@@ -49,7 +48,7 @@ export function PoolPage() {
     ...(sourceId !== null ? { sourceId } : {}),
     ...(enquiryTypeId !== null ? { enquiryTypeId } : {}),
   };
-  const enquiries = useListPoolEnquiries(params, { query: { enabled: mayUsePool } });
+  const enquiries = useListPoolEnquiries(params);
   const sources = useListLeadSources({ pageSize: 100 });
   const enquiryTypes = useListEnquiryTypes({ pageSize: 100 });
   const selectState = useSelectState();
@@ -92,14 +91,6 @@ export function PoolPage() {
       set(value);
       setPage(1);
     };
-
-  // The role is known only when the session has loaded: no error flash on a refresh
-  if (sessionLoading) {
-    return <Loader size="sm" aria-label={t("common.loading")} />;
-  }
-  if (!mayUsePool) {
-    return <Alert color="yellow">{t("errors.FORBIDDEN")}</Alert>;
-  }
 
   const askToDiscard = (enquiry: PoolEnquiryResponse) => {
     modals.openConfirmModal({

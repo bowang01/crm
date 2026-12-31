@@ -59,6 +59,20 @@ public class AuditLogService {
                 new AuditLog(userId, AuditAction.CORRECTION, entityType, entityId, details, clock.instant()));
     }
 
+    /**
+     * A role added or changed, or a member given another role; entityType is the table name (roles,
+     * tenant_memberships). {@code fields} are names of fixed fields such as "permissions", never values; they are not
+     * escaped, so they must come from the code.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordPermissionChange(UUID userId, String entityType, UUID entityId, List<String> fields) {
+        String details = fields.stream()
+                .map(field -> "\"" + field + "\"")
+                .collect(Collectors.joining(",", "{\"fields\":[", "]}"));
+        auditLogRepository.save(
+                new AuditLog(userId, AuditAction.PERMISSION_CHANGE, entityType, entityId, details, clock.instant()));
+    }
+
     /** A CSV file imported: how many rows were added and how many failed. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordImport(UUID userId, UUID importJobId, int imported, int failed) {

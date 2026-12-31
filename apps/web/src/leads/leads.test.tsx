@@ -105,7 +105,12 @@ function managerSession(): SessionResponse {
     ...session,
     currentTenant: {
       ...tenant,
-      role: { ...tenant.role, name: "Manager", scope: "TEAM", canCorrectStage: true },
+      role: {
+        ...tenant.role,
+        name: "Manager",
+        scope: "TEAM",
+        permissions: [...tenant.role.permissions, "CORRECT_STAGE"],
+      },
     },
   };
 }

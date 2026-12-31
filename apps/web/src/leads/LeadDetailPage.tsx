@@ -42,8 +42,8 @@ import {
   useMarkLeadPrivacyNotified,
 } from "../api/generated/endpoints/lead-controller/lead-controller";
 import { useListStages } from "../api/generated/endpoints/lifecycle-stage-controller/lifecycle-stage-controller";
-import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
-import type { LeadResponse } from "../api/generated/model";
+import { type LeadResponse, Permission } from "../api/generated/model";
+import { useMay } from "../shared/permissions/useMay";
 import { apiErrorKey } from "../api/http";
 import { PrivacyPendingBadge } from "../customers/CustomerTags";
 import { RecordWork } from "../work/RecordWork";
@@ -71,7 +71,7 @@ export function LeadDetailPage() {
   const { id = "" } = useParams();
   const lead = useGetLead(id);
   const stages = useListStages({ kind: "LEAD" });
-  const role = useGetSession().data?.currentTenant?.role;
+  const may = useMay();
   const [dialog, setDialog] = useState<Dialog>();
 
   const back = (
@@ -104,10 +104,9 @@ export function LeadDetailPage() {
   const stageList: StageLike[] = stages.data ?? [];
   const closed = isClosed(data.stage);
   const closing = stageList.find((stage) => stage.outcome === closingOutcome(data.hasQuote));
-  const mayCorrect = role !== undefined && (role.admin || role.canCorrectStage);
+  const mayCorrect = may(Permission.CORRECT_STAGE);
   const targets = correctionTargets(stageList, data.stage.id, data.hasQuote);
-  const mayDelete =
-    role !== undefined && (role.admin || role.canDelete) && data.stage.outcome !== "WON";
+  const mayDelete = may(Permission.DELETE_RECORDS) && data.stage.outcome !== "WON";
   const hasMenu = !closed || (mayCorrect && targets.length > 0) || mayDelete;
 
   return (

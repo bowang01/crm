@@ -26,6 +26,12 @@ interface MembershipRepository extends Repository<TenantMembership, UUID> {
     @Query("select m from TenantMembership m where m.userId = :userId and m.status = :status")
     Optional<TenantMembership> findAndLockByUserId(UUID userId, MembershipStatus status);
 
+    /** Active members with the fixed Admin role and an active account, besides this user. */
+    @Query("select count(m) from TenantMembership m join Role role on role.id = m.roleId"
+            + " join UserAccount account on account.id = m.userId"
+            + " where role.admin = true and m.status = :status and account.active = true and m.userId <> :userId")
+    long countAdminsOtherThan(UUID userId, MembershipStatus status);
+
     void flush();
 
     /** Without the version, so a sign-in never conflicts with an admin editing the membership. */

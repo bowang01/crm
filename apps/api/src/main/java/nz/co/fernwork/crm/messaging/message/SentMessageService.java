@@ -27,6 +27,7 @@ import nz.co.fernwork.crm.sales.spi.WorkRecordService.Subject;
 import nz.co.fernwork.crm.sales.spi.WorkRecordService.WorkRecord;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -187,7 +188,7 @@ public class SentMessageService {
      * invoice is sent from its record only.
      */
     private SentMessageResponse replyWithoutRecord(SendEmailRequest request, UUID conversationId) {
-        CurrentMember member = currentUser.requireInboxUser();
+        CurrentMember member = currentUser.require(Permission.USE_INBOX);
         if (orEmpty(request.quoteId()).isPresent()
                 || orEmpty(request.invoiceId()).isPresent()) {
             throw new CrmException(ErrorCode.VALIDATION_FAILED, "A quote or an invoice is sent from its record");

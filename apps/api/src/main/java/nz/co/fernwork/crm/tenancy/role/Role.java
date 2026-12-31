@@ -5,11 +5,23 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
 import nz.co.fernwork.crm.shared.security.AccessScope;
 import nz.co.fernwork.crm.shared.security.HandOverScope;
+import nz.co.fernwork.crm.shared.security.Permission;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
 
-/** A role of one tenant: its access scope and switches. Admin is fixed and can do everything. */
+/**
+ * A role of one tenant: its three reaches and the feature blocks it opens (docs/domain-model.md, "Members, teams and
+ * roles"). Admin is fixed and can do everything; its permissions stay empty, because the admin flag allows all.
+ */
 @Entity
 @Table(name = "roles")
 public class Role extends BaseEntity {
@@ -32,79 +44,138 @@ public class Role extends BaseEntity {
     @Column(name = "hand_over_scope", nullable = false, length = 30)
     private HandOverScope handOverScope;
 
-    @Column(name = "can_use_pool", nullable = false)
-    private boolean canUsePool;
-
-    @Column(name = "can_use_campaigns", nullable = false)
-    private boolean canUseCampaigns;
-
-    @Column(name = "can_correct_stage", nullable = false)
-    private boolean canCorrectStage;
-
-    @Column(name = "can_delete", nullable = false)
-    private boolean canDelete;
-
-    @Column(name = "can_manage_settings", nullable = false)
-    private boolean canManageSettings;
-
-    @Column(name = "can_manage_members", nullable = false)
-    private boolean canManageMembers;
-
-    @Column(name = "can_use_inbox", nullable = false)
-    private boolean canUseInbox;
-
-    @Column(name = "can_create_invoices", nullable = false)
-    private boolean canCreateInvoices;
-
-    @Column(name = "can_record_payments", nullable = false)
-    private boolean canRecordPayments;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "permissions", nullable = false, length = 40)
+    private Set<Permission> permissions = new HashSet<>();
 
     protected Role() {}
 
-    private Role(String name, boolean admin, AccessScope scope, AccessScope createScope, HandOverScope handOverScope) {
+    private Role(
+            String name,
+            boolean admin,
+            AccessScope scope,
+            AccessScope createScope,
+            HandOverScope handOverScope,
+            Set<Permission> permissions) {
         this.name = name;
         this.admin = admin;
         this.scope = scope;
         this.createScope = createScope;
         this.handOverScope = handOverScope;
+        this.permissions = new HashSet<>(permissions);
     }
 
     static Role salesRep() {
-        Role role = new Role("Sales rep", false, AccessScope.OWN, AccessScope.OWN, HandOverScope.TEAM);
-        role.canUsePool = true;
-        role.canUseInbox = true;
-        role.canUseCampaigns = true;
-        role.canDelete = true;
-        return role;
+        return new Role(
+                "Sales rep",
+                false,
+                AccessScope.OWN,
+                AccessScope.OWN,
+                HandOverScope.TEAM,
+                EnumSet.of(
+                        Permission.USE_POOL,
+                        Permission.USE_INBOX,
+                        Permission.USE_CAMPAIGNS,
+                        Permission.DELETE_RECORDS));
     }
 
     static Role manager() {
-        Role role = new Role("Manager", false, AccessScope.TEAM, AccessScope.TEAM, HandOverScope.TEAM);
-        role.canUsePool = true;
-        role.canUseInbox = true;
-        role.canUseCampaigns = true;
-        role.canCorrectStage = true;
-        role.canDelete = true;
-        role.canCreateInvoices = true;
-        role.canRecordPayments = true;
-        return role;
+        return new Role(
+                "Manager",
+                false,
+                AccessScope.TEAM,
+                AccessScope.TEAM,
+                HandOverScope.TEAM,
+                EnumSet.of(
+                        Permission.USE_POOL,
+                        Permission.USE_INBOX,
+                        Permission.USE_CAMPAIGNS,
+                        Permission.CORRECT_STAGE,
+                        Permission.DELETE_RECORDS,
+                        Permission.CREATE_INVOICES,
+                        Permission.RECORD_PAYMENTS));
     }
 
     static Role administrator() {
-        Role role = new Role("Admin", true, AccessScope.ALL, AccessScope.ALL, HandOverScope.ALL);
-        role.canUsePool = true;
-        role.canUseInbox = true;
-        role.canUseCampaigns = true;
-        role.canCorrectStage = true;
-        role.canDelete = true;
-        role.canManageSettings = true;
-        role.canManageMembers = true;
-        role.canCreateInvoices = true;
-        role.canRecordPayments = true;
-        return role;
+        return new Role(
+                "Admin", true, AccessScope.ALL, AccessScope.ALL, HandOverScope.ALL, EnumSet.noneOf(Permission.class));
+    }
+
+    /** A new role with this name and everything else of this one, so only the differences need a change. */
+    Role copyAs(String newName) {
+        // The copy of Admin is an ordinary role that may do everything an admin may, but can be changed
+        Set<Permission> copied = admin ? EnumSet.allOf(Permission.class) : permissions;
+        return new Role(newName, false, scope, createScope, handOverScope, copied);
+    }
+
+    /**
+     * The name, reaches and permissions; FORBIDDEN for the fixed Admin role. Returns the names of the fields that
+     * changed, for the audit log (no values).
+     */
+    List<String> change(
+            String newName,
+            AccessScope newScope,
+            AccessScope newCreateScope,
+            HandOverScope newHandOverScope,
+            Set<Permission> newPermissions) {
+        requireNotAdmin();
+        List<String> changed = new ArrayList<>();
+        if (!name.equals(newName)) {
+            changed.add("name");
+        }
+        if (scope != newScope) {
+            changed.add("scope");
+        }
+        if (createScope != newCreateScope) {
+            changed.add("createScope");
+        }
+        if (handOverScope != newHandOverScope) {
+            changed.add("handOverScope");
+        }
+        if (!permissions.equals(newPermissions)) {
+            changed.add("permissions");
+        }
+        name = newName;
+        scope = newScope;
+        createScope = newCreateScope;
+        handOverScope = newHandOverScope;
+        permissions = new HashSet<>(newPermissions);
+        return List.copyOf(changed);
+    }
+
+    /** Soft delete; whether a member still uses the role is checked before. FORBIDDEN for Admin. */
+    void delete(Instant now) {
+        requireNotAdmin();
+        markDeleted(now);
+    }
+
+    private void requireNotAdmin() {
+        if (admin) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
     }
 
     public String getName() {
         return name;
+    }
+
+    public boolean isAdmin() {
+        return admin;
+    }
+
+    public AccessScope getScope() {
+        return scope;
+    }
+
+    public AccessScope getCreateScope() {
+        return createScope;
+    }
+
+    public HandOverScope getHandOverScope() {
+        return handOverScope;
+    }
+
+    public Set<Permission> getPermissions() {
+        return Set.copyOf(permissions);
     }
 }

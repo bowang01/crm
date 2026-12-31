@@ -2,7 +2,9 @@ package nz.co.fernwork.crm.shared.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -10,8 +12,7 @@ class CurrentMemberTests {
 
     private static final UUID ME = UUID.randomUUID();
     private static final UUID TEAM = UUID.randomUUID();
-    private static final CurrentMember.RoleSwitches NONE =
-            new CurrentMember.RoleSwitches(false, false, false, false, false, false, false, false, false);
+    private static final Set<Permission> NONE = Set.of();
 
     private static CurrentMember member(AccessScope createScope, Optional<UUID> team) {
         return new CurrentMember(
@@ -112,33 +113,34 @@ class CurrentMemberTests {
         assertThat(admin.mayHandOverTo(UUID.randomUUID(), Optional.empty())).isTrue();
     }
 
-    @Test
-    void deletingNeedsTheSwitchOrAdmin() {
-        CurrentMember.RoleSwitches canDelete =
-                new CurrentMember.RoleSwitches(false, false, false, true, false, false, false, false, false);
-        CurrentMember withSwitch = new CurrentMember(
+    private static CurrentMember withPermissions(boolean admin, Set<Permission> permissions) {
+        return new CurrentMember(
                 ME,
                 UUID.randomUUID(),
                 UUID.randomUUID(),
-                false,
+                admin,
                 AccessScope.OWN,
                 AccessScope.OWN,
                 HandOverScope.NONE,
-                canDelete,
+                permissions,
                 Optional.empty());
-        CurrentMember admin = new CurrentMember(
-                ME,
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                true,
-                AccessScope.ALL,
-                AccessScope.ALL,
-                HandOverScope.ALL,
-                NONE,
-                Optional.empty());
+    }
 
-        assertThat(member(AccessScope.OWN, Optional.empty()).mayDelete()).isFalse();
-        assertThat(withSwitch.mayDelete()).isTrue();
-        assertThat(admin.mayDelete()).isTrue();
+    @Test
+    void aFeatureBlockNeedsItsPermission() {
+        CurrentMember member = withPermissions(false, EnumSet.of(Permission.DELETE_RECORDS));
+
+        assertThat(member.may(Permission.DELETE_RECORDS)).isTrue();
+        assertThat(member.may(Permission.USE_POOL)).isFalse();
+        assertThat(withPermissions(false, NONE).may(Permission.DELETE_RECORDS)).isFalse();
+    }
+
+    @Test
+    void anAdminMayUseEveryFeatureBlockWithoutPermissions() {
+        CurrentMember admin = withPermissions(true, NONE);
+
+        for (Permission permission : Permission.values()) {
+            assertThat(admin.may(permission)).isTrue();
+        }
     }
 }

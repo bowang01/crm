@@ -356,7 +356,7 @@ describe("customers", () => {
           ...session,
           currentTenant: {
             ...tenant,
-            role: { ...tenant.role, handOverScope: "NONE", canDelete: false },
+            role: { ...tenant.role, handOverScope: "NONE", permissions: [] },
           },
         },
       },

@@ -191,11 +191,15 @@ describe("pool page", () => {
 
   it("is closed to roles without the switch and hidden in the menu", async () => {
     const session = sessionIn(abc, [abc]);
-    if (session.currentTenant) session.currentTenant.role.canUsePool = false;
+    if (session.currentTenant) {
+      session.currentTenant.role.permissions = session.currentTenant.role.permissions.filter(
+        (permission) => permission !== "USE_POOL",
+      );
+    }
     mockApi({ ...common, "GET /api/v1/session": { body: session } });
     renderApp("/pool");
 
-    expect(await screen.findByText("Your role does not allow this.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No access" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Pool" })).not.toBeInTheDocument();
   });
 });
@@ -220,7 +224,10 @@ describe("source settings", () => {
   const admin = () => {
     const session = sessionIn(abc, [abc]);
     if (session.currentTenant) {
-      session.currentTenant.role.canManageSettings = true;
+      session.currentTenant.role.permissions = [
+        ...session.currentTenant.role.permissions,
+        "MANAGE_SETTINGS",
+      ];
     }
     return session;
   };

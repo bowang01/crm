@@ -15,6 +15,7 @@ import nz.co.fernwork.crm.sales.spi.CustomerImportService.RowProblem;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -129,7 +130,7 @@ public class ImportJobService {
 
     private CurrentMember requireMayImport() {
         CurrentMember member = currentUser.requireMember();
-        if (!member.mayManageSettings()) {
+        if (!member.may(Permission.MANAGE_SETTINGS)) {
             throw new CrmException(ErrorCode.FORBIDDEN);
         }
         return member;

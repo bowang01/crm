@@ -10,9 +10,9 @@ import {
   useDeleteReview,
   useGetReview,
 } from "../api/generated/endpoints/review-controller/review-controller";
-import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { apiErrorKey } from "../api/http";
 import { useFormatDate } from "../shared/format";
+import { useIsAdmin } from "../shared/permissions/useMay";
 
 /** Where the customer's review of a project stands, and the button that asks for one (docs/adr/0010). */
 export function ReviewPanel({ projectId }: { projectId: string }) {
@@ -22,7 +22,7 @@ export function ReviewPanel({ projectId }: { projectId: string }) {
   const review = useGetReview(projectId);
   // A review that was never asked for has no date.
   const reviewDate = review.data?.answeredAt ?? review.data?.requestedAt;
-  const isAdmin = useGetSession().data?.currentTenant?.role.admin === true;
+  const isAdmin = useIsAdmin();
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: getGetReviewQueryKey(projectId) });
   const onError = (error: unknown) => {

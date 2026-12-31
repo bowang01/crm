@@ -20,6 +20,7 @@ import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveCompanyProfileRequest;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveCustomerLifecycleSettingsRequest;
 import nz.co.fernwork.crm.settings.tenantsettings.dto.SaveDeliverySettingsRequest;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.spi.TenantProfileService;
@@ -65,7 +66,7 @@ public class TenantSettingsService {
      */
     @Transactional
     public CompanyProfileResponse saveProfile(SaveCompanyProfileRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         tenantProfileService.renameCurrent(request.name().strip());
         TenantSettings settings = findAndLockCurrent();
         settings.checkVersion(request.version());
@@ -110,7 +111,7 @@ public class TenantSettingsService {
 
     @Transactional
     public BillingSettingsResponse saveBilling(SaveBillingSettingsRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         TenantSettings settings = findAndLockCurrent();
         settings.checkVersion(request.version());
         settings.changeBilling(new Billing(
@@ -138,7 +139,7 @@ public class TenantSettingsService {
      */
     @Transactional
     public CustomerLifecycleSettingsResponse saveCustomerLifecycle(SaveCustomerLifecycleSettingsRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         if (!lifecycleStageService.lockStageOfKind(request.newCustomerStageId(), StageKind.CUSTOMER)
                 || !lifecycleStageService.lockStageOfKind(request.wonCustomerStageId(), StageKind.CUSTOMER)) {
             throw new CrmException(ErrorCode.VALIDATION_FAILED, "Not a customer status of the tenant");
@@ -163,7 +164,7 @@ public class TenantSettingsService {
 
     @Transactional
     public DeliverySettingsResponse saveDelivery(SaveDeliverySettingsRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         TenantSettings settings = findAndLockCurrent();
         settings.checkVersion(request.version());
         settings.changeDelivery(
