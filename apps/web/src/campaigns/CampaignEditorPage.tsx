@@ -17,14 +17,11 @@ import { apiErrorKey } from "../api/http";
 import { useFormatDateTime } from "../shared/format";
 import { CampaignForm } from "./CampaignForm";
 import { CampaignRecipients } from "./CampaignRecipients";
-import { useMayUseCampaigns } from "./useMayUseCampaigns";
 
+/** Behind RequirePermission USE_CAMPAIGNS in routes.tsx. */
 export function CampaignEditorPage() {
   const { id } = useParams();
   const { t } = useTranslation();
-  const allowed = useMayUseCampaigns();
-
-  if (!allowed) return <Alert color="yellow">{t("errors.FORBIDDEN")}</Alert>;
 
   return (
     <Stack gap="lg">

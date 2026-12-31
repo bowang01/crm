@@ -1,9 +1,10 @@
 package nz.co.fernwork.crm.shared.security;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
-/** The signed-in user inside the current tenant: their membership, role, role switches and team. */
+/** The signed-in user inside the current tenant: their membership, role, its permissions and team. */
 public record CurrentMember(
         UUID userId,
         UUID tenantId,
@@ -12,20 +13,17 @@ public record CurrentMember(
         AccessScope scope,
         AccessScope createScope,
         HandOverScope handOverScope,
-        RoleSwitches switches,
+        Set<Permission> permissions,
         Optional<UUID> teamId) {
 
-    /** The switches of a role on top of its scope (docs/domain-model.md, "Data access scope"). */
-    public record RoleSwitches(
-            boolean canUsePool,
-            boolean canUseCampaigns,
-            boolean canCorrectStage,
-            boolean canDelete,
-            boolean canManageSettings,
-            boolean canManageMembers,
-            boolean canUseInbox,
-            boolean canCreateInvoices,
-            boolean canRecordPayments) {}
+    public CurrentMember {
+        permissions = Set.copyOf(permissions);
+    }
+
+    /** Whether the role opens this feature block: admins always, other roles when they have the permission. */
+    public boolean may(Permission permission) {
+        return admin || permissions.contains(permission);
+    }
 
     /**
      * Whether the member may create records for this colleague (the role's "create for" reach): ALL for
@@ -51,50 +49,5 @@ public record CurrentMember(
             case ALL -> true;
             case TEAM -> colleagueId.equals(userId) || (teamId.isPresent() && teamId.equals(colleagueTeamId));
         };
-    }
-
-    /** Admins can do everything; other roles need the switch. */
-    public boolean mayManageSettings() {
-        return admin || switches.canManageSettings();
-    }
-
-    /** The pool of enquiries: admins always, other roles with the switch "use the pool". */
-    public boolean mayUsePool() {
-        return admin || switches.canUsePool();
-    }
-
-    /** Managing members (for now: pausing their automatic pool assignments): admins always, others with the switch. */
-    public boolean mayManageMembers() {
-        return admin || switches.canManageMembers();
-    }
-
-    /** Segments and campaigns: admins always, other roles with the switch "use campaigns". */
-    public boolean mayUseCampaigns() {
-        return admin || switches.canUseCampaigns();
-    }
-
-    /** The inbox of received mail: admins always, other roles with the switch "use the inbox". */
-    public boolean mayUseInbox() {
-        return admin || switches.canUseInbox();
-    }
-
-    /** Making invoices in Xero from a project: admins always, other roles with the switch "create invoices". */
-    public boolean mayCreateInvoices() {
-        return admin || switches.canCreateInvoices();
-    }
-
-    /** Booking payments on invoices in Xero: admins always, other roles with the switch "record payments". */
-    public boolean mayRecordPayments() {
-        return admin || switches.canRecordPayments();
-    }
-
-    /** Correcting a lead stage: admins always, other roles with the switch "correct". */
-    public boolean mayCorrectStage() {
-        return admin || switches.canCorrectStage();
-    }
-
-    /** Deleting leads and customers: admins always, other roles with the switch "delete". */
-    public boolean mayDelete() {
-        return admin || switches.canDelete();
     }
 }

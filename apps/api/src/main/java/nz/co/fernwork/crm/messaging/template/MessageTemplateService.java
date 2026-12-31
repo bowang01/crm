@@ -15,6 +15,7 @@ import nz.co.fernwork.crm.sales.spi.WorkRecordService.WorkRecord;
 import nz.co.fernwork.crm.settings.spi.QuoteLetterheadService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -67,7 +68,7 @@ public class MessageTemplateService {
 
     @Transactional
     public MessageTemplateResponse create(CreateMessageTemplateRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         String name = request.name().strip();
         if (messageTemplateRepository.existsByName(request.channel(), name)) {
             throw new CrmException(ErrorCode.NAME_TAKEN);
@@ -80,7 +81,7 @@ public class MessageTemplateService {
 
     @Transactional
     public MessageTemplateResponse update(UUID id, UpdateMessageTemplateRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         MessageTemplate template = find(id);
         template.checkVersion(request.version());
         String name = request.name().strip();
@@ -94,7 +95,7 @@ public class MessageTemplateService {
 
     @Transactional
     public void delete(UUID id) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         find(id).delete(clock.instant());
         messageTemplateRepository.flush();
     }
@@ -105,7 +106,7 @@ public class MessageTemplateService {
      */
     @Transactional(readOnly = true)
     public FilledTemplateResponse fillWithoutRecord(UUID id, String personName) {
-        CurrentMember member = currentUser.requireInboxUser();
+        CurrentMember member = currentUser.require(Permission.USE_INBOX);
         MessageTemplateRow template =
                 messageTemplateQueries.find(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         return filled(

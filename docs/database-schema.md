@@ -245,24 +245,18 @@ Unique: (tenant_id).
 
 ### roles
 
-| Column              | Type         | Null | Notes                                                                                        |
-| ------------------- | ------------ | ---- | -------------------------------------------------------------------------------------------- |
-| name                | varchar(100) | no   | Unique per tenant                                                                            |
-| is_admin            | boolean      | no   | The fixed Admin role: can do everything, cannot be changed or deleted. One per tenant        |
-| scope               | varchar(30)  | no   | OWN, TEAM, ALL: which leads, projects and customers members see and edit                     |
-| create_scope        | varchar(30)  | no   | OWN, TEAM, ALL: for whom they may create leads                                               |
-| hand_over_scope     | varchar(30)  | no   | NONE, TEAM, ALL: to whom they may hand over work                                             |
-| can_use_pool        | boolean      | no   |                                                                                              |
-| can_use_campaigns   | boolean      | no   |                                                                                              |
-| can_correct_stage   | boolean      | no   |                                                                                              |
-| can_delete          | boolean      | no   | Delete leads and customers                                                                   |
-| can_manage_settings | boolean      | no   | Business settings, lifecycles, sources, price list, templates                                |
-| can_manage_members  | boolean      | no   | Invite members, change their role and team, deactivate. Giving the Admin role needs is_admin |
-| can_create_invoices | boolean      | no   | Make invoices in Xero from a project (ADR 0009). Default false                               |
-| can_record_payments | boolean      | no   | Record payments on invoices, booked in Xero (ADR 0009). Default false                        |
+| Column          | Type          | Null | Notes                                                                                                                                                                                                                           |
+| --------------- | ------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| name            | varchar(100)  | no   | Unique per tenant                                                                                                                                                                                                               |
+| is_admin        | boolean       | no   | The fixed Admin role: can do everything, cannot be changed or deleted. One per tenant                                                                                                                                           |
+| scope           | varchar(30)   | no   | OWN, TEAM, ALL: which leads, projects and customers members see and edit                                                                                                                                                        |
+| create_scope    | varchar(30)   | no   | OWN, TEAM, ALL: for whom they may create leads                                                                                                                                                                                  |
+| hand_over_scope | varchar(30)   | no   | NONE, TEAM, ALL: to whom they may hand over work                                                                                                                                                                                |
+| permissions     | varchar(40)[] | no   | The feature blocks members may use (V39): USE_POOL, USE_INBOX, USE_CAMPAIGNS, CORRECT_STAGE, DELETE_RECORDS, MANAGE_SETTINGS, MANAGE_MEMBERS, CREATE_INVOICES, RECORD_PAYMENTS. Empty for Admin, which may do everything anyway |
 
-- Unique: (tenant_id) where is_admin.
+- Unique: (tenant_id) where is_admin; (tenant_id, lower(name)), names are unique per tenant with case ignored (V39).
 - A role used by a membership or invitation cannot be deleted.
+- V39 replaced the nine boolean columns can_use_pool, can_use_campaigns, can_correct_stage, can_delete, can_manage_settings, can_manage_members, can_use_inbox, can_create_invoices and can_record_payments with permissions; a new feature block is one more value and a backfill, not a column.
 
 ### tenant_memberships
 

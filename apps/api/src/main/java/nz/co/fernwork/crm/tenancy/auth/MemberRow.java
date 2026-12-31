@@ -1,10 +1,13 @@
 package nz.co.fernwork.crm.tenancy.auth;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.security.AccessScope;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.HandOverScope;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.tenancy.auth.dto.SessionResponse;
 
 /** One active membership with its tenant, role and team, as the session query selects it. */
@@ -21,15 +24,7 @@ record MemberRow(
         AccessScope scope,
         AccessScope createScope,
         HandOverScope handOverScope,
-        boolean canUsePool,
-        boolean canUseCampaigns,
-        boolean canCorrectStage,
-        boolean canDelete,
-        boolean canManageSettings,
-        boolean canManageMembers,
-        boolean canUseInbox,
-        boolean canCreateInvoices,
-        boolean canRecordPayments,
+        Set<Permission> permissions,
         UUID membershipTeamId,
         UUID teamId,
         String teamName,
@@ -37,16 +32,6 @@ record MemberRow(
 
     CurrentMember toCurrentMember() {
         // The team id of the membership itself, also when the team row is no longer visible
-        CurrentMember.RoleSwitches switches = new CurrentMember.RoleSwitches(
-                canUsePool,
-                canUseCampaigns,
-                canCorrectStage,
-                canDelete,
-                canManageSettings,
-                canManageMembers,
-                canUseInbox,
-                canCreateInvoices,
-                canRecordPayments);
         return new CurrentMember(
                 userId,
                 tenantId,
@@ -55,27 +40,15 @@ record MemberRow(
                 scope,
                 createScope,
                 handOverScope,
-                switches,
+                Set.copyOf(permissions),
                 Optional.ofNullable(membershipTeamId));
     }
 
     SessionResponse.CurrentTenant toCurrentTenant() {
-        SessionResponse.Role role = new SessionResponse.Role(
-                roleId,
-                roleName,
-                admin,
-                scope,
-                createScope,
-                handOverScope,
-                canUsePool,
-                canUseCampaigns,
-                canCorrectStage,
-                canDelete,
-                canManageSettings,
-                canManageMembers,
-                canUseInbox,
-                canCreateInvoices,
-                canRecordPayments);
+        // Sorted like the enum, so the answer does not change from request to request
+        List<Permission> sorted = permissions.stream().sorted().toList();
+        SessionResponse.Role role =
+                new SessionResponse.Role(roleId, roleName, admin, scope, createScope, handOverScope, sorted);
         Optional<SessionResponse.Team> team =
                 Optional.ofNullable(teamId).map(id -> new SessionResponse.Team(id, teamName));
         return new SessionResponse.CurrentTenant(

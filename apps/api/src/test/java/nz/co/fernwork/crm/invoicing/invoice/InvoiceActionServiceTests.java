@@ -30,6 +30,7 @@ import nz.co.fernwork.crm.invoicing.provider.XeroInvoiceSettings.PaymentAccount;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.spi.TenantProfileService;
@@ -90,7 +91,7 @@ class InvoiceActionServiceTests {
         CurrentUser user = mock(CurrentUser.class);
         CurrentMember member = mock(CurrentMember.class);
         when(member.userId()).thenReturn(UUID.randomUUID());
-        when(user.requirePaymentRecorder()).thenReturn(member);
+        when(user.require(Permission.RECORD_PAYMENTS)).thenReturn(member);
         TenantProfileService profile = mock(TenantProfileService.class);
         when(profile.current()).thenReturn(new TenantProfileService.TenantProfile("ABC", "UTC", "NZD"));
         service = new InvoiceActionService(

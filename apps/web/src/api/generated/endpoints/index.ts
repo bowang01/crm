@@ -36,6 +36,7 @@ export * from './public-unsubscribe-controller/public-unsubscribe-controller';
 export * from './quote-controller/quote-controller';
 export * from './quote-package-controller/quote-package-controller';
 export * from './review-controller/review-controller';
+export * from './role-controller/role-controller';
 export * from './segment-controller/segment-controller';
 export * from './sent-message-controller/sent-message-controller';
 export * from './service-item-controller/service-item-controller';

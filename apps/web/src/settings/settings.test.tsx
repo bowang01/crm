@@ -17,7 +17,7 @@ function adminSession(): SessionResponse {
     ...session,
     currentTenant: {
       ...tenant,
-      role: { ...tenant.role, name: "Admin", admin: true, scope: "ALL", canManageSettings: true },
+      role: { ...tenant.role, name: "Admin", admin: true, scope: "ALL", permissions: [] },
     },
   };
 }
@@ -62,11 +62,7 @@ describe("business settings", () => {
     mockApi({ "GET /api/v1/session": { body: sessionIn(abc, [abc]) } });
     renderApp("/settings");
 
-    expect(
-      await screen.findByText(
-        "Only people whose role may change the business settings can open them.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Your role does not open any settings.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
   });
 

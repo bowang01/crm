@@ -8,7 +8,8 @@ import {
   useRetryInvoice,
   useSyncInvoices,
 } from "../api/generated/endpoints/invoice-controller/invoice-controller";
-import type { InvoiceResponse } from "../api/generated/model";
+import { type InvoiceResponse, Permission } from "../api/generated/model";
+import { useMay } from "../shared/permissions/useMay";
 import { apiErrorKey } from "../api/http";
 import { useFormatDay, useFormatMoney } from "../shared/format";
 import { refreshInvoices } from "./invoiceCache";
@@ -16,7 +17,6 @@ import { InvoiceActions } from "./InvoiceActions";
 import { InvoiceDocumentModal } from "./InvoiceDocumentModal";
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge";
 import { hasAmountDue } from "./statusChanges";
-import { useMayCreateInvoices } from "./useMayCreateInvoices";
 
 const FAILURE_CODES = [
   "RECONNECT_NEEDED",
@@ -66,7 +66,7 @@ export function InvoicesPanel({
   const queryClient = useQueryClient();
   const formatMoney = useFormatMoney();
   const formatDay = useFormatDay();
-  const mayCreate = useMayCreateInvoices();
+  const mayCreate = useMay()(Permission.CREATE_INVOICES);
   const [shown, setShown] = useState<InvoiceResponse>();
   const invoices = useListInvoices(
     { projectId: project.id, pageSize: 100 },

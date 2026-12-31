@@ -13,6 +13,7 @@ import nz.co.fernwork.crm.sales.spi.WorkRecordService;
 import nz.co.fernwork.crm.shared.mail.EmailSender.Attachment;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import org.springframework.data.domain.Limit;
@@ -88,7 +89,7 @@ public class MessageAttachmentService {
                     .orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
             if (message.getCustomerId().isEmpty()) {
                 // A reply whose conversation has no record yet follows the shared mailbox (docs/adr/0019)
-                if (!currentUser.requireMember().mayUseInbox()) {
+                if (!currentUser.requireMember().may(Permission.USE_INBOX)) {
                     throw new CrmException(ErrorCode.NOT_FOUND);
                 }
             } else if (workRecordService

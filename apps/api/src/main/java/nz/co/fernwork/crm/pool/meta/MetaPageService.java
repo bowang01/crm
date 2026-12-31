@@ -22,6 +22,7 @@ import nz.co.fernwork.crm.shared.crypto.Pkce;
 import nz.co.fernwork.crm.shared.crypto.TokenCipher;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import org.slf4j.Logger;
@@ -81,7 +82,7 @@ public class MetaPageService {
 
     @Transactional(readOnly = true)
     public MetaConnectionResponse status() {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         return response();
     }
 
@@ -95,7 +96,7 @@ public class MetaPageService {
     public record Started(String authorizationUrl, String state, String binding) {}
 
     public Started begin() {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         requireAvailable();
         String state = Pkce.randomToken();
         return new Started(metaClient.authorizationUrl(redirectUri(), state), state, binding());
@@ -107,7 +108,7 @@ public class MetaPageService {
      * again afterwards, because the admin may have removed the app on Facebook.
      */
     public void complete(String code, String binding) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         requireAvailable();
         if (!binding().equals(binding)) {
             // The admin switched to another business while at Facebook: the Pages are not theirs to give to this one
@@ -173,7 +174,7 @@ public class MetaPageService {
      * NEEDS_RECONNECT.
      */
     public MetaConnectionResponse link(UUID id, LinkMetaPageRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         Optional<UUID> facebookSourceId = orEmpty(request.sourceId());
         Optional<UUID> instagramSourceId = orEmpty(request.instagramSourceId());
         boolean anySource = facebookSourceId.isPresent() || instagramSourceId.isPresent();
@@ -236,7 +237,7 @@ public class MetaPageService {
     /** Removes every Page and its token; leads delivered for them later are ignored. */
     @Transactional
     public void disconnect() {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         Instant now = clock.instant();
         for (MetaPage page : metaPageRepository.findAndLockCurrent()) {
             page.disconnect(now);

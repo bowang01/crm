@@ -30,6 +30,7 @@ import nz.co.fernwork.crm.shared.persistence.TenantContext;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
 import nz.co.fernwork.crm.shared.security.HandOverScope;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -212,7 +213,7 @@ public class CustomerService {
     @Transactional
     public void delete(UUID id) {
         CurrentMember member = currentUser.requireMember();
-        if (!member.mayDelete()) {
+        if (!member.may(Permission.DELETE_RECORDS)) {
             throw new CrmException(ErrorCode.FORBIDDEN);
         }
         Customer customer = findAndLock(id);

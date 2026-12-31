@@ -18,6 +18,7 @@ import nz.co.fernwork.crm.settings.spi.InvoiceLetterheadService;
 import nz.co.fernwork.crm.shared.audit.AuditLogService;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.spi.TenantProfileService;
@@ -104,7 +105,7 @@ class OwnInvoiceService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public InvoiceResponse changeStatus(UUID id, ChangeInvoiceStatusRequest request) {
-        CurrentMember member = currentUser.requireInvoiceMaker();
+        CurrentMember member = currentUser.require(Permission.CREATE_INVOICES);
         Invoice invoice = invoiceAccess.lock(id);
         InvoiceStatus to = request.to();
         boolean sameTotal = invoice.getTotal().compareTo(request.totalInclGst()) == 0;
@@ -130,7 +131,7 @@ class OwnInvoiceService {
     /** Changes a draft. An issued invoice is voided and made again instead. */
     @Transactional
     public InvoiceResponse update(UUID id, UpdateInvoiceRequest request) {
-        currentUser.requireInvoiceMaker();
+        currentUser.require(Permission.CREATE_INVOICES);
         Invoice invoice = invoiceAccess.lock(id);
         invoice.checkVersion(request.version());
         InvoiceContent content = content(
@@ -165,7 +166,7 @@ class OwnInvoiceService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public InvoiceResponse recordPayment(UUID id, RecordInvoicePaymentRequest request) {
-        CurrentMember member = currentUser.requirePaymentRecorder();
+        CurrentMember member = currentUser.require(Permission.RECORD_PAYMENTS);
         Invoice invoice = invoiceAccess.lock(id);
         Optional<InvoicePayment> sentBefore = invoicePaymentRepository.findByRequestId(request.requestId());
         if (sentBefore.isPresent()) {
@@ -194,7 +195,7 @@ class OwnInvoiceService {
     /** Takes back a payment recorded by mistake; a paid invoice waits for payment again. */
     @Transactional
     public InvoiceResponse removePayment(UUID id, UUID paymentId) {
-        CurrentMember member = currentUser.requirePaymentRecorder();
+        CurrentMember member = currentUser.require(Permission.RECORD_PAYMENTS);
         Invoice invoice = invoiceAccess.lock(id);
         InvoicePayment payment = invoicePaymentRepository
                 .findById(paymentId)

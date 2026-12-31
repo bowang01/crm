@@ -32,9 +32,7 @@ class SessionQueries {
                         select new nz.co.fernwork.crm.tenancy.auth.MemberRow(
                             membership.userId, tenant.id, tenant.name, tenant.timeZone, tenant.currency, tenant.locale,
                             role.id, role.name, role.admin, role.scope, role.createScope, role.handOverScope,
-                            role.canUsePool, role.canUseCampaigns, role.canCorrectStage, role.canDelete,
-                            role.canManageSettings, role.canManageMembers, role.canUseInbox, role.canCreateInvoices,
-                            role.canRecordPayments,
+                            role.permissions,
                             membership.teamId, team.id, team.name, membership.acceptingWork)
                         from TenantMembership membership
                         join Tenant tenant on tenant.id = membership.tenantId

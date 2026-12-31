@@ -322,8 +322,11 @@ Invoices made in the CRM (docs/adr/0014-own-invoices.md):
 - Nobody can deactivate themselves. The only admin cannot change their own role
 - A member can pause new enquiries for themselves; members who manage members can pause or resume anybody. A paused member gets no automatic pool assignments; nothing else changes (Sprint 16)
 - A team with members cannot be deleted. A team whose active members have no role with team scope is marked as having no manager
-- Roles are set up per tenant; a new tenant starts with Sales rep, Manager and Admin. A role in use cannot be deleted
-- Admin is fixed and can do everything. Only an admin changes roles or gives somebody the Admin role
+- Roles are set up per tenant; a new tenant starts with Sales rep, Manager and Admin. A role in use (by any membership, also a deactivated one) cannot be deleted
+- Admin is fixed and can do everything: it cannot be renamed, changed or deleted. Only an admin adds, renames, changes or deletes roles. A new role starts as a copy of another one, so only the differences need a change. Role names are unique in the tenant, case ignored
+- A role sets three reaches (see "Data access scope") and a set of permissions, one per feature block (below). A change works from the next request of every member with the role
+- Members who manage members (and admins) change a member's role. Only an admin gives the Admin role or takes it away; somebody who is not an admin cannot change their own role. Somebody who is not an admin only gives roles within their own, and only changes the role of a member whose role now is within their own: within means not Admin, no permission they lack, and no scope wider than theirs (OWN < TEAM < ALL; for hand-over NONE < TEAM < ALL). So a manager cannot raise anybody above themselves, nor change somebody above them. Giving a role that works with the records of a team to a member without a team is allowed: they see only their own records until they get a team
+- Changes to roles and to a member's role go to the audit log (PERMISSION_CHANGE), with ids and the names of the changed fields only
 
 ## Platform admin (docs/adr/0017)
 
@@ -348,7 +351,21 @@ Also:
 - Names of related records may be shown even when the record itself cannot be opened
 - Enforce the tenant and the scope with query filters plus explicit checks on writes, see docs/architecture.md
 
-Role switches, on top of the scope: use the pool, use campaigns, correct stages, delete leads and customers, change business settings, manage members.
+Permissions, on top of the scope, one per feature block (a role has some of them; Admin has all):
+
+| Permission      | Allows                                                                     |
+| --------------- | -------------------------------------------------------------------------- |
+| USE_POOL        | The pool of enquiries                                                      |
+| USE_INBOX       | The shared inbox of received mail                                          |
+| USE_CAMPAIGNS   | Segments and campaigns                                                     |
+| CORRECT_STAGE   | Correcting a lead stage, also reopening a closed lead                      |
+| DELETE_RECORDS  | Deleting leads and customers                                               |
+| MANAGE_SETTINGS | Business settings, lifecycles, sources, price list, templates, connections |
+| MANAGE_MEMBERS  | Changing members' roles, pausing their pool assignments                    |
+| CREATE_INVOICES | Making and approving invoices from a project                               |
+| RECORD_PAYMENTS | Recording payments on invoices                                             |
+
+A permission opens the whole feature block; there is no separate read-only level.
 
 ## Tenant settings (admin, or role switch "settings")
 

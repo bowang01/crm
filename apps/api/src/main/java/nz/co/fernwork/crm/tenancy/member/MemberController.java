@@ -9,6 +9,8 @@ import java.util.UUID;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
 import nz.co.fernwork.crm.tenancy.member.dto.ChangeAcceptingWorkRequest;
+import nz.co.fernwork.crm.tenancy.member.dto.ChangeMemberRoleRequest;
+import nz.co.fernwork.crm.tenancy.member.dto.ManagedMemberResponse;
 import nz.co.fernwork.crm.tenancy.member.dto.MemberResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,7 +22,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Active members, to choose an owner or filter by one. Inviting and changing members come in Sprint 1. */
+/**
+ * Active members, to choose an owner or filter by one; the members list and role changes for those who manage
+ * members. Inviting, changing the team and deactivating come later in Sprint 1.
+ */
 @RestController
 @RequestMapping("/api/v1/members")
 class MemberController {
@@ -41,6 +46,22 @@ class MemberController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changeAcceptingWork(@PathVariable UUID id, @Valid @RequestBody ChangeAcceptingWorkRequest body) {
         membershipService.changeAcceptingWork(id, body.acceptingWork());
+    }
+
+    /** Gives an active member another role: admins, or members who manage members (not for the Admin role). */
+    @PutMapping("/{id}/role")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeMemberRole(@PathVariable UUID id, @Valid @RequestBody ChangeMemberRoleRequest body) {
+        membershipService.changeRole(id, body.roleId(), body.version());
+    }
+
+    /** Every member with role, team and status, for admins and members who manage members. */
+    @GetMapping("/manage")
+    PageResponse<ManagedMemberResponse> listManagedMembers(
+            @RequestParam(defaultValue = PageParams.DEFAULT_PAGE) @Min(1) int page,
+            @RequestParam(defaultValue = PageParams.DEFAULT_PAGE_SIZE) @Min(1) @Max(PageParams.MAX_PAGE_SIZE)
+                    int pageSize) {
+        return memberQueries.listManaged(new PageParams(page, pageSize));
     }
 
     @GetMapping

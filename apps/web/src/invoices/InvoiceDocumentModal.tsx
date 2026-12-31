@@ -7,15 +7,16 @@ import {
   useGetInvoiceDocument,
   useRemoveInvoicePayment,
 } from "../api/generated/endpoints/invoice-controller/invoice-controller";
-import type {
-  InvoiceDocumentPayment,
-  InvoiceDocumentResponse,
-  InvoiceResponse,
+import {
+  type InvoiceDocumentPayment,
+  type InvoiceDocumentResponse,
+  type InvoiceResponse,
+  Permission,
 } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { useFormatDay, useFormatMoney, useFormatUnitPrice } from "../shared/format";
+import { useMay } from "../shared/permissions/useMay";
 import { refreshInvoices } from "./invoiceCache";
-import { useMayRecordPayments } from "./useMayRecordPayments";
 import { InvoiceFields, InvoiceTable, TotalRow } from "./InvoicePaper";
 
 /**
@@ -71,7 +72,7 @@ function Payments({
   const queryClient = useQueryClient();
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const mayRemove = useMayRecordPayments();
+  const mayRemove = useMay()(Permission.RECORD_PAYMENTS);
   const remove = useRemoveInvoicePayment({
     mutation: {
       onSuccess: () => {

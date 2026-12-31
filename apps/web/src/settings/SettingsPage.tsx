@@ -4,6 +4,7 @@ import {
   FolderKanban,
   Funnel,
   Inbox,
+  KeyRound,
   Landmark,
   ListChecks,
   type LucideIcon,
@@ -16,11 +17,13 @@ import {
   Star,
   Upload,
   Tag,
+  Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
-import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
+import { Permission } from "../api/generated/model";
+import { useIsAdmin, useMay } from "../shared/permissions/useMay";
 import { useIsMobile, useIsNarrow } from "../shared/responsive";
 import { PageHeader } from "../shared/ui/PageHeader";
 import { BillingSettings } from "./BillingSettings";
@@ -36,7 +39,8 @@ import { MessageTemplateSettings } from "../messaging/MessageTemplateSettings";
 import { CustomerLifecycle, LeadLifecycle, ProjectLifecycle } from "./LifecycleSettings";
 import { PriceListSettings } from "./PriceListSettings";
 import { PrivacySettings } from "./PrivacySettings";
-import { useMayManageSettings } from "./useMayManageSettings";
+import { MemberSettings } from "./MemberSettings";
+import { RoleSettings } from "./RoleSettings";
 import { XeroSettings } from "./XeroSettings";
 
 interface Section {
@@ -57,15 +61,21 @@ interface Section {
     | "lifecycle.project"
     | "lifecycle.customer"
     | "import.title"
-    | "privacyRequest.title";
+    | "privacyRequest.title"
+    | "members.title"
+    | "roles.title";
   icon: LucideIcon;
   content: ReactNode;
-  /** Only admins see it. */
-  adminOnly?: boolean;
+  /** The feature block that opens it; left out it is business settings. "ADMIN": only admins. */
+  permission?: Permission | "ADMIN";
 }
 
 const groups: {
-  labelKey: "settings.groups.business" | "settings.groups.steps" | "settings.groups.data";
+  labelKey:
+    | "settings.groups.business"
+    | "settings.groups.team"
+    | "settings.groups.steps"
+    | "settings.groups.data";
   items: Section[];
 }[] = [
   {
@@ -114,6 +124,25 @@ const groups: {
     ],
   },
   {
+    labelKey: "settings.groups.team",
+    items: [
+      {
+        key: "members",
+        labelKey: "members.title",
+        icon: Users,
+        content: <MemberSettings />,
+        permission: Permission.MANAGE_MEMBERS,
+      },
+      {
+        key: "roles",
+        labelKey: "roles.title",
+        icon: KeyRound,
+        content: <RoleSettings />,
+        permission: "ADMIN",
+      },
+    ],
+  },
+  {
     labelKey: "settings.groups.steps",
     items: [
       { key: "leads", labelKey: "lifecycle.lead", icon: Funnel, content: <LeadLifecycle /> },
@@ -140,7 +169,7 @@ const groups: {
         labelKey: "privacyRequest.title",
         icon: ShieldCheck,
         content: <PrivacySettings />,
-        adminOnly: true,
+        permission: "ADMIN",
       },
     ],
   },
@@ -150,10 +179,12 @@ const groups: {
 export function SettingsPage() {
   const { t } = useTranslation();
   const { section } = useParams();
-  const mayManage = useMayManageSettings();
-  const isAdmin = useGetSession().data?.currentTenant?.role.admin === true;
+  const may = useMay();
+  const isAdmin = useIsAdmin();
+  const opens = (item: Section) =>
+    item.permission === "ADMIN" ? isAdmin : may(item.permission ?? Permission.MANAGE_SETTINGS);
   const visibleGroups = groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => !item.adminOnly || isAdmin) }))
+    .map((group) => ({ ...group, items: group.items.filter(opens) }))
     .filter((group) => group.items.length > 0);
   const sections = visibleGroups.flatMap((group) => group.items);
   const current = sections.find((item) => item.key === section) ?? sections[0];
@@ -162,7 +193,7 @@ export function SettingsPage() {
   // Below 992px the menu does not fit beside the section, so it becomes a list above it
   const compact = useIsNarrow();
 
-  if (!mayManage || current === undefined) {
+  if (current === undefined) {
     return (
       <Stack>
         <Title order={2}>{t("settings.title")}</Title>

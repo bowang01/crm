@@ -12,6 +12,7 @@ import nz.co.fernwork.crm.settings.enquirytype.dto.UpdateEnquiryTypeRequest;
 import nz.co.fernwork.crm.shared.persistence.PagedQuery;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -65,7 +66,7 @@ public class EnquiryTypeService {
             count.setParameter("active", value);
         });
         PageResponse<EnquiryTypeRow> rows = PagedQuery.page(items, count, page);
-        Map<UUID, Long> counts = member.mayManageSettings()
+        Map<UUID, Long> counts = member.may(Permission.MANAGE_SETTINGS)
                 ? enquiryTypeUsage.countRecords(
                         member.tenantId(),
                         rows.items().stream().map(EnquiryTypeRow::id).toList())
@@ -78,7 +79,7 @@ public class EnquiryTypeService {
 
     @Transactional
     public EnquiryTypeResponse create(CreateEnquiryTypeRequest request) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         String name = request.name().strip();
         if (enquiryTypeRepository.existsByName(name)) {
             throw new CrmException(ErrorCode.NAME_TAKEN);
@@ -91,7 +92,7 @@ public class EnquiryTypeService {
 
     @Transactional
     public EnquiryTypeResponse update(UUID id, UpdateEnquiryTypeRequest request) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         EnquiryType existing = find(id);
         existing.checkVersion(request.version());
         String name = request.name().strip();
@@ -108,7 +109,7 @@ public class EnquiryTypeService {
     /** One in use can only be hidden. The row is locked first, so no record can link to it meanwhile. */
     @Transactional
     public void delete(UUID id) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         EnquiryType existing =
                 enquiryTypeRepository.findAndLockById(id).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         if (!enquiryTypeUsage.countRecords(member.tenantId(), List.of(id)).isEmpty()) {
@@ -152,7 +153,7 @@ public class EnquiryTypeService {
     }
 
     private static EnquiryTypeResponse toResponse(EnquiryTypeRow row, long count, CurrentMember member) {
-        boolean manager = member.mayManageSettings();
+        boolean manager = member.may(Permission.MANAGE_SETTINGS);
         return new EnquiryTypeResponse(
                 row.id(),
                 row.name(),

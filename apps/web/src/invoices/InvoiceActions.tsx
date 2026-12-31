@@ -10,7 +10,8 @@ import {
   useChangeInvoiceStatus,
   useRefreshInvoice,
 } from "../api/generated/endpoints/invoice-controller/invoice-controller";
-import type { InvoiceResponse } from "../api/generated/model";
+import { type InvoiceResponse, Permission } from "../api/generated/model";
+import { useMay } from "../shared/permissions/useMay";
 import { apiErrorKey } from "../api/http";
 import { SendMessageModal } from "../messaging/SendMessageModal";
 import { useFormatDay, useFormatMoney } from "../shared/format";
@@ -18,8 +19,6 @@ import { EditInvoiceModal } from "./CreateInvoiceModal";
 import { type StatusChange, statusChanges } from "./statusChanges";
 import { refreshInvoices } from "./invoiceCache";
 import { RecordPaymentModal } from "./RecordPaymentModal";
-import { useMayCreateInvoices } from "./useMayCreateInvoices";
-import { useMayRecordPayments } from "./useMayRecordPayments";
 
 /** Changes that cannot be taken back, so the member is asked first. */
 const ASKS_FIRST = ["AUTHORISED", "VOIDED", "DELETED"] as const;
@@ -41,8 +40,9 @@ export function InvoiceActions({
   const queryClient = useQueryClient();
   const formatMoney = useFormatMoney();
   const formatDay = useFormatDay();
-  const mayChange = useMayCreateInvoices();
-  const mayRecordPayments = useMayRecordPayments();
+  const may = useMay();
+  const mayChange = may(Permission.CREATE_INVOICES);
+  const mayRecordPayments = may(Permission.RECORD_PAYMENTS);
   const [dialog, setDialog] = useState<"pay" | "edit" | "email">();
   const own = invoice.source === "CRM";
   const close = () => {

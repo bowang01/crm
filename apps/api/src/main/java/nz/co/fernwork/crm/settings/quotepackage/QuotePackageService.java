@@ -20,6 +20,7 @@ import nz.co.fernwork.crm.settings.quotepackage.dto.UpdateQuotePackageRequest;
 import nz.co.fernwork.crm.settings.serviceitem.ServiceItemService;
 import nz.co.fernwork.crm.shared.persistence.PagedQuery;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PageParams;
@@ -85,7 +86,7 @@ public class QuotePackageService {
     /** Locks the services for share before linking to them (docs/architecture.md, "Settings rows in use"). */
     @Transactional
     public QuotePackageResponse create(CreateQuotePackageRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         String name = request.name().strip();
         if (quotePackageRepository.existsByName(name)) {
             throw new CrmException(ErrorCode.NAME_TAKEN);
@@ -103,7 +104,7 @@ public class QuotePackageService {
      */
     @Transactional
     public QuotePackageResponse update(UUID id, UpdateQuotePackageRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         QuotePackage existing = findAndLock(id);
         existing.checkVersion(request.version());
         String name = request.name().strip();
@@ -125,7 +126,7 @@ public class QuotePackageService {
 
     @Transactional
     public void delete(UUID id) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         QuotePackage existing = findAndLock(id);
         Instant now = clock.instant();
         quotePackageLineRepository.findByPackageId(id).forEach(line -> line.delete(now));

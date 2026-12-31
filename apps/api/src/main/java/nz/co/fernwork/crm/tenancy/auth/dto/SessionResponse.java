@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.security.AccessScope;
 import nz.co.fernwork.crm.shared.security.HandOverScope;
+import nz.co.fernwork.crm.shared.security.Permission;
 
 /**
  * The signed-in user, the tenant they work in (empty until they choose one) and the tenants they
@@ -47,15 +48,11 @@ public record SessionResponse(
             @Schema(requiredMode = REQUIRED) AccessScope scope,
             @Schema(requiredMode = REQUIRED) AccessScope createScope,
             @Schema(requiredMode = REQUIRED) HandOverScope handOverScope,
-            @Schema(requiredMode = REQUIRED) boolean canUsePool,
-            @Schema(requiredMode = REQUIRED) boolean canUseCampaigns,
-            @Schema(requiredMode = REQUIRED) boolean canCorrectStage,
-            @Schema(requiredMode = REQUIRED) boolean canDelete,
-            @Schema(requiredMode = REQUIRED) boolean canManageSettings,
-            @Schema(requiredMode = REQUIRED) boolean canManageMembers,
-            @Schema(requiredMode = REQUIRED) boolean canUseInbox,
-            @Schema(requiredMode = REQUIRED) boolean canCreateInvoices,
-            @Schema(requiredMode = REQUIRED) boolean canRecordPayments) {}
+
+            @Schema(
+                    description = "The feature blocks the role opens; empty for Admin, which may do everything",
+                    requiredMode = REQUIRED)
+            List<Permission> permissions) {}
 
     public record Team(
             @Schema(requiredMode = REQUIRED) UUID id,

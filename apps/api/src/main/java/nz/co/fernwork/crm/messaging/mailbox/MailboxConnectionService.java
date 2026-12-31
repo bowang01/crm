@@ -10,6 +10,7 @@ import nz.co.fernwork.crm.shared.audit.AuditLogService;
 import nz.co.fernwork.crm.shared.crypto.TokenCipher;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import org.springframework.stereotype.Service;
@@ -60,7 +61,7 @@ public class MailboxConnectionService {
 
     @Transactional(readOnly = true)
     public MailboxResponse status() {
-        currentUser.requireInboxUser();
+        currentUser.require(Permission.USE_INBOX);
         return connectionRepository
                 .findCurrent()
                 .map(this::response)
@@ -69,7 +70,7 @@ public class MailboxConnectionService {
 
     /** Tries the sign-in, then stores the mailbox; what is in it now counts as read (no history). */
     public MailboxResponse connect(ConnectMailboxRequest request) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         if (!tokenCipher.available()) {
             throw new CrmException(ErrorCode.INTEGRATION_NOT_CONFIGURED, "No key to store the password");
         }
@@ -103,7 +104,7 @@ public class MailboxConnectionService {
     /** Forgets the password; the mail already in the CRM stays, and email goes out from the platform again. */
     @Transactional
     public void disconnect() {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         connectionRepository.findAndLockCurrent().ifPresent(connection -> {
             connection.disconnect(clock.instant());
             connectionRepository.flush();

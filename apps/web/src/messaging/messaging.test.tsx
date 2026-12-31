@@ -24,7 +24,7 @@ function adminSession(): SessionResponse {
     ...session,
     currentTenant: {
       ...tenant,
-      role: { ...tenant.role, name: "Admin", admin: true, scope: "ALL", canManageSettings: true },
+      role: { ...tenant.role, name: "Admin", admin: true, scope: "ALL", permissions: [] },
     },
   };
 }

@@ -25,7 +25,10 @@ import type {
 
 import type {
   ChangeAcceptingWorkRequest,
+  ChangeMemberRoleRequest,
+  ListManagedMembersParams,
   ListMembersParams,
+  PageResponseManagedMemberResponse,
   PageResponseMemberResponse
 } from '../../model';
 
@@ -172,6 +175,107 @@ export function useListMembers<TData = Awaited<ReturnType<typeof listMembers>>, 
 
 
 
+export const getListManagedMembersUrl = (params?: ListManagedMembersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/members/manage?${stringifiedParams}` : `/api/v1/members/manage`
+}
+
+export const listManagedMembers = async (params?: ListManagedMembersParams, options?: Parameters<typeof apiFetch>[1]): Promise<PageResponseManagedMemberResponse> => {
+
+  return apiFetch<PageResponseManagedMemberResponse>(getListManagedMembersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListManagedMembersQueryKey = (params?: ListManagedMembersParams,) => {
+    const queryKey = [
+    `/api/v1/members/manage`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listManagedMembers>>, unknown>;
+    }
+
+
+export const getListManagedMembersQueryOptions = <TData = Awaited<ReturnType<typeof listManagedMembers>>, TError = unknown>(params?: ListManagedMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListManagedMembersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listManagedMembers>>> = ({ signal }) => listManagedMembers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listManagedMembers>>, TError> }
+}
+
+export type ListManagedMembersQueryResult = NonNullable<Awaited<ReturnType<typeof listManagedMembers>>>
+export type ListManagedMembersQueryError = unknown
+
+
+export function useListManagedMembers<TData = Awaited<ReturnType<typeof listManagedMembers>>, TError = unknown>(
+ params: undefined |  ListManagedMembersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listManagedMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listManagedMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listManagedMembers>>, TError> }
+export function useListManagedMembers<TData = Awaited<ReturnType<typeof listManagedMembers>>, TError = unknown>(
+ params?: ListManagedMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listManagedMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listManagedMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listManagedMembers>>, TError> }
+export function useListManagedMembers<TData = Awaited<ReturnType<typeof listManagedMembers>>, TError = unknown>(
+ params?: ListManagedMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listManagedMembers>>, TError> }
+export function useListManagedMembers<TData = Awaited<ReturnType<typeof listManagedMembers>>, TError = unknown>(
+ params?: ListManagedMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManagedMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listManagedMembers>>, TError> } {
+
+  const queryOptions = getListManagedMembersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listManagedMembers>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 export const getChangeAcceptingWorkUrl = (id: string,) => {
 
 
@@ -239,4 +343,72 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getChangeAcceptingWorkMutationOptions(options), queryClient);
+    }
+    export const getChangeMemberRoleUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/members/${id}/role`
+}
+
+export const changeMemberRole = async (id: string,
+    changeMemberRoleRequest: ChangeMemberRoleRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getChangeMemberRoleUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(changeMemberRoleRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeMemberRoleMutationKey = () => ['changeMemberRole'] as const;
+
+export const getChangeMemberRoleMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeMemberRole>>, TError,ChangeMemberRoleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeMemberRole>>, TError,ChangeMemberRoleMutationVariables, TContext> => {
+
+const mutationKey = getChangeMemberRoleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeMemberRole>>, ChangeMemberRoleMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  changeMemberRole(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeMemberRoleMutationResult = NonNullable<Awaited<ReturnType<typeof changeMemberRole>>>
+    export type ChangeMemberRoleMutationBody = ChangeMemberRoleRequest
+    export type ChangeMemberRoleMutationError = unknown
+    export type ChangeMemberRoleMutationVariables = {id: string;data: ChangeMemberRoleRequest}
+
+    export const useChangeMemberRole = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeMemberRole>>, TError,ChangeMemberRoleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeMemberRole>>,
+        TError,
+        ChangeMemberRoleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeMemberRoleMutationOptions(options), queryClient);
     }

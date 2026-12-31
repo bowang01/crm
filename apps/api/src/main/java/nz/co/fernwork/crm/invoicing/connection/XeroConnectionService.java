@@ -17,6 +17,7 @@ import nz.co.fernwork.crm.shared.crypto.Pkce;
 import nz.co.fernwork.crm.shared.crypto.TokenCipher;
 import nz.co.fernwork.crm.shared.security.CurrentMember;
 import nz.co.fernwork.crm.shared.security.CurrentUser;
+import nz.co.fernwork.crm.shared.security.Permission;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.spi.MemberLookupService;
@@ -134,7 +135,7 @@ public class XeroConnectionService {
     public record Started(String authorizationUrl, String state, String binding) {}
 
     public Started begin() {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         requireAvailable();
         String state = Pkce.randomToken();
         return new Started(xeroClient.authorizationUrl(redirectUri(), state), state, binding());
@@ -145,7 +146,7 @@ public class XeroConnectionService {
      * connection waits for Xero, and then stored, encrypted, in one transaction.
      */
     public void complete(String code, String binding) {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         requireAvailable();
         if (!binding().equals(binding)) {
             // The admin switched to another business while at Xero: the organisation is not theirs to give to this one
@@ -187,7 +188,7 @@ public class XeroConnectionService {
     /** Changes the default sales account, which fields the invoice form hides and where new invoices are made. */
     @Transactional
     public XeroConnectionResponse updateSettings(UpdateXeroSettingsRequest request) {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         XeroConnection connection =
                 connectionRepository.findAndLockCurrent().orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         connection.checkVersion(request.version());
@@ -201,7 +202,7 @@ public class XeroConnectionService {
     /** Removes the stored tokens; invoices already in Xero stay there. */
     @Transactional
     public void disconnect() {
-        CurrentMember member = currentUser.requireSettingsManager();
+        CurrentMember member = currentUser.require(Permission.MANAGE_SETTINGS);
         connectionRepository.findAndLockCurrent().ifPresent(connection -> {
             connection.disconnect(clock.instant());
             connectionRepository.flush();
@@ -330,7 +331,7 @@ public class XeroConnectionService {
     /** An admin's full resync: the next sync follows every open invoice by id. NOT_FOUND without a connection. */
     @Transactional
     public void requestFullSync() {
-        currentUser.requireSettingsManager();
+        currentUser.require(Permission.MANAGE_SETTINGS);
         XeroConnection connection =
                 connectionRepository.findAndLockCurrent().orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         connection.requestFullSync();

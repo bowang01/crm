@@ -40,55 +40,19 @@ public class CurrentUser {
         return member().orElseThrow(() -> new CrmException(ErrorCode.TENANT_REQUIRED));
     }
 
-    /** The member, when their role may change the business settings; FORBIDDEN otherwise. */
-    public CurrentMember requireSettingsManager() {
+    /** The member, when their role opens this feature block; FORBIDDEN otherwise. */
+    public CurrentMember require(Permission permission) {
         CurrentMember member = requireMember();
-        if (!member.mayManageSettings()) {
+        if (!member.may(permission)) {
             throw new CrmException(ErrorCode.FORBIDDEN);
         }
         return member;
     }
 
-    /** The member, when their role may use the inbox; FORBIDDEN otherwise. */
-    public CurrentMember requireInboxUser() {
+    /** The member, when they have the fixed Admin role; FORBIDDEN otherwise. */
+    public CurrentMember requireAdmin() {
         CurrentMember member = requireMember();
-        if (!member.mayUseInbox()) {
-            throw new CrmException(ErrorCode.FORBIDDEN);
-        }
-        return member;
-    }
-
-    /** A member who may make invoices; FORBIDDEN otherwise. */
-    public CurrentMember requireInvoiceMaker() {
-        CurrentMember member = requireMember();
-        if (!member.mayCreateInvoices()) {
-            throw new CrmException(ErrorCode.FORBIDDEN);
-        }
-        return member;
-    }
-
-    /** A member who may record payments on invoices; FORBIDDEN otherwise. */
-    public CurrentMember requirePaymentRecorder() {
-        CurrentMember member = requireMember();
-        if (!member.mayRecordPayments()) {
-            throw new CrmException(ErrorCode.FORBIDDEN);
-        }
-        return member;
-    }
-
-    /** A member who may use campaigns; FORBIDDEN otherwise. */
-    public CurrentMember requireCampaignUser() {
-        CurrentMember member = requireMember();
-        if (!member.mayUseCampaigns()) {
-            throw new CrmException(ErrorCode.FORBIDDEN);
-        }
-        return member;
-    }
-
-    /** A member who may use the pool; FORBIDDEN otherwise. */
-    public CurrentMember requirePoolUser() {
-        CurrentMember member = requireMember();
-        if (!member.mayUsePool()) {
+        if (!member.admin()) {
             throw new CrmException(ErrorCode.FORBIDDEN);
         }
         return member;

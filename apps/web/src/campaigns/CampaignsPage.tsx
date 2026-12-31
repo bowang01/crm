@@ -1,4 +1,4 @@
-import { ActionIcon, Alert, Button, Group, Loader, Stack, Tabs, Text } from "@mantine/core";
+import { ActionIcon, Alert, Button, Group, Stack, Tabs, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,22 +16,17 @@ import {
   useDeleteSegment,
   useListSegments,
 } from "../api/generated/endpoints/segment-controller/segment-controller";
-import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import type { SegmentResponse, SegmentRuleResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { CampaignList } from "./CampaignList";
 import { SegmentModal } from "./SegmentModal";
-import { useMayUseCampaigns } from "./useMayUseCampaigns";
 
 const PAGE_SIZE = 20;
 
+/** Behind RequirePermission USE_CAMPAIGNS in routes.tsx. */
 export function CampaignsPage() {
   const { t } = useTranslation();
-  const sessionLoading = useGetSession().isPending;
-  const mayUseCampaigns = useMayUseCampaigns();
   const [search, setSearch] = useSearchParams();
-  if (sessionLoading) return <Loader size="sm" aria-label={t("common.loading")} />;
-  if (!mayUseCampaigns) return <Alert color="yellow">{t("errors.FORBIDDEN")}</Alert>;
 
   return (
     <Tabs

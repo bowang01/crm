@@ -8,10 +8,10 @@ import {
   useGetDeliverySettings,
   useSaveDeliverySettings,
 } from "../api/generated/endpoints/tenant-settings-controller/tenant-settings-controller";
-import type { DeliverySettingsResponse } from "../api/generated/model";
+import { type DeliverySettingsResponse, Permission } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { invalidateTenantSettings } from "./tenantSettingsCache";
-import { useMayManageSettings } from "./useMayManageSettings";
+import { useMay } from "../shared/permissions/useMay";
 
 /** One check per line; blank lines are dropped. */
 function splitLines(text: string): string[] {
@@ -53,7 +53,7 @@ export function DeliverySettings() {
 function DeliveryForm({ settings }: { settings: DeliverySettingsResponse }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const mayManage = useMayManageSettings();
+  const mayManage = useMay()(Permission.MANAGE_SETTINGS);
   const form = useForm({
     initialValues: {
       reviewAutoRequest: settings.reviewAutoRequest,
