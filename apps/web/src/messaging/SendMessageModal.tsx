@@ -3,7 +3,6 @@ import {
   Button,
   Group,
   Loader,
-  Modal,
   Select,
   Stack,
   Text,
@@ -15,6 +14,8 @@ import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FormPanel } from "../shared/ui/FormPanel";
+import { useFormPanel } from "../shared/ui/useFormPanel";
 import {
   useListMessageTemplates,
   fillMessageTemplate,
@@ -58,10 +59,10 @@ export function SendMessageModal(props: {
   // The signature goes into the email text when it opens; an email without one is fine too
   const signature = useGetMySignature({ query: { enabled: props.channel === "EMAIL" } });
   const loading = context.isPending || (props.channel === "EMAIL" && signature.isPending);
+  const { close, panel } = useFormPanel(props.onClose);
   return (
-    <Modal
-      opened
-      onClose={props.onClose}
+    <FormPanel
+      panel={panel}
       size="lg"
       title={t(props.channel === "EMAIL" ? "messaging.sendEmail" : "messaging.sendSms")}
     >
@@ -72,6 +73,7 @@ export function SendMessageModal(props: {
       ) : (
         <MessageForm
           {...props}
+          onClose={close}
           signature={signature.data?.bodyHtml}
           initialTo={
             props.defaults?.to ??
@@ -80,7 +82,7 @@ export function SendMessageModal(props: {
           }
         />
       )}
-    </Modal>
+    </FormPanel>
   );
 }
 

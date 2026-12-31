@@ -1,7 +1,7 @@
 # 0005 File storage
 
 - Date: 2026-12-19
-- Status: Accepted
+- Status: Accepted; changed by ADR 0021 (PDF thumbnails, viewing pictures and PDFs, replacing an edited photo)
 
 ## Context
 

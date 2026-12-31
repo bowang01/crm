@@ -19,11 +19,17 @@ import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.MemoryUsageSetting;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.rendering.ImageType;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
  * A file the member sends, checked and ready to store (docs/adr/0005-file-storage.md): a clean name, a type
- * taken from the extension (never from what the browser claims), and for photos a thumbnail. Made before
+ * taken from the extension (never from what the browser claims), and for photos and PDFs a thumbnail. Made before
  * the transaction, so decoding a big photo holds no lock.
  */
 record UploadedFile(String fileName, String contentType, byte[] content, Optional<byte[]> thumbnail) {
@@ -32,6 +38,7 @@ record UploadedFile(String fileName, String contentType, byte[] content, Optiona
     static final int THUMBNAIL_SIZE = 640;
     private static final int MAX_FILE_NAME = 300;
     private static final long MAX_PIXELS = 50_000_000L;
+    private static final long PDF_MEMORY = 64L * 1024 * 1024;
 
     private static final Map<String, String> TYPES = Map.ofEntries(
             Map.entry("jpg", "image/jpeg"),
@@ -75,7 +82,9 @@ record UploadedFile(String fileName, String contentType, byte[] content, Optiona
         if (!looksLike(extension, content)) {
             throw new CrmException(ErrorCode.FILE_TYPE_NOT_ALLOWED);
         }
-        Optional<byte[]> thumbnail = PHOTOS.contains(extension) ? Optional.of(thumbnailOf(content)) : Optional.empty();
+        Optional<byte[]> thumbnail = PHOTOS.contains(extension)
+                ? Optional.of(thumbnailOf(content))
+                : extension.equals("pdf") ? pdfThumbnailOf(content) : Optional.empty();
         return new UploadedFile(name, type, content, thumbnail);
     }
 
@@ -169,6 +178,29 @@ record UploadedFile(String fileName, String contentType, byte[] content, Optiona
                 throw crm;
             }
             throw new CrmException(ErrorCode.FILE_TYPE_NOT_ALLOWED);
+        }
+    }
+
+    /**
+     * A JPEG of the first page, at most THUMBNAIL_SIZE on the long side, drawn by PDFBox (docs/adr/0021). Empty when
+     * the PDF cannot be drawn (locked, broken or too big to parse): it is still stored, it only shows as a file.
+     * The parser keeps at most PDF_MEMORY bytes of streams in memory and writes nothing to disk.
+     */
+    static Optional<byte[]> pdfThumbnailOf(byte[] content) {
+        try (PDDocument document = Loader.loadPDF(
+                content, "", null, null, MemoryUsageSetting.setupMainMemoryOnly(PDF_MEMORY).streamCache)) {
+            if (document.isEncrypted() || document.getNumberOfPages() == 0) {
+                return Optional.empty();
+            }
+            PDRectangle box = document.getPage(0).getCropBox();
+            float longSide = Math.max(box.getWidth(), box.getHeight());
+            if (longSide <= 0) {
+                return Optional.empty();
+            }
+            float scale = THUMBNAIL_SIZE / longSide;
+            return Optional.of(scaledJpeg(new PDFRenderer(document).renderImage(0, scale, ImageType.RGB)));
+        } catch (IOException | RuntimeException e) {
+            return Optional.empty();
         }
     }
 

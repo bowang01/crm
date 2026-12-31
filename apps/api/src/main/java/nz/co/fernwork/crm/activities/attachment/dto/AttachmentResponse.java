@@ -8,8 +8,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A file or photo on a record. hasThumbnail is true for photos, which can be shown from
- * /api/v1/attachments/{id}/thumbnail. canDelete is true for whoever may delete it.
+ * A file or photo on a record. hasThumbnail is true for photos (JPG, PNG, GIF) and for PDFs whose first page could
+ * be drawn; the thumbnail is at /api/v1/attachments/{id}/thumbnail. canDelete is true for whoever may delete it,
+ * and may replace an edited photo.
  */
 public record AttachmentResponse(
         @Schema(requiredMode = REQUIRED) UUID id,

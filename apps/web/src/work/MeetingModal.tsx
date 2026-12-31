@@ -15,6 +15,8 @@ import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { FormPanel } from "../shared/ui/FormPanel";
+import { useFormPanel } from "../shared/ui/useFormPanel";
 import {
   useCreateMeeting,
   useSaveMeetingResult,
@@ -47,11 +49,12 @@ export function MeetingModal(props: {
   const zone = useTenantTimeZone();
   const { meeting } = props;
   const choosesRecord = meeting === undefined && props.subject === undefined;
+  const { close, panel } = useFormPanel(props.onClose);
   const done = {
     onSuccess: () => {
       notifications.show({ color: "green", message: t("common.saved") });
       void refreshWork(queryClient);
-      props.onClose();
+      close();
     },
     onError: (error: unknown) => {
       notifications.show({ color: "red", message: t(apiErrorKey(error)) });
@@ -96,12 +99,7 @@ export function MeetingModal(props: {
   });
 
   return (
-    <Modal
-      opened
-      onClose={props.onClose}
-      title={meeting ? t("meeting.edit") : t("meeting.plan")}
-      size="lg"
-    >
+    <FormPanel panel={panel} title={meeting ? t("meeting.edit") : t("meeting.plan")} size="lg">
       <form
         noValidate
         onSubmit={form.onSubmit((values) => {
@@ -192,7 +190,7 @@ export function MeetingModal(props: {
             {...form.getInputProps("note")}
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={props.onClose}>
+            <Button variant="default" onClick={close}>
               {t("common.cancel")}
             </Button>
             <Button type="submit" loading={create.isPending || update.isPending}>
@@ -201,7 +199,7 @@ export function MeetingModal(props: {
           </Group>
         </Stack>
       </form>
-    </Modal>
+    </FormPanel>
   );
 }
 

@@ -1,8 +1,10 @@
-import { Button, Group, Modal, Stack, Text, Textarea } from "@mantine/core";
+import { Button, Group, Stack, Text, Textarea } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FormPanel } from "../shared/ui/FormPanel";
+import { useFormPanel } from "../shared/ui/useFormPanel";
 import { useNavigate } from "react-router";
 import {
   getGetProjectQueryKey,
@@ -29,10 +31,11 @@ export function HandOverProjectModal({
   const maySee = useMaySeeLead();
   const [toUserId, setToUserId] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const { close, panel } = useFormPanel(onClose);
   const handOver = useHandOverProject({
     mutation: {
       onSuccess: (changed) => {
-        onClose();
+        close();
         notifications.show({
           color: "green",
           message: t("project.handedOverTo", { name: changed.owner?.name ?? "" }),
@@ -54,7 +57,7 @@ export function HandOverProjectModal({
   const sameOwner = toUserId !== null && toUserId === project.owner?.id;
 
   return (
-    <Modal opened onClose={onClose} title={t("project.handOverTitle", { name: project.name })}>
+    <FormPanel panel={panel} title={t("project.handOverTitle", { name: project.name })}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -97,7 +100,7 @@ export function HandOverProjectModal({
             </Text>
           )}
           <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="default" onClick={close}>
               {t("common.cancel")}
             </Button>
             <Button
@@ -110,6 +113,6 @@ export function HandOverProjectModal({
           </Group>
         </Stack>
       </form>
-    </Modal>
+    </FormPanel>
   );
 }

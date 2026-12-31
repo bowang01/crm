@@ -1,4 +1,4 @@
-import { Card, Drawer, FileButton, Menu, Stack, UnstyledButton } from "@mantine/core";
+import { Card, Drawer, Menu, Stack, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
   CalendarPlus,
@@ -7,7 +7,6 @@ import {
   type LucideIcon,
   Mail,
   MessageSquare,
-  Paperclip,
   Phone,
   StickyNote,
 } from "lucide-react";
@@ -22,12 +21,12 @@ import { apiErrorKey } from "../api/http";
 import { MessagesPanel } from "../messaging/MessagesPanel";
 import { SendMessageModal } from "../messaging/SendMessageModal";
 import { useFormatDateTime } from "../shared/format";
+import { FormPanelKindProvider } from "../shared/ui/FormPanel";
 import { ActivityModal } from "./ActivityModal";
 import { toCsv } from "./csv";
 import { MeetingModal } from "./MeetingModal";
 import classes from "./RecordActionRail.module.css";
 import { ActivityTabs } from "./ActivityTabs";
-import { useUploadFiles } from "./useUploadFiles";
 import type { WorkSubject } from "./workCache";
 
 type Dialog = "email" | "sms" | "call" | "note" | "meeting" | "activity" | undefined;
@@ -68,7 +67,6 @@ export function RecordActionRail(props: {
   const { t } = useTranslation();
   const { subject } = props;
   const [dialog, setDialog] = useState<Dialog>();
-  const { upload, uploading } = useUploadFiles(subject);
   const activities = useListActivities({ ...subject, pageSize: PAGE_SIZE });
   const downloadActivity = useDownloadActivity(subject, props.name);
   const open = (next: Dialog) => () => {
@@ -77,77 +75,70 @@ export function RecordActionRail(props: {
   const close = open(undefined);
 
   return (
-    <Card
-      component="aside"
-      withBorder
-      padding={6}
-      className={classes.rail}
-      aria-label={props.label}
-    >
-      <RailButton icon={Mail} label={t("rail.email")} onClick={open("email")} />
-      <RailButton icon={MessageSquare} label={t("rail.sms")} onClick={open("sms")} />
-      <RailButton icon={Phone} label={t("rail.call")} onClick={open("call")} />
-      <RailButton icon={StickyNote} label={t("rail.note")} onClick={open("note")} />
-      <RailButton icon={CalendarPlus} label={t("rail.meeting")} onClick={open("meeting")} />
-      {props.children}
-      <FileButton
-        multiple
-        onChange={(chosen) => {
-          void upload(chosen);
-        }}
+    // The rail's forms, the record's own ones (children) too, open from the side like the activity drawer
+    <FormPanelKindProvider kind="drawer">
+      <Card
+        component="aside"
+        withBorder
+        padding={6}
+        className={classes.rail}
+        aria-label={props.label}
       >
-        {(button) => (
-          <RailButton
-            icon={Paperclip}
-            label={t("rail.file")}
-            disabled={uploading}
-            onClick={button.onClick}
-          />
-        )}
-      </FileButton>
-      <RailButton
-        icon={History}
-        label={
-          activities.data === undefined
-            ? t("activity.title")
-            : t("rail.activity", { total: activities.data.total })
-        }
-        onClick={open("activity")}
-      />
-      <Menu position="left-start">
-        <Menu.Target>
-          <RailButton icon={Download} label={t("rail.download")} />
-        </Menu.Target>
-        <Menu.Dropdown>
-          <Menu.Item
-            onClick={() => {
-              window.print();
-            }}
-          >
-            {t("rail.pdf")}
-          </Menu.Item>
-          <Menu.Item onClick={() => void downloadActivity()}>{t("rail.csv")}</Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
+        <RailButton icon={Mail} label={t("rail.email")} onClick={open("email")} />
+        <RailButton icon={MessageSquare} label={t("rail.sms")} onClick={open("sms")} />
+        <RailButton icon={Phone} label={t("rail.call")} onClick={open("call")} />
+        <RailButton icon={StickyNote} label={t("rail.note")} onClick={open("note")} />
+        <RailButton icon={CalendarPlus} label={t("rail.meeting")} onClick={open("meeting")} />
+        {props.children}
+        <RailButton
+          icon={History}
+          label={
+            activities.data === undefined
+              ? t("activity.title")
+              : t("rail.activity", { total: activities.data.total })
+          }
+          onClick={open("activity")}
+        />
+        <Menu position="left-start">
+          <Menu.Target>
+            <RailButton icon={Download} label={t("rail.download")} />
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item
+              onClick={() => {
+                window.print();
+              }}
+            >
+              {t("rail.pdf")}
+            </Menu.Item>
+            <Menu.Item onClick={() => void downloadActivity()}>{t("rail.csv")}</Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
 
-      {dialog === "email" && <SendMessageModal subject={subject} channel="EMAIL" onClose={close} />}
-      {dialog === "sms" && <SendMessageModal subject={subject} channel="SMS" onClose={close} />}
-      {dialog === "call" && <ActivityModal subject={subject} newType="CALL" onClose={close} />}
-      {dialog === "note" && <ActivityModal subject={subject} newType="NOTE" onClose={close} />}
-      {dialog === "meeting" && <MeetingModal subject={subject} onClose={close} />}
-      <Drawer
-        opened={dialog === "activity"}
-        onClose={close}
-        position="right"
-        size="lg"
-        title={props.name}
-      >
-        <Stack gap="md">
-          <ActivityTabs subject={subject} />
-          <MessagesPanel subject={subject} readOnly />
-        </Stack>
-      </Drawer>
-    </Card>
+        {dialog === "email" && (
+          <SendMessageModal subject={subject} channel="EMAIL" onClose={close} />
+        )}
+        {dialog === "sms" && <SendMessageModal subject={subject} channel="SMS" onClose={close} />}
+        {dialog === "call" && <ActivityModal subject={subject} newType="CALL" onClose={close} />}
+        {dialog === "note" && <ActivityModal subject={subject} newType="NOTE" onClose={close} />}
+        {dialog === "meeting" && <MeetingModal subject={subject} onClose={close} />}
+        <Drawer
+          opened={dialog === "activity"}
+          onClose={close}
+          position="right"
+          size="lg"
+          title={props.name}
+        >
+          {/* Editing an activity from here opens a dialog over the drawer */}
+          <FormPanelKindProvider kind="modal">
+            <Stack gap="md">
+              <ActivityTabs subject={subject} />
+              <MessagesPanel subject={subject} readOnly />
+            </Stack>
+          </FormPanelKindProvider>
+        </Drawer>
+      </Card>
+    </FormPanelKindProvider>
   );
 }
 

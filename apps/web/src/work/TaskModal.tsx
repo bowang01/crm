@@ -14,6 +14,7 @@ import type { TaskResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { MemberSelect } from "../customers/MemberSelect";
 import { DateField } from "../shared/DateField";
+import { HintLabel } from "../shared/ui/HintLabel";
 import { type WorkSubject, refreshWork } from "./workCache";
 
 /** Adds a task to a record, or changes one the member may change. The assignee defaults to the member. */
@@ -100,8 +101,7 @@ export function TaskModal(props: {
           <Group grow align="flex-start">
             <DateField label={t("task.dueDate")} {...form.getInputProps("dueDate")} />
             <DateTimePicker
-              label={t("task.remindAt")}
-              description={t("task.remindHint")}
+              label={<HintLabel label={t("task.remindAt")} hint={t("task.remindHint")} />}
               clearable
               valueFormat="DD/MM/YYYY h:mm A"
               {...form.getInputProps("remindAt")}

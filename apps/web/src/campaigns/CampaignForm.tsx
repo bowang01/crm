@@ -39,6 +39,7 @@ import {
 } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { useTenantTimeZone, wallClock } from "../home/tenantTime";
+import { HintLabel } from "../shared/ui/HintLabel";
 import { AudienceSummary } from "./AudienceSummary";
 
 export function CampaignForm({ campaign }: { campaign?: CampaignResponse }) {
@@ -193,8 +194,7 @@ export function CampaignForm({ campaign }: { campaign?: CampaignResponse }) {
           />
           <SimpleGrid cols={{ base: 1, sm: 2 }}>
             <DateTimePicker
-              label={t("campaign.sendTime")}
-              description={zone}
+              label={<HintLabel label={t("campaign.sendTime")} hint={zone} />}
               clearable
               valueFormat="DD/MM/YYYY h:mm A"
               {...form.getInputProps("firstSendAt")}
