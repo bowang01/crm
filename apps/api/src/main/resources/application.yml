@@ -18,6 +18,43 @@ spring:
       hibernate.jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
+  jackson:
+    # An empty Optional or null field is left out, as the OpenAPI spec (not required) says
+    default-property-inclusion: non_absent
+  servlet:
+    multipart:
+      # One file per upload (docs/adr/0005-file-storage.md); UploadedFile checks the same limit
+      max-file-size: 20MB
+      max-request-size: 21MB
+  # Sessions are stored in PostgreSQL; Flyway creates the tables (V2) in the schema "session"
+  session:
+    # Ends after 8 hours without a request; SessionMemberFilter also ends it 8 hours after sign-in.
+    # The cookie itself (crm_session) is set up in SessionCookieConfiguration
+    timeout: 8h
+    jdbc:
+      table-name: session.spring_session
+      initialize-schema: never
+
+# Background jobs (docs/architecture.md, "Background jobs"). JobRunr creates its tables in the schema "jobs"
+# (created by Flyway V4). The server runs the jobs; the dashboard stays off until it is protected.
+jobrunr:
+  database:
+    table-prefix: "jobs."
+  # Off by default (tests, other tools); the dev and prod profiles switch it on
+  background-job-server:
+    enabled: false
+  dashboard:
+    enabled: false
+
+# Where attachments are stored (docs/adr/0005-file-storage.md): a Docker volume in dev and prod
+crm:
+  files:
+    root: ${CRM_FILES_ROOT:/data/files}
+  # The first platform admin (docs/adr/0017), made at start only while there is none; empty does nothing
+  platform-admin:
+    email: ${CRM_PLATFORM_ADMIN_EMAIL:}
+    name: ${CRM_PLATFORM_ADMIN_NAME:}
+    password: ${CRM_PLATFORM_ADMIN_PASSWORD:}
 
 server:
   port: 8080
@@ -46,11 +83,21 @@ spring:
   config:
     activate:
       on-profile: dev
+jobrunr:
+  background-job-server:
+    enabled: true
 springdoc:
   api-docs:
     enabled: true
   swagger-ui:
     enabled: true
+# Invented businesses for local development (DevDataSeeder). Nothing is created without a password.
+crm:
+  dev-seed:
+    password: ${CRM_DEV_SEED_PASSWORD:}
+  session:
+    # Local development runs on plain HTTP
+    secure-cookie: false
 
 ---
 # Production: JSON logs to stdout, collected by docker
@@ -58,7 +105,18 @@ spring:
   config:
     activate:
       on-profile: prod
+jobrunr:
+  background-job-server:
+    enabled: true
 logging:
   structured:
     format:
       console: ecs
+# Behind global-nginx and the web container (docs/adr/0016): Tomcat takes the client address and https from
+# X-Forwarded-For and X-Forwarded-Proto, trusting only private addresses (the Docker networks) as proxies. The
+# limits per address of the public pages and the audit log need the real address
+server:
+  request:
+    header:
+      forwarded:
+        strategy: web-server

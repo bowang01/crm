@@ -24,9 +24,30 @@ export const API_ERROR_CODES = [
   "LEAD_CLOSED",
   "LEAD_WON",
   "QUOTE_REQUIRED",
+  "CAMPAIGN_CONTENT_REQUIRED",
+  "CAMPAIGN_CONTACT_REQUIRED",
+  "CAMPAIGN_SENDER_UNAVAILABLE",
+  "CAMPAIGN_SEND_IN_PROGRESS",
+  "NAME_TAKEN",
   "IN_USE",
   "ONLY_ADMIN",
   "CANNOT_DEACTIVATE_SELF",
+  "TOO_MANY_REQUESTS",
+  "FILE_TOO_LARGE",
+  "FILE_TYPE_NOT_ALLOWED",
+  "INTEGRATION_NOT_CONFIGURED",
+  "XERO_NOT_CONNECTED",
+  "XERO_RECONNECT_NEEDED",
+  "XERO_REFUSED",
+  "XERO_UNAVAILABLE",
+  "INVOICE_CHANGED",
+  "INVOICE_BUSY",
+  "INVOICE_HAS_PAYMENTS",
+  "INVOICE_GST_DETAILS",
+  "INVOICE_BUYER_DETAILS",
+  "INVOICE_SOURCE_CHANGED",
+  "MAILBOX_SIGN_IN_FAILED",
+  "MAILBOX_NEEDS_RECONNECT",
   "INTERNAL_ERROR",
 ] as const;
 
@@ -46,6 +67,8 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode | undefined;
   /** Field messages of VALIDATION_FAILED, as the backend sent them. */
   readonly errors: unknown;
+  /** The detail the backend sent; for some codes a short code of its own (e.g. MAILBOX_SIGN_IN_FAILED). */
+  readonly detail: string | undefined;
 
   constructor(status: number, problem: ProblemDetail) {
     super(problem.detail ?? problem.title ?? `HTTP ${status}`);
@@ -53,6 +76,7 @@ export class ApiError extends Error {
     this.status = status;
     this.code = isApiErrorCode(problem.code) ? problem.code : undefined;
     this.errors = problem.errors;
+    this.detail = problem.detail;
   }
 }
 
@@ -61,7 +85,9 @@ function isApiErrorCode(value: unknown): value is ApiErrorCode {
 }
 
 /** The i18n key of the message to show for any error thrown by an API call. */
-export function apiErrorKey(error: unknown): string {
+export type ApiErrorKey = `errors.${ApiErrorCode | "UNKNOWN"}`;
+
+export function apiErrorKey(error: unknown): ApiErrorKey {
   if (error instanceof ApiError && error.code) {
     return `errors.${error.code}`;
   }

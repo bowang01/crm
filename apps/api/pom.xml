@@ -19,7 +19,13 @@
 
     <properties>
         <java.version>21</java.version>
+        <tests.excluded.groups>integration</tests.excluded.groups>
         <springdoc.version>3.3.0</springdoc.version>
+        <openpdf.version>3.0.8</openpdf.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
+        <jobrunr.version>9.1.1</jobrunr.version>
+        <commons-csv.version>1.14.1</commons-csv.version>
+        <jsoup.version>1.24.1</jsoup.version>
         <archunit.version>1.5.1</archunit.version>
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
@@ -55,6 +61,16 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Sign-in, CSRF and the session stored in PostgreSQL (ADR 0001 #13) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-session-jdbc</artifactId>
+        </dependency>
+
         <!-- Health endpoint -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -68,6 +84,52 @@
             <version>${springdoc.version}</version>
         </dependency>
 
+        <!-- Quote PDFs (ADR 0004) -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>${openpdf.version}</version>
+        </dependency>
+
+        <!-- Thumbnails of the first page of uploaded PDFs (ADR 0005); OpenPDF writes PDFs but cannot draw them -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
+        </dependency>
+
+        <!-- Background jobs: task reminders (ADR 0001) -->
+        <dependency>
+            <groupId>org.jobrunr</groupId>
+            <artifactId>jobrunr-spring-boot-4-starter</artifactId>
+            <version>${jobrunr.version}</version>
+        </dependency>
+
+        <!-- CSV import of customers (Sprint 10) -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-csv</artifactId>
+            <version>${commons-csv.version}</version>
+        </dependency>
+
+        <!-- Business mailbox over IMAP and SMTP (docs/adr/0018): Jakarta Mail with Eclipse Angus Mail -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <!-- Compile scope (the starter has it at runtime): the IMAP folder's special-use flags (\Sent) -->
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>angus-mail</artifactId>
+        </dependency>
+
+        <!-- Cleaning email HTML and turning it into plain text (docs/adr/0018) -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>${jsoup.version}</version>
+        </dependency>
+
         <!-- Tests -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -77,6 +139,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -102,6 +169,48 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <!-- ./mvnw test runs the unit tests only. ./mvnw verify (CI) also runs the tests tagged "integration"
+                     (Testcontainers) and the ArchUnit rules (ArchitectureTests). One integration class:
+                     ./mvnw test -Dtests.excluded.groups= -Dtest=Name. One run of the rules: ./mvnw test -Dtest=ArchitectureTests -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedGroups>${tests.excluded.groups}</excludedGroups>
+                    <excludes>
+                        <exclude>**/ArchitectureTests.java</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>integration-tests</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <excludedGroups>none</excludedGroups>
+                            <groups>integration</groups>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>architecture-rules</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <excludedGroups>none</excludedGroups>
+                            <includes>
+                                <include>**/ArchitectureTests.java</include>
+                            </includes>
+                            <excludes combine.self="override">
+                                <exclude>none</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>

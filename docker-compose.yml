@@ -1,4 +1,4 @@
-# Local development services. Production has its own compose file.
+# Local development services. Production: deploy/docker-compose.prod.yml (docs/adr/0016).
 # The whole app: docker compose up -d --build, then http://localhost:8082
 name: crm
 
@@ -55,6 +55,41 @@ services:
       DB_URL: jdbc:postgresql://db:5432/crm_dev
       DB_USER: crm
       DB_PASSWORD: crm_dev
+      # Password of the invented test accounts (docs/test-accounts.local.md). Set it in your shell; never commit it
+      CRM_DEV_SEED_PASSWORD: ${CRM_DEV_SEED_PASSWORD:-}
+      # The platform admin, made at start while there is none (docs/adr/0017), as in production. Set them in .env;
+      # the password needs 12 characters or more
+      CRM_PLATFORM_ADMIN_EMAIL: ${CRM_PLATFORM_ADMIN_EMAIL:-}
+      CRM_PLATFORM_ADMIN_NAME: ${CRM_PLATFORM_ADMIN_NAME:-}
+      CRM_PLATFORM_ADMIN_PASSWORD: ${CRM_PLATFORM_ADMIN_PASSWORD:-}
+      # The address customers open links on (quote answer and review pages, docs/adr/0010-delivery-wrap-up.md)
+      CRM_PUBLIC_BASE_URL: http://localhost:8082
+      # Meta lead ads (docs/adr/0013-lead-ad-intake.md). Set them in .env; left empty, a local stand-in pretends.
+      # The token key encrypts the stored tokens; it is needed once a Meta or Xero app id is set
+      CRM_INTEGRATIONS_TOKEN_KEY: ${CRM_INTEGRATIONS_TOKEN_KEY:-}
+      # The local test mail server below has its own certificate; never set this in production (docs/adr/0018)
+      CRM_MAILBOX_TRUSTED_HOSTS: greenmail
+      CRM_INTEGRATIONS_META_APP_ID: ${CRM_INTEGRATIONS_META_APP_ID:-}
+      CRM_INTEGRATIONS_META_APP_SECRET: ${CRM_INTEGRATIONS_META_APP_SECRET:-}
+      CRM_INTEGRATIONS_META_VERIFY_TOKEN: ${CRM_INTEGRATIONS_META_VERIFY_TOKEN:-}
+      # Xero invoices (docs/adr/0009-outlook-calendar-and-xero-invoices.md). Set them in .env; left empty, a local
+      # stand-in pretends. Needs the token key above. The redirect address to register at Xero is
+      # CRM_PUBLIC_BASE_URL + /api/v1/integrations/xero/callback
+      CRM_INTEGRATIONS_XERO_CLIENT_ID: ${CRM_INTEGRATIONS_XERO_CLIENT_ID:-}
+      CRM_INTEGRATIONS_XERO_CLIENT_SECRET: ${CRM_INTEGRATIONS_XERO_CLIENT_SECRET:-}
+      CRM_INTEGRATIONS_XERO_WEBHOOK_KEY: ${CRM_INTEGRATIONS_XERO_WEBHOOK_KEY:-}
+      # Google Calendar (docs/adr/0018, docs/adr/0020). Set them in .env; left empty, a local stand-in pretends.
+      # Needs the token key above. The redirect address to register at Google is
+      # CRM_PUBLIC_BASE_URL + /api/v1/integrations/google/callback
+      CRM_INTEGRATIONS_GOOGLE_CLIENT_ID: ${CRM_INTEGRATIONS_GOOGLE_CLIENT_ID:-}
+      CRM_INTEGRATIONS_GOOGLE_CLIENT_SECRET: ${CRM_INTEGRATIONS_GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      # Attachments (docs/adr/0005-file-storage.md); part of the backups
+      - files-data:/data/files
+    # web reaches the api as crm-api (apps/web/nginx.conf), the same name as in production
+    networks:
+      default:
+        aliases: [crm-api]
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
     healthcheck:
@@ -74,5 +109,43 @@ services:
     ports:
       - "${PROTOTYPE_BIND:-127.0.0.1}:8090:80"
 
+  # Local test mail server for the business mailbox (docs/adr/0018): docker compose --profile mail up -d greenmail.
+  # Connect it in Settings > Inbox as "Another host": address info@acme.test, password secret, server greenmail,
+  # IMAP 3993 SSL/TLS, SMTP 3465 SSL/TLS. kim@example.test (password secret) plays the customer; mail between
+  # them stays inside GreenMail. Stop it: docker compose --profile mail stop greenmail
+  greenmail:
+    image: greenmail/standalone:2.1.18
+    profiles: [mail]
+    environment:
+      GREENMAIL_OPTS: >-
+        -Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.tls.keystore.file=/home/greenmail/greenmail.p12 -Dgreenmail.tls.keystore.password=changeit
+        -Dgreenmail.users=info:secret@acme.test,kim:secret@example.test -Dgreenmail.users.login=email
+    ports:
+      - "127.0.0.1:3143:3143"
+      - "127.0.0.1:3993:3993"
+      - "127.0.0.1:3025:3025"
+      - "127.0.0.1:3465:3465"
+
+  # Development tunnel, so Google Ads and Meta can reach the local webhooks (docs/adr/0013-lead-ad-intake.md):
+  # docker compose --profile tunnel up -d, then find the https://*.trycloudflare.com address with
+  # docker compose logs tunnel. Only /api/v1/public/* gets through (tunnel/gate.conf); the address
+  # changes every time the tunnel starts. Stop it: docker compose --profile tunnel stop tunnel tunnel-gate
+  tunnel-gate:
+    image: nginx:1.30-alpine
+    profiles: [tunnel]
+    volumes:
+      - ./tunnel/gate.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate --url http://tunnel-gate:80
+    depends_on:
+      - tunnel-gate
+
 volumes:
   db-data:
+  files-data:
