@@ -30,7 +30,7 @@ Read only the docs that match the task; they are not loaded automatically.
   - Maven, Spring MVC, Spring Data JPA / Hibernate 7 (JdbcClient only for complex reports), Flyway, Jakarta Validation, Spring Security with Microsoft and Google sign-in, Spring Session JDBC, springdoc-openapi 3, Jackson 3, Spring Boot Actuator (health only), Logback, JobRunr (PostgreSQL storage), JUnit 6 + Testcontainers, ArchUnit, Spotless (palantir-java-format). No Lombok
 - Database: PostgreSQL, shared database with tenant_id on every business table
 - Containers: Docker; docker compose for local dev and production
-- Hosting: one Hostinger KVM VPS shared with other projects; their global-nginx terminates HTTPS and passes crm.bowang.tech to web (nginx), api and PostgreSQL (deploy/docker-compose.prod.yml). Deploys are started by hand: GitHub Actions "Deploy" with Hostinger's action, the VPS builds the images (docs/adr/0016)
+- Hosting: one Hostinger KVM VPS shared with other projects; their global-nginx terminates HTTPS and passes crm.bowang.tech to web (nginx), api and PostgreSQL (deploy/docker-compose.prod.yml). Every push to main deploys (GitHub Actions "Deploy" with Hostinger's action, also startable by hand); the VPS builds the images (docs/adr/0016)
 - UI language: English. All user-facing text goes through react-i18next (keys like t("customer.create"), English resource files) so more languages can be added later
 
 ## Commands
@@ -116,7 +116,7 @@ During development run ./mvnw test for the backend and all checks for the fronte
 
 Code flows one way: feature/<name> or fix/<name> → develop → main.
 
-- main: released code, what production runs. Changes arrive only through a pull request from develop, when a release is ready
+- main: released code, what production runs. Changes arrive only through a pull request from develop, when a release is ready; merging it deploys to production
 - develop: long-lived; finished features for the next release. It is never re-created from main
 - New work: update develop (git pull), then branch from it as feature/<name> or fix/<name>. Finish one branch and merge it into develop before starting the next; never branch from another unmerged feature branch
 - Urgent production fix: branch fix/<name> from main, merge it into main through a pull request, then merge main back into develop
