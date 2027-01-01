@@ -13,6 +13,7 @@ import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.role.RoleService;
 import nz.co.fernwork.crm.tenancy.role.RoleService.RoleFacts;
 import nz.co.fernwork.crm.tenancy.spi.TenantProfileService;
+import nz.co.fernwork.crm.tenancy.team.TeamService;
 import nz.co.fernwork.crm.tenancy.user.AccountSetupService;
 import nz.co.fernwork.crm.tenancy.user.UserAccountService;
 import nz.co.fernwork.crm.tenancy.user.UserAccountService.UserSummary;
@@ -31,6 +32,7 @@ public class MemberInvitationService {
 
     private final MembershipRepository membershipRepository;
     private final RoleService roleService;
+    private final TeamService teamService;
     private final UserAccountService userAccountService;
     private final AccountSetupService accountSetupService;
     private final TenantProfileService tenantProfileService;
@@ -41,6 +43,7 @@ public class MemberInvitationService {
     MemberInvitationService(
             MembershipRepository membershipRepository,
             RoleService roleService,
+            TeamService teamService,
             UserAccountService userAccountService,
             AccountSetupService accountSetupService,
             TenantProfileService tenantProfileService,
@@ -49,6 +52,7 @@ public class MemberInvitationService {
             Clock clock) {
         this.membershipRepository = membershipRepository;
         this.roleService = roleService;
+        this.teamService = teamService;
         this.userAccountService = userAccountService;
         this.accountSetupService = accountSetupService;
         this.tenantProfileService = tenantProfileService;
@@ -76,7 +80,7 @@ public class MemberInvitationService {
      * somebody who already is a member, invited or deactivated included. Goes to the audit log.
      */
     @Transactional
-    public Invitation invite(String name, String email, UUID roleId) {
+    public Invitation invite(String name, String email, UUID roleId, Optional<UUID> teamId) {
         CurrentMember actor = requireManager();
         RoleFacts role = roleService.lockForMember(roleId).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         RoleChangeRule.checkInvitation(actor, role);
@@ -92,8 +96,13 @@ public class MemberInvitationService {
         if (membershipRepository.findAndLockAnyByUserId(userId).isPresent()) {
             throw new CrmException(ErrorCode.ALREADY_MEMBER);
         }
-        if (membershipRepository.restoreAsInvited(actor.tenantId(), userId, role.id(), clock.instant()) == 0) {
-            membershipRepository.save(new TenantMembership(userId, role.id(), null, MembershipStatus.INVITED));
+        // The team is locked for share after the role, so it is not deleted meanwhile (docs/adr/0023)
+        if (teamId.isPresent() && teamService.lockForMember(teamId.get()).isEmpty()) {
+            throw new CrmException(ErrorCode.NOT_FOUND);
+        }
+        UUID team = teamId.orElse(null);
+        if (membershipRepository.restoreAsInvited(actor.tenantId(), userId, role.id(), team, clock.instant()) == 0) {
+            membershipRepository.save(new TenantMembership(userId, role.id(), team, MembershipStatus.INVITED));
             membershipRepository.flush();
         }
         TenantMembership membership = membershipRepository

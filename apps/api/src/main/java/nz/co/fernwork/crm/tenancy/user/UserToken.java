@@ -26,6 +26,9 @@ class UserToken {
     /** How long a set-up link works. */
     static final Duration ACCOUNT_SETUP_VALID_FOR = Duration.ofDays(7);
 
+    /** How long a password reset link works (docs/adr/0023). */
+    static final Duration PASSWORD_RESET_VALID_FOR = Duration.ofHours(1);
+
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
@@ -64,6 +67,11 @@ class UserToken {
         return new UserToken(userId, UserTokenPurpose.ACCOUNT_SETUP, token, now, ACCOUNT_SETUP_VALID_FOR);
     }
 
+    /** A password reset link (docs/adr/0023), for the token the caller made and emails. */
+    static UserToken passwordReset(UUID userId, String token, Instant now) {
+        return new UserToken(userId, UserTokenPurpose.RESET_PASSWORD, token, now, PASSWORD_RESET_VALID_FOR);
+    }
+
     /** Whether the link still works: not used or replaced, and not expired. */
     boolean usable(Instant now) {
         return usedAt == null && now.isBefore(expiresAt);
@@ -74,6 +82,10 @@ class UserToken {
         if (usedAt == null) {
             usedAt = now;
         }
+    }
+
+    Instant getCreatedAt() {
+        return createdAt;
     }
 
     UUID getUserId() {

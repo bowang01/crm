@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -30,7 +31,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
-    /** The unique name indexes of the settings tables (V3) and of roles (V39); a clash on one is NAME_TAKEN. */
+    /** The unique name indexes of the settings tables (V3), roles (V39) and teams (V41); a clash on one is NAME_TAKEN. */
     private static final Set<String> NAME_INDEXES = Set.of(
             "ux_lifecycle_stages_kind_name",
             "ux_lead_sources_name",
@@ -38,7 +39,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             "ux_services_name",
             "ux_quote_packages_name",
             "ux_segments_name",
-            "ux_roles_name");
+            "ux_roles_name",
+            "ux_teams_name");
 
     /** Unique email per tenant (V1); a clash written at the same time as the check is DUPLICATE_EMAIL. */
     private static final String CUSTOMER_EMAIL_INDEX = "ux_customers_email";
@@ -53,6 +55,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ResponseEntity<ProblemDetail> handleConcurrency(ObjectOptimisticLockingFailureException ex) {
+        return problem(ErrorCode.CONCURRENCY_CONFLICT);
+    }
+
+    /**
+     * PostgreSQL ended the transaction as the loser of a deadlock or a lock wait, e.g. a member deactivated while a
+     * record is given to them (docs/architecture.md, lock order). Nothing was written; trying again works.
+     */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    ResponseEntity<ProblemDetail> handleLockFailure(PessimisticLockingFailureException ex) {
         return problem(ErrorCode.CONCURRENCY_CONFLICT);
     }
 

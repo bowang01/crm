@@ -77,6 +77,40 @@ public class TenantMembership extends BaseEntity {
         return status;
     }
 
+    /**
+     * Another team, or none. The records they own move along (MemberWorkListener); the team is checked and locked
+     * before. Returns whether anything changed.
+     */
+    boolean changeTeam(Optional<UUID> newTeamId) {
+        if (getTeamId().equals(newTeamId)) {
+            return false;
+        }
+        this.teamId = newTeamId.orElse(null);
+        return true;
+    }
+
+    /**
+     * The member can no longer enter the tenant; their open work moves to a successor first (MembershipService).
+     * CONFLICT unless they are active: an invitation is cancelled instead, and a deactivated member stays so.
+     */
+    void deactivate() {
+        if (status != MembershipStatus.ACTIVE) {
+            throw new CrmException(ErrorCode.CONFLICT, "Only an active member can be deactivated");
+        }
+        status = MembershipStatus.INACTIVE;
+    }
+
+    /**
+     * Brings a deactivated member back with the role and team they had. The work that moved away stays with whoever
+     * got it. CONFLICT unless the member is deactivated.
+     */
+    void reactivate() {
+        if (status != MembershipStatus.INACTIVE) {
+            throw new CrmException(ErrorCode.CONFLICT, "Only a deactivated member can be brought back");
+        }
+        status = MembershipStatus.ACTIVE;
+    }
+
     /** Another role; who may give it is checked before (RoleChangeRule). Works from the member's next request. */
     void changeRole(UUID newRoleId) {
         this.roleId = newRoleId;

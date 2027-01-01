@@ -29,6 +29,10 @@ export function MemberSelect(props: {
   extraOptions?: Option[];
   /** Label of the signed-in member, e.g. "Tom Baker (me)". */
   meLabel?: (name: string) => string;
+  /** A member not to offer, e.g. the one being deactivated. */
+  excludeId?: string;
+  error?: SelectProps["error"];
+  required?: boolean;
 }) {
   const me = useGetSession().data?.user;
   const selectState = useSelectState();
@@ -45,10 +49,12 @@ export function MemberSelect(props: {
   });
   const label = (id: string, name: string) =>
     id === me?.id && props.meLabel ? props.meLabel(name) : name;
-  const results: Option[] = (members.data?.items ?? []).map((member) => ({
-    value: member.id,
-    label: label(member.id, member.name),
-  }));
+  const results: Option[] = (members.data?.items ?? [])
+    .filter((member) => member.id !== props.excludeId)
+    .map((member) => ({
+      value: member.id,
+      label: label(member.id, member.name),
+    }));
   const missing = results.filter((option) => known[option.value] !== option.label);
   if (missing.length > 0) {
     setKnown((current) => ({
@@ -63,6 +69,7 @@ export function MemberSelect(props: {
       ? [{ value: props.value, label: known[props.value] ?? props.value }]
       : [];
 
+  const state = selectState(members);
   return (
     <Select
       label={props.label}
@@ -70,6 +77,7 @@ export function MemberSelect(props: {
       placeholder={props.placeholder}
       aria-label={props["aria-label"]}
       w={props.w}
+      required={props.required}
       clearable={props.clearable}
       allowDeselect={props.clearable ?? false}
       searchable
@@ -80,7 +88,9 @@ export function MemberSelect(props: {
       value={props.value}
       onChange={props.onChange}
       data={[...selected, ...results, ...(props.extraOptions ?? [])]}
-      {...selectState(members)}
+      {...state}
+      // A failed search outranks the form's own error
+      error={state.error ?? props.error}
     />
   );
 }

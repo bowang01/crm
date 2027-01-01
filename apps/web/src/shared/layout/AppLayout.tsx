@@ -32,6 +32,7 @@ import {
   Settings,
   SquareCheckBig,
   Users,
+  UsersRound,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
@@ -46,7 +47,8 @@ import { CustomerSpotlight } from "../../customers/CustomerSpotlight";
 import { useGetInboxSummary } from "../../api/generated/endpoints/inbox-controller/inbox-controller";
 import { Permission } from "../../api/generated/model";
 import { useSignOut } from "../../session/useSignOut";
-import { useMay } from "../permissions/useMay";
+import { useIsAdmin, useMay } from "../permissions/useMay";
+import { TEAM_PATH } from "../../team/TeamPage";
 import { CalendarConnectionModal } from "../../calendar/CalendarConnectionModal";
 import { useCalendarReturn } from "../../calendar/useCalendarReturn";
 import { NewMenu } from "./NewMenu";
@@ -68,7 +70,8 @@ interface NavItem {
     | "nav.projects"
     | "nav.invoices"
     | "nav.tasks"
-    | "nav.settings";
+    | "nav.settings"
+    | "nav.team";
   icon: LucideIcon;
   /** A count shown beside the label, such as unread mail. */
   badge?: number;
@@ -82,8 +85,10 @@ interface NavGroup {
 /** Menu groups; later sprints add their pages here. Settings only for roles that may change them. */
 function useNavGroups(): NavGroup[] {
   const may = useMay();
-  // Settings opens for business settings or for the members section; Admin has both
-  const maySeeSettings = may(Permission.MANAGE_SETTINGS) || may(Permission.MANAGE_MEMBERS);
+  const isAdmin = useIsAdmin();
+  // Settings is the business configuration; Team is members and teams, with roles for admins (who have both)
+  const maySeeSettings = may(Permission.MANAGE_SETTINGS);
+  const maySeeTeam = may(Permission.MANAGE_MEMBERS) || isAdmin;
   const mayUsePool = may(Permission.USE_POOL);
   const mayUseCampaigns = may(Permission.USE_CAMPAIGNS);
   // Every member has Assigned to me; the unread count adds the shared mailbox for roles with the switch
@@ -114,11 +119,14 @@ function useNavGroups(): NavGroup[] {
       items: [{ to: "/campaigns", labelKey: "nav.campaigns", icon: Megaphone }],
     });
   }
-  if (maySeeSettings) {
-    groups.push({
-      labelKey: "nav.groups.system",
-      items: [{ to: "/settings", labelKey: "nav.settings", icon: Settings }],
-    });
+  const system: NavItem[] = [
+    ...(maySeeTeam ? [{ to: TEAM_PATH, labelKey: "nav.team" as const, icon: UsersRound }] : []),
+    ...(maySeeSettings
+      ? [{ to: "/settings", labelKey: "nav.settings" as const, icon: Settings }]
+      : []),
+  ];
+  if (system.length > 0) {
+    groups.push({ labelKey: "nav.groups.system", items: system });
   }
   return groups;
 }

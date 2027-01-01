@@ -26,12 +26,16 @@ import type {
 import type {
   ChangeAcceptingWorkRequest,
   ChangeMemberRoleRequest,
+  ChangeMemberTeamRequest,
+  DeactivateMemberRequest,
   InvitationResponse,
   InviteMemberRequest,
   ListManagedMembersParams,
   ListMembersParams,
+  OpenWorkResponse,
   PageResponseManagedMemberResponse,
-  PageResponseMemberResponse
+  PageResponseMemberResponse,
+  ReactivateMemberRequest
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -413,6 +417,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getChangeAcceptingWorkMutationOptions(options), queryClient);
     }
+    export const getDeactivateMemberUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/members/${id}/deactivate`
+}
+
+export const deactivateMember = async (id: string,
+    deactivateMemberRequest: DeactivateMemberRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeactivateMemberUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(deactivateMemberRequest)
+  }
+);}
+
+
+
+
+
+export const getDeactivateMemberMutationKey = () => ['deactivateMember'] as const;
+
+export const getDeactivateMemberMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deactivateMember>>, TError,DeactivateMemberMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deactivateMember>>, TError,DeactivateMemberMutationVariables, TContext> => {
+
+const mutationKey = getDeactivateMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deactivateMember>>, DeactivateMemberMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  deactivateMember(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeactivateMemberMutationResult = NonNullable<Awaited<ReturnType<typeof deactivateMember>>>
+    export type DeactivateMemberMutationBody = DeactivateMemberRequest
+    export type DeactivateMemberMutationError = unknown
+    export type DeactivateMemberMutationVariables = {id: string;data: DeactivateMemberRequest}
+
+    export const useDeactivateMember = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deactivateMember>>, TError,DeactivateMemberMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deactivateMember>>,
+        TError,
+        DeactivateMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeactivateMemberMutationOptions(options), queryClient);
+    }
     export const getCancelInvitationUrl = (id: string,) => {
 
 
@@ -547,6 +619,168 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getResendInvitationMutationOptions(options), queryClient);
     }
+    export const getGetOpenWorkUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/members/${id}/open-work`
+}
+
+export const getOpenWork = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<OpenWorkResponse> => {
+
+  return apiFetch<OpenWorkResponse>(getGetOpenWorkUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOpenWorkQueryKey = (id: string,) => {
+    const queryKey = [
+    `/api/v1/members/${id}/open-work`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getOpenWork>>, unknown>;
+    }
+
+
+export const getGetOpenWorkQueryOptions = <TData = Awaited<ReturnType<typeof getOpenWork>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpenWork>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOpenWorkQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOpenWork>>> = ({ signal }) => getOpenWork(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOpenWork>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenWork>>, TError> }
+}
+
+export type GetOpenWorkQueryResult = NonNullable<Awaited<ReturnType<typeof getOpenWork>>>
+export type GetOpenWorkQueryError = unknown
+
+
+export function useGetOpenWork<TData = Awaited<ReturnType<typeof getOpenWork>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpenWork>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOpenWork>>,
+          TError,
+          Awaited<ReturnType<typeof getOpenWork>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenWork>>, TError> }
+export function useGetOpenWork<TData = Awaited<ReturnType<typeof getOpenWork>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpenWork>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOpenWork>>,
+          TError,
+          Awaited<ReturnType<typeof getOpenWork>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenWork>>, TError> }
+export function useGetOpenWork<TData = Awaited<ReturnType<typeof getOpenWork>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpenWork>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenWork>>, TError> }
+export function useGetOpenWork<TData = Awaited<ReturnType<typeof getOpenWork>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpenWork>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenWork>>, TError> } {
+
+  const queryOptions = getGetOpenWorkQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenWork>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getReactivateMemberUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/members/${id}/reactivate`
+}
+
+export const reactivateMember = async (id: string,
+    reactivateMemberRequest: ReactivateMemberRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getReactivateMemberUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reactivateMemberRequest)
+  }
+);}
+
+
+
+
+
+export const getReactivateMemberMutationKey = () => ['reactivateMember'] as const;
+
+export const getReactivateMemberMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reactivateMember>>, TError,ReactivateMemberMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reactivateMember>>, TError,ReactivateMemberMutationVariables, TContext> => {
+
+const mutationKey = getReactivateMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reactivateMember>>, ReactivateMemberMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reactivateMember(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReactivateMemberMutationResult = NonNullable<Awaited<ReturnType<typeof reactivateMember>>>
+    export type ReactivateMemberMutationBody = ReactivateMemberRequest
+    export type ReactivateMemberMutationError = unknown
+    export type ReactivateMemberMutationVariables = {id: string;data: ReactivateMemberRequest}
+
+    export const useReactivateMember = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reactivateMember>>, TError,ReactivateMemberMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reactivateMember>>,
+        TError,
+        ReactivateMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReactivateMemberMutationOptions(options), queryClient);
+    }
     export const getChangeMemberRoleUrl = (id: string,) => {
 
 
@@ -614,4 +848,72 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getChangeMemberRoleMutationOptions(options), queryClient);
+    }
+    export const getChangeMemberTeamUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/members/${id}/team`
+}
+
+export const changeMemberTeam = async (id: string,
+    changeMemberTeamRequest: ChangeMemberTeamRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getChangeMemberTeamUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(changeMemberTeamRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeMemberTeamMutationKey = () => ['changeMemberTeam'] as const;
+
+export const getChangeMemberTeamMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeMemberTeam>>, TError,ChangeMemberTeamMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeMemberTeam>>, TError,ChangeMemberTeamMutationVariables, TContext> => {
+
+const mutationKey = getChangeMemberTeamMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeMemberTeam>>, ChangeMemberTeamMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  changeMemberTeam(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeMemberTeamMutationResult = NonNullable<Awaited<ReturnType<typeof changeMemberTeam>>>
+    export type ChangeMemberTeamMutationBody = ChangeMemberTeamRequest
+    export type ChangeMemberTeamMutationError = unknown
+    export type ChangeMemberTeamMutationVariables = {id: string;data: ChangeMemberTeamRequest}
+
+    export const useChangeMemberTeam = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeMemberTeam>>, TError,ChangeMemberTeamMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeMemberTeam>>,
+        TError,
+        ChangeMemberTeamMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeMemberTeamMutationOptions(options), queryClient);
     }

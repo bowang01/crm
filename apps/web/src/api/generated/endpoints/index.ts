@@ -43,6 +43,7 @@ export * from './service-item-controller/service-item-controller';
 export * from './session-controller/session-controller';
 export * from './signature-controller/signature-controller';
 export * from './task-controller/task-controller';
+export * from './team-controller/team-controller';
 export * from './tenant-settings-controller/tenant-settings-controller';
 export * from './xero-connection-controller/xero-connection-controller';
 export * from './xero-webhook-controller/xero-webhook-controller';

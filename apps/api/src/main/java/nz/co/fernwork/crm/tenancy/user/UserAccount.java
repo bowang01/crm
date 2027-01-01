@@ -107,6 +107,17 @@ public class UserAccount {
         this.updatedAt = now;
     }
 
+    /**
+     * A new password through a reset link (docs/adr/0023); it replaces any earlier one, and the failed sign-ins and a
+     * lockout are forgotten, since the person proved they receive the account's email.
+     */
+    void resetPassword(String newPasswordHash, Instant now) {
+        this.passwordHash = newPasswordHash;
+        this.accessFailedCount = 0;
+        this.lockoutEnd = null;
+        this.updatedAt = now;
+    }
+
     boolean isPlatformAdmin() {
         return platformAdmin;
     }

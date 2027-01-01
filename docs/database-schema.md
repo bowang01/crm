@@ -162,15 +162,15 @@ Unique: (provider, subject). Index: (user_id).
 
 user_tokens: one row per one-time link for a user.
 
-| Column     | Type         | Null | Notes                                                                                                                                                |
-| ---------- | ------------ | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| id         | uuid         | no   | Primary key                                                                                                                                          |
-| user_id    | uuid         | no   | FK to users                                                                                                                                          |
-| purpose    | varchar(30)  | no   | ACCOUNT_SETUP (first password of a new business admin or an invited member, 7 days, ADR 0017 and 0022); CONFIRM_EMAIL and RESET_PASSWORD are planned |
-| token_hash | varchar(128) | no   | Unique; SHA-256 of the token, hex. The raw token is never stored                                                                                     |
-| expires_at | timestamptz  | no   |                                                                                                                                                      |
-| used_at    | timestamptz  | yes  | Also set when a newer link of the same purpose replaces it                                                                                           |
-| created_at | timestamptz  | no   |                                                                                                                                                      |
+| Column     | Type         | Null | Notes                                                                                                                                                                                                   |
+| ---------- | ------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id         | uuid         | no   | Primary key                                                                                                                                                                                             |
+| user_id    | uuid         | no   | FK to users                                                                                                                                                                                             |
+| purpose    | varchar(30)  | no   | ACCOUNT_SETUP (first password of a new business admin or an invited member, 7 days, ADR 0017 and 0022); RESET_PASSWORD (a new password for a forgotten one, 1 hour, ADR 0023); CONFIRM_EMAIL is planned |
+| token_hash | varchar(128) | no   | Unique; SHA-256 of the token, hex. The raw token is never stored                                                                                                                                        |
+| expires_at | timestamptz  | no   |                                                                                                                                                                                                         |
+| used_at    | timestamptz  | yes  | Also set when a newer link of the same purpose replaces it                                                                                                                                              |
+| created_at | timestamptz  | no   |                                                                                                                                                                                                         |
 
 Index: (user_id).
 
@@ -178,16 +178,16 @@ Index: (user_id).
 
 What platform admins did (ADR 0017). No tenant_id: it belongs to no tenant. Append-only: rows are never updated or deleted.
 
-| Column             | Type        | Null | Notes                                                                                                            |
-| ------------------ | ----------- | ---- | ---------------------------------------------------------------------------------------------------------------- |
-| id                 | uuid        | no   | Primary key                                                                                                      |
-| user_id            | uuid        | yes  | FK to users. Who did it; for PLATFORM_ADMIN_CREATED the admin made at start, for ACCOUNT_SET_UP the new admin    |
-| action             | varchar(60) | no   | PLATFORM_ADMIN_CREATED, PLATFORM_LOGIN, TENANT_OPENED, TENANT_STATUS_CHANGED, SETUP_LINK_CREATED, ACCOUNT_SET_UP |
-| affected_tenant_id | uuid        | yes  | FK to tenants: the business it was about                                                                         |
-| affected_user_id   | uuid        | yes  | FK to users: the admin a set-up link is for                                                                      |
-| new_status         | varchar(20) | yes  | For TENANT_STATUS_CHANGED: the status the business moved to (TRIAL, ACTIVE, SUSPENDED)                           |
-| ip_address         | inet        | yes  |                                                                                                                  |
-| occurred_at        | timestamptz | no   |                                                                                                                  |
+| Column             | Type        | Null | Notes                                                                                                                                       |
+| ------------------ | ----------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                 | uuid        | no   | Primary key                                                                                                                                 |
+| user_id            | uuid        | yes  | FK to users. Who did it; for PLATFORM_ADMIN_CREATED the admin made at start, for ACCOUNT_SET_UP the new admin                               |
+| action             | varchar(60) | no   | PLATFORM_ADMIN_CREATED, PLATFORM_LOGIN, TENANT_OPENED, TENANT_STATUS_CHANGED, SETUP_LINK_CREATED, ACCOUNT_SET_UP, PASSWORD_RESET (ADR 0023) |
+| affected_tenant_id | uuid        | yes  | FK to tenants: the business it was about                                                                                                    |
+| affected_user_id   | uuid        | yes  | FK to users: the admin a set-up link is for                                                                                                 |
+| new_status         | varchar(20) | yes  | For TENANT_STATUS_CHANGED: the status the business moved to (TRIAL, ACTIVE, SUSPENDED)                                                      |
+| ip_address         | inet        | yes  |                                                                                                                                             |
+| occurred_at        | timestamptz | no   |                                                                                                                                             |
 
 Indexes: (occurred_at desc), (affected_tenant_id), (user_id).
 
@@ -272,16 +272,17 @@ Unique: (tenant_id).
 - INVITED: an invitation not yet accepted (docs/adr/0022-member-invitations.md). It is offered at sign-in and becomes ACTIVE the first time the user enters the tenant; it is left out wherever members are chosen. Cancelling it soft-deletes the row; inviting the person again brings the row back.
 - After sign-in the user picks a tenant (skipped when there is only one). The server checks for an active or invited membership and stores the tenant in the session.
 - Listing a user's own memberships before a tenant is chosen is the one reviewed exception to the tenant filter.
-- When team_id changes, team_id on every record the user owns in that tenant changes in the same transaction.
+- When team_id changes, team_id on every record the user owns in that tenant changes in the same transaction (ADR 0023); invoices, reviews and sent_messages keep the team of their time.
+- INACTIVE: deactivated (ADR 0023). Their open work moved to a successor; reactivating sets ACTIVE again with the same role and team.
 - Indexes: (user_id), (tenant_id, role_id), (tenant_id, team_id).
 
 ### teams
 
-| Column | Type         | Null | Notes             |
-| ------ | ------------ | ---- | ----------------- |
-| name   | varchar(100) | no   | Unique per tenant |
+| Column | Type         | Null | Notes                                 |
+| ------ | ------------ | ---- | ------------------------------------- |
+| name   | varchar(100) | no   | Unique per tenant, case ignored (V41) |
 
-The managers of a team are its active members whose role has scope TEAM.
+The managers of a team are its active members whose role has scope TEAM. A team with memberships (invited and deactivated included) cannot be deleted (ADR 0023).
 
 ### user_invitations
 

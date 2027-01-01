@@ -4,16 +4,22 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.web.PageParams;
 import nz.co.fernwork.crm.shared.web.dto.PageResponse;
 import nz.co.fernwork.crm.tenancy.member.dto.ChangeAcceptingWorkRequest;
 import nz.co.fernwork.crm.tenancy.member.dto.ChangeMemberRoleRequest;
+import nz.co.fernwork.crm.tenancy.member.dto.ChangeMemberTeamRequest;
+import nz.co.fernwork.crm.tenancy.member.dto.DeactivateMemberRequest;
 import nz.co.fernwork.crm.tenancy.member.dto.InvitationResponse;
 import nz.co.fernwork.crm.tenancy.member.dto.InviteMemberRequest;
 import nz.co.fernwork.crm.tenancy.member.dto.ManagedMemberResponse;
 import nz.co.fernwork.crm.tenancy.member.dto.MemberResponse;
+import nz.co.fernwork.crm.tenancy.member.dto.OpenWorkResponse;
+import nz.co.fernwork.crm.tenancy.member.dto.ReactivateMemberRequest;
+import nz.co.fernwork.crm.tenancy.spi.MemberWorkListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Active members, to choose an owner or filter by one; the members list and role changes for those who manage
- * members; inviting (docs/adr/0022-member-invitations.md). Changing the team and deactivating come later in Sprint 1.
+ * members; inviting (docs/adr/0022-member-invitations.md); changing the team, deactivating and bringing back
+ * (docs/adr/0023).
  */
 @RestController
 @RequestMapping("/api/v1/members")
@@ -68,6 +75,45 @@ class MemberController {
     }
 
     /**
+     * Moves a member to another team, or to none; the records they own move along (docs/adr/0023). Admins, or
+     * members who manage members for members whose role is within their own, not themselves.
+     */
+    @PutMapping("/{id}/team")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeMemberTeam(@PathVariable UUID id, @Valid @RequestBody ChangeMemberTeamRequest body) {
+        membershipService.changeTeam(id, body.teamId(), body.version());
+    }
+
+    /** The open work that would move to the successor if the member were deactivated. */
+    @GetMapping("/{id}/open-work")
+    OpenWorkResponse getOpenWork(@PathVariable UUID id) {
+        Map<MemberWorkListener.OpenWork, Long> work = membershipService.openWork(id);
+        return new OpenWorkResponse(
+                work.get(MemberWorkListener.OpenWork.CUSTOMERS),
+                work.get(MemberWorkListener.OpenWork.LEADS),
+                work.get(MemberWorkListener.OpenWork.PROJECTS),
+                work.get(MemberWorkListener.OpenWork.TASKS),
+                work.get(MemberWorkListener.OpenWork.MEETINGS));
+    }
+
+    /**
+     * Deactivates an active member; their open work moves to the successor (docs/adr/0023). CANNOT_DEACTIVATE_SELF
+     * for oneself.
+     */
+    @PostMapping("/{id}/deactivate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deactivateMember(@PathVariable UUID id, @Valid @RequestBody DeactivateMemberRequest body) {
+        membershipService.deactivate(id, body.successorId(), body.version());
+    }
+
+    /** Brings a deactivated member back with their role and team; the work that moved stays where it went. */
+    @PostMapping("/{id}/reactivate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void reactivateMember(@PathVariable UUID id, @Valid @RequestBody ReactivateMemberRequest body) {
+        membershipService.reactivate(id, body.version());
+    }
+
+    /**
      * Invites somebody with a role (docs/adr/0022-member-invitations.md): admins, or members who manage members, with
      * a role within their own. The email goes out after the invitation is saved; a failed send leaves the invitation
      * and answers emailSent false. ALREADY_MEMBER for somebody who already is a member, invited or deactivated.
@@ -75,7 +121,7 @@ class MemberController {
     @PostMapping("/invitations")
     @ResponseStatus(HttpStatus.CREATED)
     InvitationResponse inviteMember(@Valid @RequestBody InviteMemberRequest body) {
-        return sent(memberInvitationService.invite(body.name(), body.email(), body.roleId()));
+        return sent(memberInvitationService.invite(body.name(), body.email(), body.roleId(), body.teamId()));
     }
 
     /** Sends an invitation not accepted yet again, with a new set-up link for somebody without a password. */

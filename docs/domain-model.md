@@ -321,9 +321,11 @@ Invoices made in the CRM (docs/adr/0014-own-invoices.md):
   - A person without a password gets a one-time set-up link (7 days; a new one ends the older one) by email; whoever invited also sees it once, to copy. A person who already signs in gets an email saying which business added them
   - The invitation is accepted the first time the person enters the business after signing in
   - An invitation not accepted yet can be sent again (a new link) or cancelled. Somebody who already is a member, invited or deactivated, cannot be invited again (ALREADY_MEMBER)
-- Changing a member's team moves the team of all records they own
-- Deactivating a member asks who gets their work: records, open tasks and planned meetings move to that member. Done work stays. A deactivated member can be brought back
-- Nobody can deactivate themselves. The only admin cannot change their own role
+- Teams are managed by admins and members who manage members (docs/adr/0023). Team names are unique in the tenant, case ignored. An invitation can name the team
+- Changing a member's team moves the team of all records they own. Invoices, reviews and sent messages keep the team they had at that time. Somebody who is not an admin changes the team only of others whose role is within their own, never their own
+- Deactivating a member asks who gets their work, an active colleague: every customer of theirs, their open leads, unfinished projects, open tasks and planned meetings move to that member, with that member's team; conversations, invoices and reviews follow their record. A source that gave its enquiries to them gives them to that member. Closed leads, completed projects, quotes, activities, sent messages and files stay with them. The dialog shows how much moves. A deactivated member cannot enter the business and can be brought back with the same role and team; the work that moved stays where it went
+- Nobody can deactivate themselves. The only admin cannot change their own role or be deactivated. Somebody who is not an admin deactivates and brings back only members whose role is within their own
+- A forgotten password is reset with a link by email (docs/adr/0023): it works once and for 1 hour, and a new one ends the older one. Asking never tells whether the email has an account. The new password signs the person out everywhere
 - A member can pause new enquiries for themselves; members who manage members can pause or resume anybody. A paused member gets no automatic pool assignments; nothing else changes (Sprint 16)
 - A team with members cannot be deleted. A team whose active members have no role with team scope is marked as having no manager
 - Roles are set up per tenant; a new tenant starts with Sales rep, Manager and Admin. A role in use (by any membership, also a deactivated one) cannot be deleted
@@ -365,7 +367,7 @@ Permissions, on top of the scope, one per feature block (a role has some of them
 | CORRECT_STAGE   | Correcting a lead stage, also reopening a closed lead                      |
 | DELETE_RECORDS  | Deleting leads and customers                                               |
 | MANAGE_SETTINGS | Business settings, lifecycles, sources, price list, templates, connections |
-| MANAGE_MEMBERS  | Changing members' roles, pausing their pool assignments                    |
+| MANAGE_MEMBERS  | Inviting, roles, teams, deactivating members, pausing pool assignments     |
 | CREATE_INVOICES | Making and approving invoices from a project                               |
 | RECORD_PAYMENTS | Recording payments on invoices                                             |
 

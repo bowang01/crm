@@ -32,6 +32,10 @@ interface MembershipRepository extends Repository<TenantMembership, UUID> {
             + " where role.admin = true and m.status = :status and account.active = true and m.userId <> :userId")
     long countAdminsOtherThan(UUID userId, MembershipStatus status);
 
+    /** The user's membership in the tenant, whatever its status; not locked. */
+    @Query("select m from TenantMembership m where m.userId = :userId")
+    Optional<TenantMembership> findAnyByUserId(UUID userId);
+
     /** The user's membership in the tenant, whatever its status, locked for a change. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from TenantMembership m where m.userId = :userId")
@@ -46,11 +50,11 @@ interface MembershipRepository extends Repository<TenantMembership, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
             update tenant_memberships
-               set deleted_at = null, status = 'INVITED', role_id = :roleId, team_id = null, accepting_work = true,
+               set deleted_at = null, status = 'INVITED', role_id = :roleId, team_id = :teamId, accepting_work = true,
                    updated_at = :now, version = version + 1
              where tenant_id = :tenantId and user_id = :userId and deleted_at is not null
             """, nativeQuery = true)
-    int restoreAsInvited(UUID tenantId, UUID userId, UUID roleId, Instant now);
+    int restoreAsInvited(UUID tenantId, UUID userId, UUID roleId, UUID teamId, Instant now);
 
     void flush();
 
