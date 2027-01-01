@@ -16,6 +16,7 @@
 ### Landing page
 
 - "/" without a session shows the landing page (apps/web src/landing); every other page without a session still goes to the sign-in page, so links from emails keep working. Signing out ends on the landing page
+- There is no sign-up: a business asks for its own account by email to support@bowang.tech (one constant in apps/web src/shared/contact). The landing page ends with that offer and has the address in its footer, the sign-in page says so under the form, and the user menu of the demo business has "Get your own account"
 - Content: product name with sign-in and demo buttons; hero "From enquiry to invoice, in one place." with "The CRM for New Zealand businesses that quote, win and deliver jobs."; the flow Enquiry → Lead → Quote → Won → Project → Invoice; eight feature cards; a New Zealand section (GST, Privacy Act 2020, local formats); the demo section; all texts through i18n
 - The page has no banner or other sign of the demo once inside
 

@@ -1,5 +1,6 @@
 import {
   Alert,
+  Anchor,
   Badge,
   Box,
   Button,
@@ -34,6 +35,7 @@ import { useDemo, useEnterDemo } from "../api/generated/endpoints/auth-controlle
 import { DemoSignInRequestRole } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { startNewSession } from "../session/sessionCache";
+import { SUPPORT_EMAIL, accountRequestLink } from "../shared/contact/accountRequest";
 
 const FLOW = ["enquiry", "lead", "quote", "won", "project", "invoice"] as const;
 
@@ -191,12 +193,48 @@ export function LandingPage() {
 
       {demoEnabled && <DemoSection />}
 
+      <OwnAccountSection />
+
       <Container size="lg" py="xl">
         <Text size="sm" c="dimmed" ta="center">
-          {t("landing.footer", { year: new Date().getFullYear() })}
+          {t("landing.footer", { year: new Date().getFullYear() })} ·{" "}
+          <Anchor href={`mailto:${SUPPORT_EMAIL}`} c="dimmed" size="sm">
+            {SUPPORT_EMAIL}
+          </Anchor>
         </Text>
       </Container>
     </Box>
+  );
+}
+
+/** How a business gets an account of its own: by email, as there is no sign-up. */
+function OwnAccountSection() {
+  const { t } = useTranslation();
+  return (
+    <Container size="md" pb={64}>
+      <Card padding="xl">
+        <Stack align="center" gap="sm">
+          <ThemeIcon variant="light" size={48} radius="md">
+            <Mail size={24} />
+          </ThemeIcon>
+          <Title order={2} ta="center">
+            {t("landing.ownAccount.title")}
+          </Title>
+          <Text c="dimmed" ta="center" maw={520}>
+            {t("landing.ownAccount.text")}
+          </Text>
+          <Button
+            component="a"
+            href={accountRequestLink(t("contact.accountSubject"))}
+            size="md"
+            leftSection={<Mail size={18} />}
+            mt="xs"
+          >
+            {t("landing.ownAccount.button", { email: SUPPORT_EMAIL })}
+          </Button>
+        </Stack>
+      </Card>
+    </Container>
   );
 }
 
