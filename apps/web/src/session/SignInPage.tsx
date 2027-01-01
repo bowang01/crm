@@ -6,6 +6,7 @@ import {
   Paper,
   PasswordInput,
   Stack,
+  Text,
   TextInput,
   Title,
 } from "@mantine/core";
@@ -17,6 +18,7 @@ import { useLogin } from "../api/generated/endpoints/auth-controller/auth-contro
 import { FORGOT_PASSWORD_PATH } from "./ForgotPasswordPage";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { apiErrorKey } from "../api/http";
+import { SUPPORT_EMAIL, accountRequestLink } from "../shared/contact/accountRequest";
 import { BrandHeader } from "../shared/ui/BrandHeader";
 import { DevAccounts } from "./DevAccounts";
 import { startNewSession } from "./sessionCache";
@@ -92,7 +94,11 @@ export function SignInPage() {
           </Stack>
         </form>
       </Paper>
-      <Anchor component={Link} to="/" size="sm" mt="md">
+      <Text size="sm" c="dimmed" mt="md">
+        {t("signIn.noAccount")}{" "}
+        <Anchor href={accountRequestLink(t("contact.accountSubject"))}>{SUPPORT_EMAIL}</Anchor>
+      </Text>
+      <Anchor component={Link} to="/" size="sm" mt="xs">
         {t("signIn.backHome")}
       </Anchor>
       <DevAccounts
