@@ -25,6 +25,7 @@ public enum ErrorCode {
     IN_USE(HttpStatus.CONFLICT),
     ONLY_ADMIN(HttpStatus.CONFLICT),
     CANNOT_DEACTIVATE_SELF(HttpStatus.CONFLICT),
+    ALREADY_MEMBER(HttpStatus.CONFLICT),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
     FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE),
     FILE_TYPE_NOT_ALLOWED(HttpStatus.UNSUPPORTED_MEDIA_TYPE),
@@ -45,6 +46,8 @@ public enum ErrorCode {
     MAILBOX_NEEDS_RECONNECT(HttpStatus.CONFLICT),
     /** A set-up link that is unknown, used, replaced or expired (docs/adr/0017). */
     SETUP_LINK_INVALID(HttpStatus.GONE),
+    /** A password reset link that is unknown, used, replaced or older than an hour (docs/adr/0023). */
+    RESET_LINK_INVALID(HttpStatus.GONE),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final HttpStatus status;

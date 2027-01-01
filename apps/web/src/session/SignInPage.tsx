@@ -1,5 +1,6 @@
 import {
   Alert,
+  Anchor,
   Button,
   Center,
   Paper,
@@ -11,8 +12,9 @@ import {
 import { isEmail, isNotEmpty, useForm } from "@mantine/form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import { useLogin } from "../api/generated/endpoints/auth-controller/auth-controller";
+import { FORGOT_PASSWORD_PATH } from "./ForgotPasswordPage";
 import { useGetSession } from "../api/generated/endpoints/session-controller/session-controller";
 import { apiErrorKey } from "../api/http";
 import { BrandHeader } from "../shared/ui/BrandHeader";
@@ -80,6 +82,9 @@ export function SignInPage() {
               key={form.key("password")}
               {...form.getInputProps("password")}
             />
+            <Anchor component={Link} to={FORGOT_PASSWORD_PATH} size="sm" mt={-8} ta="right">
+              {t("signIn.forgot")}
+            </Anchor>
             {/* The first session request also brings the CSRF cookie the sign-in needs */}
             <Button type="submit" loading={login.isPending} disabled={session.isPending}>
               {t("signIn.submit")}

@@ -18,6 +18,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
 
 /**
@@ -37,13 +39,16 @@ class HttpSessionService {
     private final CsrfTokenRepository csrfTokenRepository;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final FindByIndexNameSessionRepository<? extends Session> sessionRepository;
 
     HttpSessionService(
             SecurityContextRepository securityContextRepository,
             CsrfTokenRepository csrfTokenRepository,
             Clock clock,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            FindByIndexNameSessionRepository<? extends Session> sessionRepository) {
         this.eventPublisher = eventPublisher;
+        this.sessionRepository = sessionRepository;
         this.securityContextRepository = securityContextRepository;
         this.csrfTokenRepository = csrfTokenRepository;
         this.clock = clock;
@@ -78,6 +83,15 @@ class HttpSessionService {
         // Closes what stays open for the user, such as the live inbox streams
         userId(authentication).ifPresent(id -> eventPublisher.publishEvent(new SignedOutEvent(id)));
         renewCsrfToken(request, response);
+    }
+
+    /**
+     * Ends every session of the user, on every device (docs/adr/0023: after a password reset). Spring Session indexes
+     * the sessions by the principal name, which is the user id.
+     */
+    void endAllSessions(UUID userId) {
+        sessionRepository.findByPrincipalName(userId.toString()).keySet().forEach(sessionRepository::deleteById);
+        eventPublisher.publishEvent(new SignedOutEvent(userId));
     }
 
     /** A new XSRF-TOKEN cookie in the same response, so a token never outlives a sign-in or switch. */

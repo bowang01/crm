@@ -36,6 +36,12 @@ public class PlatformAuditService {
         save(Optional.of(userId), PlatformAuditAction.ACCOUNT_SET_UP, About.NOTHING, ipAddress);
     }
 
+    /** Somebody chose a new password for the account with a reset link (docs/adr/0023). */
+    @Transactional
+    public void recordPasswordReset(UUID userId, Optional<InetAddress> ipAddress) {
+        save(Optional.of(userId), PlatformAuditAction.PASSWORD_RESET, About.NOTHING, ipAddress);
+    }
+
     /** The api made the user platform admin at start, from the start settings. */
     @Transactional
     void recordPlatformAdminCreated(UUID userId) {

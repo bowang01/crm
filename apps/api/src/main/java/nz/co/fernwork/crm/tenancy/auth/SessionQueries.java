@@ -61,12 +61,13 @@ class SessionQueries {
                         from TenantMembership membership
                         join Tenant tenant on tenant.id = membership.tenantId
                         join Role role on role.id = membership.roleId
-                        where membership.userId = :userId and membership.status = :active
+                        where membership.userId = :userId and membership.status in :statuses
                           and tenant.deletedAt is null and tenant.status <> :suspended
                         order by tenant.name
                         """, SessionResponse.TenantOption.class)
                 .setParameter("userId", userId)
-                .setParameter("active", MembershipStatus.ACTIVE)
+                // An invitation is accepted by entering the tenant (docs/adr/0022-member-invitations.md)
+                .setParameter("statuses", List.of(MembershipStatus.ACTIVE, MembershipStatus.INVITED))
                 .setParameter("suspended", TenantStatus.SUSPENDED)
                 .getResultList();
     }

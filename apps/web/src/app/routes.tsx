@@ -1,4 +1,5 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
+import { TEAM_PATH, TeamPage } from "../team/TeamPage";
 import { CampaignsPage } from "../campaigns/CampaignsPage";
 import { CampaignEditorPage } from "../campaigns/CampaignEditorPage";
 import { UnsubscribePage } from "../campaigns/UnsubscribePage";
@@ -21,6 +22,8 @@ import { ChooseBusinessPage } from "../session/ChooseBusinessPage";
 import { AccountSetupPage } from "../platform/AccountSetupPage";
 import { PlatformPage } from "../platform/PlatformPage";
 import { ACCOUNT_SETUP_PATH } from "../platform/setupLink";
+import { FORGOT_PASSWORD_PATH, ForgotPasswordPage } from "../session/ForgotPasswordPage";
+import { RESET_PASSWORD_PATH, ResetPasswordPage } from "../session/ResetPasswordPage";
 import { RequireSession, RequireTenant } from "../session/RequireSession";
 import { SignInPage } from "../session/SignInPage";
 import { AppLayout } from "../shared/layout/AppLayout";
@@ -37,6 +40,8 @@ import { MySettingsPage } from "../account/MySettingsPage";
 export const routes: RouteObject[] = [
   { path: "/sign-in", element: <SignInPage /> },
   { path: ACCOUNT_SETUP_PATH, element: <AccountSetupPage /> },
+  { path: FORGOT_PASSWORD_PATH, element: <ForgotPasswordPage /> },
+  { path: RESET_PASSWORD_PATH, element: <ResetPasswordPage /> },
   { path: "/unsubscribe", element: <UnsubscribePage /> },
   { path: "/q/:token", element: <PublicQuotePage /> },
   { path: "/r/:token", element: <PublicReviewPage /> },
@@ -82,7 +87,13 @@ export const routes: RouteObject[] = [
               { path: "tasks", element: <MyTasksPage /> },
               { path: "notifications", element: <NotificationsPage /> },
               { path: "quotes/:id", element: <QuoteDetailPage /> },
+              // Members, teams and roles moved from the settings to the Team page; old links still land there
+              ...["members", "teams", "roles"].map((section) => ({
+                path: `settings/${section}`,
+                element: <Navigate to={`${TEAM_PATH}/${section}`} replace />,
+              })),
               { path: "settings/:section?", element: <SettingsPage /> },
+              { path: "team/:section?", element: <TeamPage /> },
               { path: "my-settings", element: <MySettingsPage /> },
               { path: "*", element: <NotFoundPage /> },
             ],

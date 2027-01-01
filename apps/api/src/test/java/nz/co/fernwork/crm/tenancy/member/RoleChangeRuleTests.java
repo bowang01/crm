@@ -115,6 +115,46 @@ class RoleChangeRuleTests {
     }
 
     @Test
+    void invitingNeedsManageMembersAndARoleWithinTheActorsOwn() {
+        assertThatCode(() -> RoleChangeRule.checkInvitation(MANAGER, SALES_REP)).doesNotThrowAnyException();
+        assertThatCode(() -> RoleChangeRule.checkInvitation(ADMIN, ADMIN_ROLE)).doesNotThrowAnyException();
+        fails(() -> RoleChangeRule.checkInvitation(MANAGER, ADMIN_ROLE), ErrorCode.FORBIDDEN);
+        fails(() -> RoleChangeRule.checkInvitation(MANAGER, OFFICE_MANAGER), ErrorCode.FORBIDDEN);
+        fails(
+                () -> RoleChangeRule.checkInvitation(actor(false, Set.of(Permission.USE_POOL)), SALES_REP),
+                ErrorCode.FORBIDDEN);
+    }
+
+    @Test
+    void nobodyDeactivatesThemselvesNotEvenAnAdmin() {
+        fails(() -> RoleChangeRule.checkDeactivation(ADMIN, ME, ADMIN_ROLE), ErrorCode.CANNOT_DEACTIVATE_SELF);
+        fails(() -> RoleChangeRule.checkDeactivation(MANAGER, ME, MANAGER_ROLE), ErrorCode.CANNOT_DEACTIVATE_SELF);
+    }
+
+    @Test
+    void aManagerDeactivatesOnlyMembersWithinTheirRole() {
+        assertThatCode(() -> RoleChangeRule.checkDeactivation(MANAGER, COLLEAGUE, SALES_REP))
+                .doesNotThrowAnyException();
+        fails(() -> RoleChangeRule.checkDeactivation(MANAGER, COLLEAGUE, ADMIN_ROLE), ErrorCode.FORBIDDEN);
+        fails(() -> RoleChangeRule.checkDeactivation(MANAGER, COLLEAGUE, OFFICE_MANAGER), ErrorCode.FORBIDDEN);
+        assertThatCode(() -> RoleChangeRule.checkDeactivation(ADMIN, COLLEAGUE, ADMIN_ROLE))
+                .doesNotThrowAnyException();
+        fails(
+                () -> RoleChangeRule.checkDeactivation(actor(false, Set.of(Permission.USE_POOL)), COLLEAGUE, SALES_REP),
+                ErrorCode.FORBIDDEN);
+    }
+
+    @Test
+    void aManagerChangesTheTeamOfOthersWithinTheirRoleButNotTheirOwn() {
+        assertThatCode(() -> RoleChangeRule.checkMemberChange(MANAGER, COLLEAGUE, SALES_REP))
+                .doesNotThrowAnyException();
+        fails(() -> RoleChangeRule.checkMemberChange(MANAGER, ME, MANAGER_ROLE), ErrorCode.FORBIDDEN);
+        fails(() -> RoleChangeRule.checkMemberChange(MANAGER, COLLEAGUE, OFFICE_MANAGER), ErrorCode.FORBIDDEN);
+        assertThatCode(() -> RoleChangeRule.checkMemberChange(ADMIN, ME, ADMIN_ROLE))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void theLastAdminKeepsTheRole() {
         fails(() -> RoleChangeRule.check(ADMIN, ME, ADMIN_ROLE, SALES_REP, 0), ErrorCode.ONLY_ADMIN);
         assertThatCode(() -> RoleChangeRule.check(ADMIN, ME, ADMIN_ROLE, SALES_REP, 1))

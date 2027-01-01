@@ -10,7 +10,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useListEnquiryTypes } from "../api/generated/endpoints/enquiry-type-controller/enquiry-type-controller";
-import { useClaimPoolEnquiry } from "../api/generated/endpoints/lead-controller/lead-controller";
 import { useListLeadSources } from "../api/generated/endpoints/lead-source-controller/lead-source-controller";
 import {
   getListPoolEnquiriesQueryKey,
@@ -22,7 +21,6 @@ import type { ListPoolEnquiriesParams, PoolEnquiryResponse } from "../api/genera
 import { apiErrorKey } from "../api/http";
 import { PageHeader } from "../shared/ui/PageHeader";
 import { useSelectState } from "../customers/selectState";
-import { refreshLeads } from "../leads/leadCache";
 import { useFormatDateTime } from "../shared/format";
 
 const PAGE_SIZE = 20;
@@ -63,25 +61,6 @@ export function PoolPage() {
       onError: (error) => {
         notifications.show({ color: "red", message: t(apiErrorKey(error)) });
         void queryClient.invalidateQueries({ queryKey: getListPoolEnquiriesQueryKey() });
-      },
-    },
-  });
-  const refreshPool = () => {
-    void queryClient.invalidateQueries({ queryKey: getListPoolEnquiriesQueryKey() });
-    void queryClient.invalidateQueries({ queryKey: getGetPoolSummaryQueryKey() });
-  };
-  // One click: the lead is made for the member from what the enquiry holds
-  const claim = useClaimPoolEnquiry({
-    mutation: {
-      onSuccess: (lead) => {
-        notifications.show({ color: "green", message: t("pool.claimed") });
-        refreshPool();
-        void refreshLeads(queryClient);
-        void navigate(`/leads/${lead.id}`);
-      },
-      onError: (error) => {
-        notifications.show({ color: "red", message: t(apiErrorKey(error)) });
-        refreshPool();
       },
     },
   });
@@ -257,17 +236,6 @@ export function PoolPage() {
                 <Group gap="xs" justify="flex-end" wrap="nowrap">
                   <Button
                     size="xs"
-                    loading={claim.isPending && claim.variables.enquiryId === enquiry.id}
-                    disabled={claim.isPending}
-                    onClick={() => {
-                      claim.mutate({ enquiryId: enquiry.id });
-                    }}
-                  >
-                    {t("pool.claim")}
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant="default"
                     onClick={() => {
                       void navigate(`/leads/new?pool=${enquiry.id}`);
                     }}

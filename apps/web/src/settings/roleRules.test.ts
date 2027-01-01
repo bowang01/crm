@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { ManagedMemberResponse, RoleResponse } from "../api/generated/model";
-import { mayChangeRoleOf, needsTeam, roleChoices, roleUpdate, withPermission } from "./roleRules";
+import {
+  mayChangeRoleOf,
+  mayChangeTeamOf,
+  mayDeactivate,
+  mayHandleInvitationOf,
+  mayReactivate,
+  needsTeam,
+  roleChoices,
+  roleUpdate,
+  withPermission,
+} from "./roleRules";
 
 const role = (change: Partial<RoleResponse> = {}): RoleResponse => ({
   id: "r-1",
@@ -76,5 +86,58 @@ describe("who may change a role", () => {
 
   it("offers only the roles the member may give", () => {
     expect(roleChoices([officeManager, salesRep], mayGive)).toEqual([salesRep]);
+  });
+
+  it("lets nobody change the role of an invitation; it is resent or cancelled instead", () => {
+    expect(mayChangeRoleOf(admin, member({ status: "INVITED" }), salesRep, mayGive)).toBe(false);
+  });
+});
+
+describe("who may resend or cancel an invitation", () => {
+  const salesRep = role();
+  const officeManager = role({ id: "r-2", scope: "ALL" });
+  const mayGive = (given: RoleResponse) => given.id === salesRep.id;
+
+  it("allows it for an invitation with a role within one's own", () => {
+    expect(mayHandleInvitationOf(member({ status: "INVITED" }), salesRep, mayGive)).toBe(true);
+    expect(mayHandleInvitationOf(member({ status: "INVITED" }), officeManager, mayGive)).toBe(
+      false,
+    );
+    expect(mayHandleInvitationOf(member({ status: "INVITED" }), undefined, mayGive)).toBe(false);
+  });
+
+  it("never for somebody who already accepted", () => {
+    expect(mayHandleInvitationOf(member(), salesRep, () => true)).toBe(false);
+    expect(mayHandleInvitationOf(member({ status: "INACTIVE" }), salesRep, () => true)).toBe(false);
+  });
+});
+
+describe("who may change a team, deactivate or bring back", () => {
+  const admin = { userId: "u-1", admin: true };
+  const manager = { userId: "u-1", admin: false };
+  const salesRep = role();
+  const officeManager = role({ id: "r-2", scope: "ALL" });
+  const mayGive = (given: RoleResponse) => given.id === salesRep.id;
+
+  it("lets an admin change anybody's team, their own too", () => {
+    expect(mayChangeTeamOf(admin, member({ id: "u-1" }), officeManager, () => false)).toBe(true);
+  });
+
+  it("keeps others to members whose role is within their own, never their own team", () => {
+    expect(mayChangeTeamOf(manager, member(), salesRep, mayGive)).toBe(true);
+    expect(mayChangeTeamOf(manager, member(), officeManager, mayGive)).toBe(false);
+    expect(mayChangeTeamOf(manager, member({ id: "u-1" }), salesRep, mayGive)).toBe(false);
+  });
+
+  it("deactivates only active members, never oneself, not even an admin", () => {
+    expect(mayDeactivate(admin, member(), officeManager, mayGive)).toBe(true);
+    expect(mayDeactivate(admin, member({ id: "u-1" }), officeManager, mayGive)).toBe(false);
+    expect(mayDeactivate(admin, member({ status: "INVITED" }), salesRep, mayGive)).toBe(false);
+    expect(mayDeactivate(manager, member(), officeManager, mayGive)).toBe(false);
+  });
+
+  it("brings back only deactivated members", () => {
+    expect(mayReactivate(manager, member({ status: "INACTIVE" }), salesRep, mayGive)).toBe(true);
+    expect(mayReactivate(manager, member(), salesRep, mayGive)).toBe(false);
   });
 });

@@ -13,6 +13,14 @@ public interface EmailSender {
     String send(OutgoingEmail email);
 
     /**
+     * Whether a sent email really leaves for its recipient. False for the stand-in used without a provider (local
+     * development, tests), which accepts mail and delivers nothing, so callers do not report it as sent.
+     */
+    default boolean delivers() {
+        return true;
+    }
+
+    /**
      * An email as the provider needs it: plain text, optionally cleaned HTML with inline pictures (docs/adr/0018),
      * one recipient, attachments and thread headers. The HTML refers to an inline picture as cid:&lt;contentId&gt;.
      */

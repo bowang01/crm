@@ -535,6 +535,48 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/auth/password-reset" : {
+      "post" : {
+        "operationId" : "requestPasswordReset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/password-reset/confirm" : {
+      "post" : {
+        "operationId" : "resetPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
     "/api/v1/campaigns" : {
       "get" : {
         "operationId" : "listCampaigns",
@@ -3964,6 +4006,34 @@
         "tags" : [ "member-controller" ]
       }
     },
+    "/api/v1/members/invitations" : {
+      "post" : {
+        "operationId" : "inviteMember",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InviteMemberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitationResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
     "/api/v1/members/manage" : {
       "get" : {
         "operationId" : "listManagedMembers",
@@ -4034,6 +4104,140 @@
         "tags" : [ "member-controller" ]
       }
     },
+    "/api/v1/members/{id}/deactivate" : {
+      "post" : {
+        "operationId" : "deactivateMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeactivateMemberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
+    "/api/v1/members/{id}/invitation" : {
+      "delete" : {
+        "operationId" : "cancelInvitation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
+    "/api/v1/members/{id}/invitation/resend" : {
+      "post" : {
+        "operationId" : "resendInvitation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
+    "/api/v1/members/{id}/open-work" : {
+      "get" : {
+        "operationId" : "getOpenWork",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpenWorkResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
+    "/api/v1/members/{id}/reactivate" : {
+      "post" : {
+        "operationId" : "reactivateMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReactivateMemberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
     "/api/v1/members/{id}/role" : {
       "put" : {
         "operationId" : "changeMemberRole",
@@ -4051,6 +4255,36 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ChangeMemberRoleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
+    "/api/v1/members/{id}/team" : {
+      "put" : {
+        "operationId" : "changeMemberTeam",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeMemberTeamRequest"
               }
             }
           },
@@ -7176,6 +7410,127 @@
         "tags" : [ "task-controller" ]
       }
     },
+    "/api/v1/teams" : {
+      "get" : {
+        "operationId" : "listTeams",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseTeamResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      },
+      "post" : {
+        "operationId" : "createTeam",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateTeamRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/v1/teams/{id}" : {
+      "delete" : {
+        "operationId" : "deleteTeam",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      },
+      "put" : {
+        "operationId" : "renameTeam",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RenameTeamRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
     "/api/v1/tenant-settings/billing" : {
       "get" : {
         "operationId" : "getBillingSettings",
@@ -7837,6 +8192,20 @@
           }
         },
         "required" : [ "roleId", "version" ]
+      },
+      "ChangeMemberTeamRequest" : {
+        "type" : "object",
+        "properties" : {
+          "teamId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "version" ]
       },
       "ChangeProjectStageRequest" : {
         "type" : "object",
@@ -8719,6 +9088,17 @@
         },
         "required" : [ "title" ]
       },
+      "CreateTeamRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
       "CurrentTenant" : {
         "type" : "object",
         "properties" : {
@@ -8967,6 +9347,21 @@
           }
         },
         "required" : [ "color", "id", "name" ]
+      },
+      "DeactivateMemberRequest" : {
+        "type" : "object",
+        "properties" : {
+          "successorId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "An active member other than the one deactivated"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "successorId", "version" ]
       },
       "DeclinePrivacyRequestRequest" : {
         "type" : "object",
@@ -9283,6 +9678,51 @@
           }
         },
         "required" : [ "unhandledShared", "unread" ]
+      },
+      "InvitationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "emailSent" : {
+            "type" : "boolean",
+            "description" : "Whether the email was handed to the provider; when false, send the link another way"
+          },
+          "setupToken" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The invited user"
+          }
+        },
+        "required" : [ "emailSent", "userId" ]
+      },
+      "InviteMemberRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 256,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Used when the person has no account yet; an existing account keeps its name",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "roleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "teamId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The team the person joins; none leaves them without a team"
+          }
+        },
+        "required" : [ "email", "name", "roleId" ]
       },
       "InvoiceAccount" : {
         "type" : "object",
@@ -10507,7 +10947,7 @@
           },
           "status" : {
             "type" : "string",
-            "enum" : [ "ACTIVE", "INACTIVE" ]
+            "enum" : [ "INVITED", "ACTIVE", "INACTIVE" ]
           },
           "team" : {
             "$ref" : "#/components/schemas/MemberTeamResponse"
@@ -10828,6 +11268,22 @@
         },
         "required" : [ "id", "pageId", "pageName", "status", "subscribed", "version" ]
       },
+      "NewPasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password", "token" ]
+      },
       "NotificationResponse" : {
         "type" : "object",
         "properties" : {
@@ -10902,6 +11358,32 @@
           }
         },
         "required" : [ "tenantId" ]
+      },
+      "OpenWorkResponse" : {
+        "type" : "object",
+        "properties" : {
+          "customers" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "leads" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "meetings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "projects" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tasks" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "customers", "leads", "meetings", "projects", "tasks" ]
       },
       "PackageLine" : {
         "type" : "object",
@@ -11746,6 +12228,42 @@
           }
         },
         "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PageResponseTeamResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "pageSize", "total" ]
+      },
+      "PasswordResetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 256,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
       },
       "Permission" : {
         "type" : "string",
@@ -12598,6 +13116,16 @@
         },
         "required" : [ "answerToken", "createdAt", "gstAmount", "gstRate", "id", "issueDate", "lead", "lines", "number", "status", "subtotalExclGst", "title", "totalInclGst", "validUntil", "version" ]
       },
+      "ReactivateMemberRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "version" ]
+      },
       "RecordConsentRequest" : {
         "type" : "object",
         "properties" : {
@@ -12681,6 +13209,21 @@
           }
         },
         "required" : [ "closed", "id", "name" ]
+      },
+      "RenameTeamRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "version" ]
       },
       "ReopenChecklistRequest" : {
         "type" : "object",
@@ -13618,6 +14161,32 @@
           }
         },
         "required" : [ "id", "name" ]
+      },
+      "TeamResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "memberCount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Members of the team, invited and deactivated ones included"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "noManager" : {
+            "type" : "boolean",
+            "description" : "The team has active members, but none whose role works with the records of a team"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "memberCount", "name", "noManager", "version" ]
       },
       "TenantOption" : {
         "type" : "object",
