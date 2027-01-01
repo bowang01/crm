@@ -9,6 +9,7 @@ export type ManagedMemberResponseStatus = typeof ManagedMemberResponseStatus[key
 
 
 export const ManagedMemberResponseStatus = {
+  INVITED: 'INVITED',
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;

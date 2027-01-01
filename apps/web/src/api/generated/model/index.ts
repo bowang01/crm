@@ -127,6 +127,8 @@ export * from './importJobResponseEntityType';
 export * from './importJobResponseStatus';
 export * from './inboxAddressResponse';
 export * from './inboxSummaryResponse';
+export * from './invitationResponse';
+export * from './inviteMemberRequest';
 export * from './invoiceAccount';
 export * from './invoiceBrandingTheme';
 export * from './invoiceCountsResponse';

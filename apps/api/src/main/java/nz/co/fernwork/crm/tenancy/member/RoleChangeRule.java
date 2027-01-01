@@ -34,6 +34,16 @@ final class RoleChangeRule {
     }
 
     /**
+     * Who may invite with a role, resend an invitation or cancel one (docs/adr/0022-member-invitations.md): FORBIDDEN
+     * unless the actor manages members and the role is within their own, as when changing a member's role.
+     */
+    static void checkInvitation(CurrentMember actor, RoleFacts role) {
+        if (!actor.may(Permission.MANAGE_MEMBERS) || !within(actor, role)) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+    }
+
+    /**
      * Whether the role gives nothing the actor lacks: not Admin, every permission the actor's own, and each scope no
      * wider than the actor's. The scope enums are declared from narrow to wide (OWN, TEAM, ALL; NONE, TEAM, ALL).
      */

@@ -48,11 +48,12 @@ public class SessionService {
     }
 
     /**
-     * Checks for an active membership, then records the entry (last access and the LOGIN audit entry).
+     * Accepts an invitation (docs/adr/0022), checks for an active membership, then records the entry (last access and the LOGIN audit entry).
      * NOT_FOUND when the user may not enter, so it does not reveal whether the tenant exists.
      */
     void enterTenant(UUID userId, UUID tenantId, Optional<InetAddress> ipAddress) {
         tenantTransactionRunner.inTenant(tenantId, () -> {
+            membershipService.acceptInvitation(userId);
             sessionQueries.findActiveMember(userId).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
             membershipService.recordTenantEntered(userId, tenantId);
             auditLogService.recordLogin(userId, ipAddress);

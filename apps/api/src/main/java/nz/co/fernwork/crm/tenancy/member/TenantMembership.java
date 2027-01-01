@@ -9,6 +9,8 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import nz.co.fernwork.crm.shared.persistence.BaseEntity;
+import nz.co.fernwork.crm.shared.web.CrmException;
+import nz.co.fernwork.crm.shared.web.ErrorCode;
 
 /** A user's place in one tenant: role, team and status. */
 @Entity
@@ -44,6 +46,35 @@ public class TenantMembership extends BaseEntity {
     /** Pauses or resumes automatic pool assignments; enquiries assigned before stay. */
     void acceptWork(boolean accepting) {
         this.acceptingWork = accepting;
+    }
+
+    /** Whether the membership is an invitation that was not accepted yet (docs/adr/0022-member-invitations.md). */
+    boolean isInvited() {
+        return status == MembershipStatus.INVITED;
+    }
+
+    /** The first entry into the tenant accepts the invitation; any other status stays as it is. */
+    void acceptInvitation() {
+        if (status == MembershipStatus.INVITED) {
+            status = MembershipStatus.ACTIVE;
+        }
+    }
+
+    /** Takes back an invitation that was not accepted yet; CONFLICT for a member who already entered. */
+    void cancelInvitation(Instant now) {
+        requireInvited();
+        markDeleted(now);
+    }
+
+    /** CONFLICT unless the membership is an invitation not accepted yet, the only one that can be resent or cancelled. */
+    void requireInvited() {
+        if (status != MembershipStatus.INVITED) {
+            throw new CrmException(ErrorCode.CONFLICT, "The invitation was already accepted");
+        }
+    }
+
+    MembershipStatus getStatus() {
+        return status;
     }
 
     /** Another role; who may give it is checked before (RoleChangeRule). Works from the member's next request. */

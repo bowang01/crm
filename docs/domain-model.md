@@ -73,7 +73,7 @@ Winning a lead does all of this in one transaction:
 - A hidden field in the form that people never see (honeypot) is filled only by robots: such a submission is answered as accepted and thrown away. Intake is also rate limited per source key and per IP address
 - Every open enquiry counts on the home page for members who may use the pool
 - Claiming and automatic assignment (Sprint 16, docs/adr/0011-conversations-mailboxes-and-pool-assignment.md):
-  - Claim is one click in the pool: the lead is made for the claiming member, the customer matched or added by the rules of leads. Name: the mail's subject or the enquiry's detail, else "Enquiry from" and the person's name. Enquiry type: the enquiry's, else the source's default, else none. Every open enquiry can be claimed; "Convert to lead" opens the new-lead form for a member who wants to change the details first
+  - A member claims an enquiry with its one button in the pool, "Convert to lead": it opens the new-lead form filled from the enquiry, the member checks or changes the details and saves, and the lead is theirs. Every open enquiry can be converted. (The one-click endpoint `POST /api/v1/leads/from-pool/{enquiryId}` stays in the API but the app no longer uses it: it makes the lead for the claiming member, the customer matched or added by the rules of leads, named after the mail's subject or the enquiry's detail, else "Enquiry from" and the person's name, with the enquiry's type, else the source's default, else none)
   - A Website or Platform source assigns MANUAL (default: the enquiry waits in the pool) or AUTO: to a chosen member, who is required. A default enquiry type is optional for both. On arrival the lead is made for that member at once and they get a RECORD_ASSIGNED notification, unless the member is inactive or has paused new enquiries: then it waits in the pool. It is not tried again later
   - Both do in one step: create the lead with its owner, mark the enquiry Taken with the lead, link the enquiry's conversation (platform mail) to the lead. An enquiry is taken once; a second claim fails with CONFLICT
   - The pool shows the text of a platform enquiry's mail in its message; the mail itself stays in the shared inbox, marked "In the pool"
@@ -317,7 +317,10 @@ Invoices made in the CRM (docs/adr/0014-own-invoices.md):
 
 ## Members, teams and roles
 
-- A member is invited by email. Somebody who already works for another business keeps the same user
+- A member is invited by email (docs/adr/0022-member-invitations.md), by an admin or a member whose role has "manage members", with a role given by the rules of changing a role (below). Somebody who already works for another business keeps the same user. The invitation shows in the members list as Invited, and the person cannot be chosen as an owner, assignee or colleague until they accept
+  - A person without a password gets a one-time set-up link (7 days; a new one ends the older one) by email; whoever invited also sees it once, to copy. A person who already signs in gets an email saying which business added them
+  - The invitation is accepted the first time the person enters the business after signing in
+  - An invitation not accepted yet can be sent again (a new link) or cancelled. Somebody who already is a member, invited or deactivated, cannot be invited again (ALREADY_MEMBER)
 - Changing a member's team moves the team of all records they own
 - Deactivating a member asks who gets their work: records, open tasks and planned meetings move to that member. Done work stays. A deactivated member can be brought back
 - Nobody can deactivate themselves. The only admin cannot change their own role

@@ -9,10 +9,11 @@ import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The set-up link of a new admin (docs/adr/0017): a one-time token with which they choose their first password.
+ * The set-up link of a new admin (docs/adr/0017) or an invited member (docs/adr/0022): a one-time token with which they choose their first password.
  * Only the hash of the token is stored; the token itself is shown once to whoever made the link.
  */
 @Service
@@ -58,6 +59,13 @@ public class AccountSetupService {
         String token = Pkce.randomToken();
         userTokenRepository.save(UserToken.accountSetup(userId, token, now));
         return token;
+    }
+
+    /** Ends the user's open set-up links, when the invitation they were made for is cancelled (docs/adr/0022). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void endSetupLinks(UUID userId) {
+        Instant now = clock.instant();
+        userTokenRepository.findOpen(userId, UserTokenPurpose.ACCOUNT_SETUP).forEach(open -> open.end(now));
     }
 
     /**

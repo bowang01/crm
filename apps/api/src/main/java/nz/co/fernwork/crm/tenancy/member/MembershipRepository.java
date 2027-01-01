@@ -32,6 +32,26 @@ interface MembershipRepository extends Repository<TenantMembership, UUID> {
             + " where role.admin = true and m.status = :status and account.active = true and m.userId <> :userId")
     long countAdminsOtherThan(UUID userId, MembershipStatus status);
 
+    /** The user's membership in the tenant, whatever its status, locked for a change. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from TenantMembership m where m.userId = :userId")
+    Optional<TenantMembership> findAndLockAnyByUserId(UUID userId);
+
+    /**
+     * Brings back the user's cancelled invitation as a new one with this role (docs/adr/0022-member-invitations.md).
+     * (tenant_id, user_id) is unique over deleted rows too, so a second invitation reuses the row. Reviewed exception
+     * (docs/architecture.md): plain SQL past the soft-delete filter, with the tenant condition written out. Returns
+     * the number of rows brought back: 0 or 1.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            update tenant_memberships
+               set deleted_at = null, status = 'INVITED', role_id = :roleId, team_id = null, accepting_work = true,
+                   updated_at = :now, version = version + 1
+             where tenant_id = :tenantId and user_id = :userId and deleted_at is not null
+            """, nativeQuery = true)
+    int restoreAsInvited(UUID tenantId, UUID userId, UUID roleId, Instant now);
+
     void flush();
 
     /** Without the version, so a sign-in never conflicts with an admin editing the membership. */

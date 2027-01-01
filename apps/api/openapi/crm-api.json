@@ -3964,6 +3964,34 @@
         "tags" : [ "member-controller" ]
       }
     },
+    "/api/v1/members/invitations" : {
+      "post" : {
+        "operationId" : "inviteMember",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InviteMemberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitationResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
     "/api/v1/members/manage" : {
       "get" : {
         "operationId" : "listManagedMembers",
@@ -4029,6 +4057,53 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
+    "/api/v1/members/{id}/invitation" : {
+      "delete" : {
+        "operationId" : "cancelInvitation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "member-controller" ]
+      }
+    },
+    "/api/v1/members/{id}/invitation/resend" : {
+      "post" : {
+        "operationId" : "resendInvitation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitationResponse"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "member-controller" ]
@@ -9284,6 +9359,46 @@
         },
         "required" : [ "unhandledShared", "unread" ]
       },
+      "InvitationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "emailSent" : {
+            "type" : "boolean",
+            "description" : "Whether the email was handed to the provider; when false, send the link another way"
+          },
+          "setupToken" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The invited user"
+          }
+        },
+        "required" : [ "emailSent", "userId" ]
+      },
+      "InviteMemberRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 256,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Used when the person has no account yet; an existing account keeps its name",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "roleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "email", "name", "roleId" ]
+      },
       "InvoiceAccount" : {
         "type" : "object",
         "properties" : {
@@ -10507,7 +10622,7 @@
           },
           "status" : {
             "type" : "string",
-            "enum" : [ "ACTIVE", "INACTIVE" ]
+            "enum" : [ "INVITED", "ACTIVE", "INACTIVE" ]
           },
           "team" : {
             "$ref" : "#/components/schemas/MemberTeamResponse"

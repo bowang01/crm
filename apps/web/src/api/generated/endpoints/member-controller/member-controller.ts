@@ -26,6 +26,8 @@ import type {
 import type {
   ChangeAcceptingWorkRequest,
   ChangeMemberRoleRequest,
+  InvitationResponse,
+  InviteMemberRequest,
   ListManagedMembersParams,
   ListMembersParams,
   PageResponseManagedMemberResponse,
@@ -175,7 +177,74 @@ export function useListMembers<TData = Awaited<ReturnType<typeof listMembers>>, 
 
 
 
-export const getListManagedMembersUrl = (params?: ListManagedMembersParams,) => {
+export const getInviteMemberUrl = () => {
+
+
+
+
+  return `/api/v1/members/invitations`
+}
+
+export const inviteMember = async (inviteMemberRequest: InviteMemberRequest, options?: Parameters<typeof apiFetch>[1]): Promise<InvitationResponse> => {
+
+  return apiFetch<InvitationResponse>(getInviteMemberUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(inviteMemberRequest)
+  }
+);}
+
+
+
+
+
+export const getInviteMemberMutationKey = () => ['inviteMember'] as const;
+
+export const getInviteMemberMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteMember>>, TError,InviteMemberMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inviteMember>>, TError,InviteMemberMutationVariables, TContext> => {
+
+const mutationKey = getInviteMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inviteMember>>, InviteMemberMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inviteMember(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InviteMemberMutationResult = NonNullable<Awaited<ReturnType<typeof inviteMember>>>
+    export type InviteMemberMutationBody = InviteMemberRequest
+    export type InviteMemberMutationError = unknown
+    export type InviteMemberMutationVariables = {data: InviteMemberRequest}
+
+    export const useInviteMember = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteMember>>, TError,InviteMemberMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inviteMember>>,
+        TError,
+        InviteMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInviteMemberMutationOptions(options), queryClient);
+    }
+    export const getListManagedMembersUrl = (params?: ListManagedMembersParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -343,6 +412,140 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getChangeAcceptingWorkMutationOptions(options), queryClient);
+    }
+    export const getCancelInvitationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/members/${id}/invitation`
+}
+
+export const cancelInvitation = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getCancelInvitationUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelInvitationMutationKey = () => ['cancelInvitation'] as const;
+
+export const getCancelInvitationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelInvitation>>, TError,CancelInvitationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelInvitation>>, TError,CancelInvitationMutationVariables, TContext> => {
+
+const mutationKey = getCancelInvitationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelInvitation>>, CancelInvitationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelInvitation(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof cancelInvitation>>>
+
+    export type CancelInvitationMutationError = unknown
+    export type CancelInvitationMutationVariables = {id: string}
+
+    export const useCancelInvitation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelInvitation>>, TError,CancelInvitationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelInvitation>>,
+        TError,
+        CancelInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelInvitationMutationOptions(options), queryClient);
+    }
+    export const getResendInvitationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/members/${id}/invitation/resend`
+}
+
+export const resendInvitation = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<InvitationResponse> => {
+
+  return apiFetch<InvitationResponse>(getResendInvitationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getResendInvitationMutationKey = () => ['resendInvitation'] as const;
+
+export const getResendInvitationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendInvitation>>, TError,ResendInvitationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resendInvitation>>, TError,ResendInvitationMutationVariables, TContext> => {
+
+const mutationKey = getResendInvitationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resendInvitation>>, ResendInvitationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  resendInvitation(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResendInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof resendInvitation>>>
+
+    export type ResendInvitationMutationError = unknown
+    export type ResendInvitationMutationVariables = {id: string}
+
+    export const useResendInvitation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendInvitation>>, TError,ResendInvitationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resendInvitation>>,
+        TError,
+        ResendInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResendInvitationMutationOptions(options), queryClient);
     }
     export const getChangeMemberRoleUrl = (id: string,) => {
 

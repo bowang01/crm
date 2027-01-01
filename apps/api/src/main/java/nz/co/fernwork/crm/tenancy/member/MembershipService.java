@@ -104,6 +104,18 @@ public class MembershipService {
         return membershipRepository.findAndLockSharedByUserId(userId, MembershipStatus.ACTIVE);
     }
 
+    /**
+     * Entering the tenant accepts the user's invitation (docs/adr/0022-member-invitations.md): an INVITED membership
+     * becomes ACTIVE, locked for the change. Any other membership stays as it is.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void acceptInvitation(UUID userId) {
+        membershipRepository
+                .findAndLockByUserId(userId, MembershipStatus.INVITED)
+                .ifPresent(TenantMembership::acceptInvitation);
+        membershipRepository.flush();
+    }
+
     /** Remembers when the user last entered the tenant. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordTenantEntered(UUID userId, UUID tenantId) {
