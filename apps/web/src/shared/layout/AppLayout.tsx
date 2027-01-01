@@ -51,6 +51,7 @@ import { useIsAdmin, useIsDemo, useMay } from "../permissions/useMay";
 import { TEAM_PATH } from "../../team/TeamPage";
 import { CalendarConnectionModal } from "../../calendar/CalendarConnectionModal";
 import { useCalendarReturn } from "../../calendar/useCalendarReturn";
+import { OwnAccountMenuItem } from "../../demo/OwnAccountMenuItem";
 import { ResetDemoMenuItem } from "../../demo/ResetDemoMenuItem";
 import { NewMenu } from "./NewMenu";
 import { NotificationBell } from "./NotificationBell";
@@ -357,6 +358,7 @@ function UserMenu() {
               {t("platform.title")}
             </Menu.Item>
           )}
+          <OwnAccountMenuItem />
           <ResetDemoMenuItem />
           <Menu.Item onClick={signOut}>{t("nav.signOut")}</Menu.Item>
         </Menu.Dropdown>

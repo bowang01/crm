@@ -40,6 +40,7 @@ export const en = {
     emailInvalid: "Enter a valid email address",
     passwordRequired: "Enter your password",
     forgot: "Forgot password?",
+    noAccount: "No account yet? Ask for one at",
     backHome: "Back to the home page",
     dev: {
       title: "Quick sign-in",
@@ -134,9 +135,18 @@ export const en = {
         text: "Works on their own enquiries, leads, quotes and jobs.",
       },
     },
+    ownAccount: {
+      title: "Want your own business account?",
+      text: "Email us and we will open one for you, with your own data, members and settings.",
+      button: "Email {{email}}",
+    },
     footer: "© {{year}} Fernwork CRM",
   },
+  contact: {
+    accountSubject: "An account for my business",
+  },
   demo: {
+    ownAccount: "Get your own account",
     uploadsOff: "Uploading files is switched off in the demo.",
     reset: "Reset demo data",
     resetTitle: "Reset the demo data?",
