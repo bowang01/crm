@@ -33,6 +33,7 @@ import { apiErrorKey } from "../api/http";
 import { useFormatDate } from "../shared/format";
 import { refreshWork } from "../work/workCache";
 import { readyToSign, withAdded, withoutItem, withRenamed, withTicked } from "./checklistItems";
+import { useIsDemo } from "../shared/permissions/useMay";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 
 /** The checks of a project and the customer's sign-off (docs/adr/0010-delivery-wrap-up.md). */
@@ -70,6 +71,8 @@ function ChecklistBody({
   const [draft, setDraft] = useState("");
   const [added, setAdded] = useState("");
   const [signing, sign] = useDisclosure(false);
+  // The signature is a picture stored as a file, and the demo business takes no files (docs/adr/0024)
+  const demo = useIsDemo();
 
   const keep = (saved: ChecklistResponse) => {
     queryClient.setQueryData(getGetChecklistQueryKey(projectId), saved);
@@ -248,15 +251,21 @@ function ChecklistBody({
         <Group>
           <Button
             size="xs"
-            disabled={!checklist.saved || !readyToSign(checklist.items)}
+            disabled={demo || !checklist.saved || !readyToSign(checklist.items)}
             onClick={sign.open}
           >
             {t("checklist.signNow")}
           </Button>
-          {(!checklist.saved || !readyToSign(checklist.items)) && (
+          {demo ? (
             <Text size="xs" c="dimmed">
-              {t("checklist.finishFirst")}
+              {t("demo.uploadsOff")}
             </Text>
+          ) : (
+            (!checklist.saved || !readyToSign(checklist.items)) && (
+              <Text size="xs" c="dimmed">
+                {t("checklist.finishFirst")}
+              </Text>
+            )
           )}
         </Group>
       )}

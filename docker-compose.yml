@@ -62,6 +62,8 @@ services:
       CRM_PLATFORM_ADMIN_EMAIL: ${CRM_PLATFORM_ADMIN_EMAIL:-}
       CRM_PLATFORM_ADMIN_NAME: ${CRM_PLATFORM_ADMIN_NAME:-}
       CRM_PLATFORM_ADMIN_PASSWORD: ${CRM_PLATFORM_ADMIN_PASSWORD:-}
+      # The public demo business on the landing page (docs/adr/0024); "false" takes it away
+      CRM_DEMO_ENABLED: ${CRM_DEMO_ENABLED:-true}
       # The address customers open links on (quote answer and review pages, docs/adr/0010-delivery-wrap-up.md)
       CRM_PUBLIC_BASE_URL: http://localhost:8082
       # Meta lead ads (docs/adr/0013-lead-ad-intake.md). Set them in .env; left empty, a local stand-in pretends.

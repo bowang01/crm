@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { useLogout } from "../api/generated/endpoints/auth-controller/auth-controller";
 import { startNewSession } from "./sessionCache";
 
-/** Ends the session; whatever the answer, the app forgets the user and shows the sign-in page. */
+/** Ends the session; whatever the answer, the app forgets the user and shows the landing page. */
 export function useSignOut() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -11,7 +11,7 @@ export function useSignOut() {
     mutation: {
       onSettled: () => {
         startNewSession(queryClient);
-        void navigate("/sign-in", { replace: true });
+        void navigate("/", { replace: true });
       },
     },
   });

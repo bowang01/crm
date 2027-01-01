@@ -50,6 +50,9 @@ jobrunr:
 crm:
   files:
     root: ${CRM_FILES_ROOT:/data/files}
+  # The public demo business visitors enter from the landing page (docs/adr/0024)
+  demo:
+    enabled: ${CRM_DEMO_ENABLED:false}
   # The first platform admin (docs/adr/0017), made at start only while there is none; empty does nothing
   platform-admin:
     email: ${CRM_PLATFORM_ADMIN_EMAIL:}

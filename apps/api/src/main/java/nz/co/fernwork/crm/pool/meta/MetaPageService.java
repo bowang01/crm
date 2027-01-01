@@ -47,8 +47,6 @@ public class MetaPageService {
     /** The app's page Facebook sends the admin back to; it posts the code to the API (MetaPageController). */
     private static final String CALLBACK_PATH = "/settings/meta/callback";
 
-    private static final String WEBHOOK_PATH = "/api/v1/public/meta/webhook";
-
     private final MetaPageRepository metaPageRepository;
     private final MetaClient metaClient;
     private final TokenCipher tokenCipher;
@@ -299,7 +297,7 @@ public class MetaPageService {
                         page.isSubscribed(),
                         page.getVersion()))
                 .toList();
-        return new MetaConnectionResponse(available(), metaClient.local(), publicBaseUrl + WEBHOOK_PATH, pages);
+        return new MetaConnectionResponse(available(), metaClient.local(), pages);
     }
 
     private boolean available() {

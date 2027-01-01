@@ -15,11 +15,46 @@ async function signIn(email = "tom@example.com", password = "secret") {
 }
 
 describe("signing in", () => {
-  it("sends a signed-out user to the sign-in page", async () => {
+  it("shows a signed-out visitor the landing page at /", async () => {
     mockApi({ "GET /api/v1/session": problem(401, "UNAUTHORIZED") });
     renderApp("/");
 
+    expect(
+      await screen.findByRole("heading", { name: "From enquiry to invoice, in one place." }),
+    ).toBeInTheDocument();
+    // Without the demo on the server, there is no way into it
+    expect(screen.queryByRole("button", { name: /^Enter as/ })).not.toBeInTheDocument();
+  });
+
+  it("sends a signed-out visitor of another page to the sign-in page", async () => {
+    mockApi({ "GET /api/v1/session": problem(401, "UNAUTHORIZED") });
+    renderApp("/leads");
+
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+  });
+
+  it("enters the demo business with the chosen role from the landing page", async () => {
+    let signedIn = false;
+    const fetchMock = mockApi({
+      "GET /api/v1/session": () =>
+        signedIn ? { body: sessionIn(abc, [abc]) } : problem(401, "UNAUTHORIZED"),
+      "GET /api/v1/auth/demo": { body: { enabled: true } },
+      "POST /api/v1/auth/demo": () => {
+        signedIn = true;
+        return { body: sessionIn(abc, [abc]) };
+      },
+    });
+    renderApp("/");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Enter as Sales rep" }));
+
+    expect(
+      await screen.findByRole("heading", { name: /^Good (morning|afternoon|evening), Tom$/ }),
+    ).toBeInTheDocument();
+    const demoCall = fetchMock.mock.calls.find(
+      ([url, init]) => pathOf(url).endsWith("/api/v1/auth/demo") && init?.method === "POST",
+    );
+    expect(bodyOf(demoCall?.[1])).toEqual({ role: "SALES_REP" });
   });
 
   it("offers the development accounts and signs in with one click", async () => {
@@ -191,7 +226,7 @@ describe("working in a business", () => {
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true);
   });
 
-  it("goes back to sign-in when the session ended during a change", async () => {
+  it("goes back to the landing page when the session ended during a change", async () => {
     let sessionEnded = false;
     mockApi({
       "GET /api/v1/session": () =>
@@ -206,10 +241,12 @@ describe("working in a business", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Switch business" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "XYZ Plumbing" }));
 
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "From enquiry to invoice, in one place." }),
+    ).toBeInTheDocument();
   });
 
-  it("signs out and shows the sign-in page", async () => {
+  it("signs out and shows the landing page", async () => {
     let signedIn = true;
     mockApi({
       "GET /api/v1/session": () =>
@@ -224,6 +261,8 @@ describe("working in a business", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Your account" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
 
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "From enquiry to invoice, in one place." }),
+    ).toBeInTheDocument();
   });
 });

@@ -342,6 +342,12 @@ Invoices made in the CRM (docs/adr/0014-own-invoices.md):
 - A business is opened on trial or active, never suspended. Suspended, nobody can enter it and its jobs and public links stop, except unsubscribe links; nothing is deleted. An active business does not go back to trial
 - A platform admin with no business goes straight to /platform after sign-in; one with businesses finds "Platform" in the business chooser and the user menu
 
+## Demo business (docs/adr/0024)
+
+- The landing page at "/" lets a visitor enter "Fernwork Demo Builders", an invented business shared by all visitors, as its Admin, Manager or Sales rep, without a password
+- In the demo business nothing is delivered: email, SMS and campaigns are marked sent without leaving the CRM, and mail to its inbox addresses is not accepted. Uploading files, signing a checklist, importing, connecting integrations or the mailbox, changing members, invitations, roles or teams, and purging a person are refused. Everything else works as in any business
+- Every night at 3:00 New Zealand time everything in it is deleted and made again with invented records dated around that day; its Admin can also do this at once from the user menu ("Reset demo data"). Visitors stay signed in. Its members' emails (under demo.example.com) cannot be invited into any other business
+
 ## Data access scope (inside one tenant)
 
 The member's role sets the scope for leads, projects and customers:

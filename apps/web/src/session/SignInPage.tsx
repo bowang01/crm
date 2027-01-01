@@ -92,6 +92,9 @@ export function SignInPage() {
           </Stack>
         </form>
       </Paper>
+      <Anchor component={Link} to="/" size="sm" mt="md">
+        {t("signIn.backHome")}
+      </Anchor>
       <DevAccounts
         pending={login.isPending || session.isPending}
         onSignIn={(email, password) => {

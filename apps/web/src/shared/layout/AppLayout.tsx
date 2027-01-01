@@ -47,10 +47,11 @@ import { CustomerSpotlight } from "../../customers/CustomerSpotlight";
 import { useGetInboxSummary } from "../../api/generated/endpoints/inbox-controller/inbox-controller";
 import { Permission } from "../../api/generated/model";
 import { useSignOut } from "../../session/useSignOut";
-import { useIsAdmin, useMay } from "../permissions/useMay";
+import { useIsAdmin, useIsDemo, useMay } from "../permissions/useMay";
 import { TEAM_PATH } from "../../team/TeamPage";
 import { CalendarConnectionModal } from "../../calendar/CalendarConnectionModal";
 import { useCalendarReturn } from "../../calendar/useCalendarReturn";
+import { ResetDemoMenuItem } from "../../demo/ResetDemoMenuItem";
 import { NewMenu } from "./NewMenu";
 import { NotificationBell } from "./NotificationBell";
 import classes from "./AppLayout.module.css";
@@ -289,6 +290,7 @@ function UserMenu() {
   const { t } = useTranslation();
   const session = useGetSession();
   const { signOut } = useSignOut();
+  const demo = useIsDemo();
   const [calendarOpened, { open: openCalendar, close: closeCalendar }] = useDisclosure();
   useCalendarReturn();
   const queryClient = useQueryClient();
@@ -340,7 +342,8 @@ function UserMenu() {
             {t("nav.mySettings")}
           </Menu.Item>
           <Menu.Item onClick={openCalendar}>{t("nav.calendar")}</Menu.Item>
-          {accepting !== undefined && (
+          {/* Member changes are off in the demo business (docs/adr/0024) */}
+          {accepting !== undefined && !demo && (
             <Menu.Item
               onClick={() => {
                 changeAcceptingWork.mutate({ id: user.id, data: { acceptingWork: !accepting } });
@@ -354,6 +357,7 @@ function UserMenu() {
               {t("platform.title")}
             </Menu.Item>
           )}
+          <ResetDemoMenuItem />
           <Menu.Item onClick={signOut}>{t("nav.signOut")}</Menu.Item>
         </Menu.Dropdown>
       </Menu>

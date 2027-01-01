@@ -4,6 +4,7 @@ import jakarta.servlet.DispatcherType;
 import java.time.Clock;
 import java.util.List;
 import nz.co.fernwork.crm.shared.web.SecurityErrorHandler;
+import nz.co.fernwork.crm.tenancy.spi.DemoTenantService;
 import nz.co.fernwork.crm.tenancy.user.UserAccountService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -97,6 +98,7 @@ class SecurityConfiguration {
             SecurityErrorHandler securityErrorHandler,
             UserAccountService userAccountService,
             SessionService sessionService,
+            DemoTenantService demoTenantService,
             Clock clock)
             throws Exception {
         http.csrf(csrf -> csrf.spa()
@@ -123,7 +125,11 @@ class SecurityConfiguration {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/account-setup",
                                 "/api/v1/auth/password-reset",
-                                "/api/v1/auth/password-reset/confirm")
+                                "/api/v1/auth/password-reset/confirm",
+                                // Enters the demo business; refused unless the demo is on (docs/adr/0024)
+                                "/api/v1/auth/demo")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/demo")
                         .permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -160,7 +166,9 @@ class SecurityConfiguration {
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .addFilterAfter(
                         new SessionMemberFilter(userAccountService, sessionService, securityErrorHandler, clock),
-                        AuthorizationFilter.class);
+                        AuthorizationFilter.class)
+                .addFilterAfter(
+                        new DemoRestrictionFilter(demoTenantService, securityErrorHandler), SessionMemberFilter.class);
         return http.build();
     }
 }

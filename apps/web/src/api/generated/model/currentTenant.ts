@@ -11,6 +11,8 @@ export interface CurrentTenant {
   /** False: the member has paused automatic pool assignments */
   acceptingWork: boolean;
   currency: string;
+  /** The public demo business (docs/adr/0024): uploads, integrations and member changes are off, and nothing it sends is delivered */
+  demo: boolean;
   id: string;
   locale: string;
   name: string;

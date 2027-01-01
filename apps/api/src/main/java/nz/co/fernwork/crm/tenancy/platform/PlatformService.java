@@ -20,6 +20,7 @@ import nz.co.fernwork.crm.tenancy.role.RoleService;
 import nz.co.fernwork.crm.tenancy.tenant.TenantProvisioningService;
 import nz.co.fernwork.crm.tenancy.tenant.TenantStatus;
 import nz.co.fernwork.crm.tenancy.user.AccountSetupService;
+import nz.co.fernwork.crm.tenancy.user.DemoAccounts;
 import nz.co.fernwork.crm.tenancy.user.UserAccountService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -115,6 +116,9 @@ class PlatformService {
 
     /** Runs inside the new tenant's transaction: the user with that email, or a new one, becomes its Admin. */
     private UUID addFirstAdmin(String name, String email) {
+        if (DemoAccounts.isDemoEmail(email)) {
+            throw new CrmException(ErrorCode.CONFLICT, "This email belongs to the demo business");
+        }
         Optional<UUID> existing = userAccountService.findIdByEmail(email);
         if (existing.isPresent() && !userAccountService.isActive(existing.get())) {
             throw new CrmException(ErrorCode.CONFLICT, "The account with this email is deactivated");
