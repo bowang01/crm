@@ -15,4 +15,9 @@ class LocalEmailSender implements EmailSender {
         LOG.info("Email accepted by the local sender, not delivered");
         return "local-" + UUID.randomUUID();
     }
+
+    @Override
+    public boolean delivers() {
+        return false;
+    }
 }

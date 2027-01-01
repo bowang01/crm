@@ -115,6 +115,17 @@ class RoleChangeRuleTests {
     }
 
     @Test
+    void invitingNeedsManageMembersAndARoleWithinTheActorsOwn() {
+        assertThatCode(() -> RoleChangeRule.checkInvitation(MANAGER, SALES_REP)).doesNotThrowAnyException();
+        assertThatCode(() -> RoleChangeRule.checkInvitation(ADMIN, ADMIN_ROLE)).doesNotThrowAnyException();
+        fails(() -> RoleChangeRule.checkInvitation(MANAGER, ADMIN_ROLE), ErrorCode.FORBIDDEN);
+        fails(() -> RoleChangeRule.checkInvitation(MANAGER, OFFICE_MANAGER), ErrorCode.FORBIDDEN);
+        fails(
+                () -> RoleChangeRule.checkInvitation(actor(false, Set.of(Permission.USE_POOL)), SALES_REP),
+                ErrorCode.FORBIDDEN);
+    }
+
+    @Test
     void theLastAdminKeepsTheRole() {
         fails(() -> RoleChangeRule.check(ADMIN, ME, ADMIN_ROLE, SALES_REP, 0), ErrorCode.ONLY_ADMIN);
         assertThatCode(() -> RoleChangeRule.check(ADMIN, ME, ADMIN_ROLE, SALES_REP, 1))

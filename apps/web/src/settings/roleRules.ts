@@ -55,6 +55,18 @@ export function mayChangeRoleOf(
   return member.id !== actor.userId && currentRole !== undefined && mayGive(currentRole);
 }
 
+/**
+ * Whose invitation the member may resend or cancel, as the server's RoleChangeRule.checkInvitation: one not accepted
+ * yet, with a role within their own (`mayGive`; admins may give every role). Unknown role: no.
+ */
+export function mayHandleInvitationOf(
+  member: Pick<ManagedMemberResponse, "status">,
+  currentRole: RoleResponse | undefined,
+  mayGive: (role: RoleResponse) => boolean,
+): boolean {
+  return member.status === "INVITED" && currentRole !== undefined && mayGive(currentRole);
+}
+
 /** The roles a member may give: those within their own, so Admin only for admins. */
 export function roleChoices(
   roles: RoleResponse[],

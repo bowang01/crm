@@ -83,6 +83,12 @@ services:
       # CRM_PUBLIC_BASE_URL + /api/v1/integrations/google/callback
       CRM_INTEGRATIONS_GOOGLE_CLIENT_ID: ${CRM_INTEGRATIONS_GOOGLE_CLIENT_ID:-}
       CRM_INTEGRATIONS_GOOGLE_CLIENT_SECRET: ${CRM_INTEGRATIONS_GOOGLE_CLIENT_SECRET:-}
+      # Email through Postmark (docs/adr/0007, 0022). Set them in .env, with a Postmark server of its own for local
+      # development; left empty, a local stand-in accepts mail and delivers nothing. Both are needed: the sending
+      # address must be verified in Postmark. Campaigns also need a broadcast stream (docs/adr/0008)
+      CRM_MESSAGING_POSTMARK_SERVER_TOKEN: ${CRM_MESSAGING_POSTMARK_SERVER_TOKEN:-}
+      CRM_MESSAGING_FROM_ADDRESS: ${CRM_MESSAGING_FROM_ADDRESS:-}
+      CRM_MESSAGING_POSTMARK_BROADCAST_STREAM: ${CRM_MESSAGING_POSTMARK_BROADCAST_STREAM:-}
     volumes:
       # Attachments (docs/adr/0005-file-storage.md); part of the backups
       - files-data:/data/files

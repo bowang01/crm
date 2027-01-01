@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ManagedMemberResponse, RoleResponse } from "../api/generated/model";
-import { mayChangeRoleOf, needsTeam, roleChoices, roleUpdate, withPermission } from "./roleRules";
+import {
+  mayChangeRoleOf,
+  mayHandleInvitationOf,
+  needsTeam,
+  roleChoices,
+  roleUpdate,
+  withPermission,
+} from "./roleRules";
 
 const role = (change: Partial<RoleResponse> = {}): RoleResponse => ({
   id: "r-1",
@@ -76,5 +83,28 @@ describe("who may change a role", () => {
 
   it("offers only the roles the member may give", () => {
     expect(roleChoices([officeManager, salesRep], mayGive)).toEqual([salesRep]);
+  });
+
+  it("lets nobody change the role of an invitation; it is resent or cancelled instead", () => {
+    expect(mayChangeRoleOf(admin, member({ status: "INVITED" }), salesRep, mayGive)).toBe(false);
+  });
+});
+
+describe("who may resend or cancel an invitation", () => {
+  const salesRep = role();
+  const officeManager = role({ id: "r-2", scope: "ALL" });
+  const mayGive = (given: RoleResponse) => given.id === salesRep.id;
+
+  it("allows it for an invitation with a role within one's own", () => {
+    expect(mayHandleInvitationOf(member({ status: "INVITED" }), salesRep, mayGive)).toBe(true);
+    expect(mayHandleInvitationOf(member({ status: "INVITED" }), officeManager, mayGive)).toBe(
+      false,
+    );
+    expect(mayHandleInvitationOf(member({ status: "INVITED" }), undefined, mayGive)).toBe(false);
+  });
+
+  it("never for somebody who already accepted", () => {
+    expect(mayHandleInvitationOf(member(), salesRep, () => true)).toBe(false);
+    expect(mayHandleInvitationOf(member({ status: "INACTIVE" }), salesRep, () => true)).toBe(false);
   });
 });
