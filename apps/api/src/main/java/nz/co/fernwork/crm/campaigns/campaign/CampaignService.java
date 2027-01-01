@@ -167,7 +167,7 @@ class CampaignService {
 
     private void schedule(Campaign campaign) {
         owner(campaign.getOwnerId().orElseThrow());
-        campaignEmail.checkReady(campaignBrandingService.current());
+        campaignEmail.checkReady(campaign, campaignBrandingService.current());
         campaign.schedule(clock.instant(), zone());
     }
 

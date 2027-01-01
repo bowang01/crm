@@ -42,6 +42,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       # The address customers open links on, and the base of every callback registered at Xero, Meta and Microsoft
       CRM_PUBLIC_BASE_URL: ${CRM_PUBLIC_BASE_URL:-https://crm.bowang.tech}
+      # The public demo business on the landing page (docs/adr/0024); "false" takes it away
+      CRM_DEMO_ENABLED: ${CRM_DEMO_ENABLED:-true}
       # The first platform admin, made at start only while there is none (docs/adr/0017); can be emptied after
       # the first start. The password needs 12 characters or more
       CRM_PLATFORM_ADMIN_EMAIL: ${CRM_PLATFORM_ADMIN_EMAIL:-}

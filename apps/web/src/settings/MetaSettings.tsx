@@ -2,7 +2,6 @@ import {
   Alert,
   Badge,
   Button,
-  Code,
   Group,
   Loader,
   Select,
@@ -229,19 +228,6 @@ export function MetaSettings() {
             </Button>
           </Group>
         </>
-      )}
-      {data.available && (
-        <Stack gap={4}>
-          <Text size="sm" fw={600}>
-            {t("meta.webhook")}
-          </Text>
-          <Code block style={{ wordBreak: "break-all" }}>
-            {data.webhookUrl}
-          </Code>
-          <Text size="xs" c="dimmed">
-            {t("meta.webhookNote")}
-          </Text>
-        </Stack>
       )}
     </Stack>
   );

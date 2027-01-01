@@ -49,6 +49,10 @@ public class PasswordResetService {
      */
     @Transactional
     public Optional<ResetLink> requestReset(String email) {
+        // The demo members sign in without a password, and their addresses take no mail (docs/adr/0024)
+        if (DemoAccounts.isDemoEmail(email)) {
+            return Optional.empty();
+        }
         Optional<UserAccount> found =
                 userAccountRepository.findAndLockByEmail(email.strip()).filter(UserAccount::canSignIn);
         if (found.isEmpty()) {

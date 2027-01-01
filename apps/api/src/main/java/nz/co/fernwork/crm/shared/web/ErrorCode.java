@@ -48,6 +48,8 @@ public enum ErrorCode {
     SETUP_LINK_INVALID(HttpStatus.GONE),
     /** A password reset link that is unknown, used, replaced or older than an hour (docs/adr/0023). */
     RESET_LINK_INVALID(HttpStatus.GONE),
+    /** Uploads, integrations and member changes are closed in the demo business (docs/adr/0024). */
+    DEMO_RESTRICTED(HttpStatus.FORBIDDEN),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final HttpStatus status;

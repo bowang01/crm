@@ -216,6 +216,19 @@ public class PoolIntakeService {
         return value != null && value.length() > max;
     }
 
+    /** An invented website enquiry of the demo business (docs/adr/0024), in the caller's transaction of it. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void storeDemoEnquiry(UUID sourceId, PublicEnquiryRequest request) {
+        store(
+                sourceId,
+                request.name(),
+                clean(request.email()),
+                clean(request.phone()),
+                request,
+                Optional.empty(),
+                Optional.empty());
+    }
+
     /**
      * In the tenant's transaction: the source is locked for share, so it is not deleted meanwhile. When the source
      * assigns automatically, the listeners are told after the commit, so the enquiry is stored whatever happens then.

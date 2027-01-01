@@ -23,6 +23,14 @@ export function useMayHandOver(): boolean {
   return mayHandOverAny(useGetSession().data?.currentTenant?.role);
 }
 
+/**
+ * Whether the current business is the public demo (docs/adr/0024): uploads, integrations and member changes are off
+ * there, so their buttons hide. The server refuses them anyway.
+ */
+export function useIsDemo(): boolean {
+  return useGetSession().data?.currentTenant?.demo === true;
+}
+
 /** Whether the member has the fixed Admin role, for what only admins do (roles, privacy requests). */
 export function useIsAdmin(): boolean {
   return useGetSession().data?.currentTenant?.role.admin === true;

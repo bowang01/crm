@@ -40,12 +40,109 @@ export const en = {
     emailInvalid: "Enter a valid email address",
     passwordRequired: "Enter your password",
     forgot: "Forgot password?",
+    backHome: "Back to the home page",
     dev: {
       title: "Quick sign-in",
       badge: "Development only",
       signInAs: "Sign in as {{name}} at {{business}}",
       inactive: "inactive",
     },
+  },
+  landing: {
+    signIn: "Sign in",
+    tryDemo: "Try the demo",
+    hero: {
+      title: "From enquiry to invoice, in one place.",
+      subtitle: "The CRM for New Zealand businesses that quote, win and deliver jobs.",
+      note: "No sign-up needed. The demo business is made up.",
+    },
+    preview: {
+      label: "Today's pipeline",
+      kitchen: "Kitchen renovation",
+      deck: "Deck and pergola",
+      bathroom: "Bathroom refit",
+      quoteSent: "Quote sent",
+      won: "Won",
+      siteVisit: "Site visit",
+    },
+    flow: {
+      title: "One flow, from the first call to the final payment",
+      enquiry: "Enquiry",
+      lead: "Lead",
+      quote: "Quote",
+      won: "Won",
+      project: "Project",
+      invoice: "Invoice",
+    },
+    features: {
+      title: "Everything a job needs",
+      pool: {
+        title: "Enquiry pool",
+        text: "Website forms and Google and Meta lead ads land in one pool, ready to claim or hand out.",
+      },
+      quotes: {
+        title: "Quotes customers accept online",
+        text: "Build quotes from your price list with and without GST, and let customers answer from a link.",
+      },
+      projects: {
+        title: "Projects with checklists",
+        text: "Won work becomes a project with checklists, photos and a customer sign-off.",
+      },
+      inbox: {
+        title: "Shared inbox",
+        text: "Email and SMS with customers in one place, filed with the right customer and job.",
+      },
+      calendar: {
+        title: "Calendar sync",
+        text: "Meetings sync both ways with Google Calendar and Outlook, with Meet or Teams links.",
+      },
+      invoices: {
+        title: "Invoices in the CRM or Xero",
+        text: "Send invoices from the CRM or through Xero, and see what is paid and what is overdue.",
+      },
+      campaigns: {
+        title: "Campaigns with consent",
+        text: "Email past customers with recorded marketing consent and an unsubscribe link in every email.",
+      },
+      teams: {
+        title: "Roles and teams",
+        text: "Sales reps see their own work, managers their team's, and admins everything.",
+      },
+    },
+    nz: {
+      title: "Made for New Zealand",
+      gst: "GST at 15% and amounts in NZD, shown with and without GST",
+      privacy: "Privacy Act 2020: export, correct and purge everything about one person",
+      local: "New Zealand time, dd/MM/yyyy dates and NZ phone numbers",
+    },
+    demo: {
+      title: "Try it as one of the team",
+      intro:
+        "Step into Fernwork Demo Builders, an invented building company. Pick a role to see what it can see and do.",
+      enter: "Enter as {{role}}",
+      note: "In the demo, uploads, connections to other services and member changes are switched off, and nothing you send is delivered.",
+      ADMIN: {
+        name: "Admin",
+        text: "Sees everything, changes the settings and runs the business.",
+      },
+      MANAGER: {
+        name: "Manager",
+        text: "Sees the work of the team and hands it out.",
+      },
+      SALES_REP: {
+        name: "Sales rep",
+        text: "Works on their own enquiries, leads, quotes and jobs.",
+      },
+    },
+    footer: "© {{year}} Fernwork CRM",
+  },
+  demo: {
+    uploadsOff: "Uploading files is switched off in the demo.",
+    reset: "Reset demo data",
+    resetTitle: "Reset the demo data?",
+    resetText:
+      "Everything in the demo business is made again as it was this morning, for everybody using it. This takes a few seconds.",
+    resetDone: "The demo data is fresh again.",
   },
   chooseBusiness: {
     title: "Choose a business",
@@ -1065,9 +1162,6 @@ export const en = {
     needsReconnectText:
       "Facebook no longer accepts the saved connection of a Page, so its leads cannot be read. Connect again to continue.",
     noPlatformSource: "Add a lead source of the kind Third-party platform first.",
-    webhook: "Webhook of the Meta app",
-    webhookNote:
-      "For whoever runs the server's Meta app: enter this address and the verify token in the app's Webhooks settings for Pages, field leadgen.",
     disconnect: "Disconnect",
     disconnectTitle: "Disconnect Facebook?",
     disconnectText:
@@ -1979,6 +2073,8 @@ export const en = {
     MAILBOX_SIGN_IN_FAILED: "The mailbox could not be connected.",
     MAILBOX_NEEDS_RECONNECT:
       "The business mailbox refused its password, so nothing is sent. Enter a new app password in Settings, under Inbox.",
+    DEMO_RESTRICTED:
+      "This is not available in the demo. Uploading files, connecting other services and changing members are switched off.",
     INTERNAL_ERROR: "Something went wrong. Please try again.",
     UNKNOWN: "Something went wrong. Please try again.",
   },

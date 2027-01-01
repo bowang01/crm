@@ -28,6 +28,7 @@ import {
 import type { AttachmentResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
 import { useFormatDate } from "../shared/format";
+import { useIsDemo } from "../shared/permissions/useMay";
 import { FileViewerModal } from "./FileViewerModal";
 import { PhotoEditorModal } from "./PhotoEditorModal";
 import { previewKind } from "./photoEdit";
@@ -56,6 +57,8 @@ export function FilesPanel({
   readOnly?: boolean;
 }) {
   const { t } = useTranslation();
+  // The demo business takes no uploads (docs/adr/0024)
+  const demo = useIsDemo();
   const queryClient = useQueryClient();
   const formatDate = useFormatDate();
   const files = useListAttachments({ ...subject, pageSize: 100 });
@@ -114,12 +117,12 @@ export function FilesPanel({
       }}
       onDrop={(event) => {
         event.preventDefault();
-        void upload([...event.dataTransfer.files]);
+        if (!demo) void upload([...event.dataTransfer.files]);
       }}
     >
       <Group justify="space-between" mb="md">
         <Title order={4}>{t("file.title")}</Title>
-        {!readOnly && (
+        {!readOnly && !demo && (
           <FileButton
             multiple
             onChange={(chosen) => {
@@ -141,7 +144,7 @@ export function FilesPanel({
         )}
       </Group>
       <Text size="xs" c="dimmed" mb="sm">
-        {t("file.hint")}
+        {demo ? t("demo.uploadsOff") : t("file.hint")}
       </Text>
       {files.isPending && <Loader size="xs" aria-label={t("common.loading")} />}
       {files.isError && (

@@ -10,5 +10,4 @@ export interface MetaConnectionResponse {
   available: boolean;
   local: boolean;
   pages: MetaPageResponse[];
-  webhookUrl: string;
 }

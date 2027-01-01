@@ -84,6 +84,7 @@ export function sessionIn(
             currency: "NZD",
             locale: "en-NZ",
             acceptingWork: true,
+            demo: false,
             role: {
               id: "r-1",
               name: "Sales rep",

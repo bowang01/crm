@@ -5,6 +5,7 @@ export * from './calendar-connection-controller/calendar-connection-controller';
 export * from './campaign-controller/campaign-controller';
 export * from './checklist-controller/checklist-controller';
 export * from './customer-controller/customer-controller';
+export * from './demo-controller/demo-controller';
 export * from './dev-account-controller/dev-account-controller';
 export * from './enquiry-type-controller/enquiry-type-controller';
 export * from './google-lead-controller/google-lead-controller';

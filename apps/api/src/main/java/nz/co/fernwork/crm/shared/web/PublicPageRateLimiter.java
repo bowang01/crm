@@ -17,6 +17,7 @@ public class PublicPageRateLimiter {
     static final int PER_LINK_PER_MINUTE = 30;
     static final int UNKNOWN_LINKS_PER_ADDRESS_PER_MINUTE = 20;
     static final int PASSWORD_RESETS_PER_ADDRESS_PER_MINUTE = 5;
+    static final int DEMO_SIGN_INS_PER_ADDRESS_PER_MINUTE = 10;
     private static final int MAX_BUCKETS = 10_000;
 
     private record Window(long minute, int count) {}
@@ -44,6 +45,11 @@ public class PublicPageRateLimiter {
      */
     public void hitPasswordReset(String address) {
         hit("reset:" + address, PASSWORD_RESETS_PER_ADDRESS_PER_MINUTE);
+    }
+
+    /** Counts one entry into the demo business from this address (docs/adr/0024); TOO_MANY_REQUESTS over the limit. */
+    public void hitDemoSignIn(String address) {
+        hit("demo:" + address, DEMO_SIGN_INS_PER_ADDRESS_PER_MINUTE);
     }
 
     private void hit(String bucket, int limit) {
