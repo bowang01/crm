@@ -46,6 +46,8 @@ public enum ErrorCode {
     MAILBOX_NEEDS_RECONNECT(HttpStatus.CONFLICT),
     /** A set-up link that is unknown, used, replaced or expired (docs/adr/0017). */
     SETUP_LINK_INVALID(HttpStatus.GONE),
+    /** A password reset link that is unknown, used, replaced or older than an hour (docs/adr/0023). */
+    RESET_LINK_INVALID(HttpStatus.GONE),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final HttpStatus status;

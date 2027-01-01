@@ -67,6 +67,44 @@ export function mayHandleInvitationOf(
   return member.status === "INVITED" && currentRole !== undefined && mayGive(currentRole);
 }
 
+/**
+ * Whose team the member may change, as the server's RoleChangeRule.checkMemberChange: an admin anybody's; others not
+ * their own, and only when the member's role is within their own. Any status. Unknown role: no.
+ */
+export function mayChangeTeamOf(
+  actor: { userId: string; admin: boolean },
+  member: Pick<ManagedMemberResponse, "id">,
+  currentRole: RoleResponse | undefined,
+  mayGive: (role: RoleResponse) => boolean,
+): boolean {
+  if (actor.admin) return true;
+  return member.id !== actor.userId && currentRole !== undefined && mayGive(currentRole);
+}
+
+/** Whom the member may deactivate (docs/adr/0023): an active member other than themselves, as for the team. */
+export function mayDeactivate(
+  actor: { userId: string; admin: boolean },
+  member: Pick<ManagedMemberResponse, "id" | "status">,
+  currentRole: RoleResponse | undefined,
+  mayGive: (role: RoleResponse) => boolean,
+): boolean {
+  return (
+    member.status === "ACTIVE" &&
+    member.id !== actor.userId &&
+    mayChangeTeamOf(actor, member, currentRole, mayGive)
+  );
+}
+
+/** Whom the member may bring back: a deactivated member, as for the team. */
+export function mayReactivate(
+  actor: { userId: string; admin: boolean },
+  member: Pick<ManagedMemberResponse, "id" | "status">,
+  currentRole: RoleResponse | undefined,
+  mayGive: (role: RoleResponse) => boolean,
+): boolean {
+  return member.status === "INACTIVE" && mayChangeTeamOf(actor, member, currentRole, mayGive);
+}
+
 /** The roles a member may give: those within their own, so Admin only for admins. */
 export function roleChoices(
   roles: RoleResponse[],

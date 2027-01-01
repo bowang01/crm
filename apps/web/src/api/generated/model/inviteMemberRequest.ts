@@ -18,4 +18,6 @@ export interface InviteMemberRequest {
      */
   name: string;
   roleId: string;
+  /** The team the person joins; none leaves them without a team */
+  teamId?: string;
 }

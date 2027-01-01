@@ -7,7 +7,7 @@ import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.tenancy.role.RoleService.RoleFacts;
 
-/** Who may give a member another role (docs/domain-model.md, "Members, teams and roles"). */
+/** Who may give a member another role, change their team or deactivate them (docs/domain-model.md, "Members, teams and roles"). */
 final class RoleChangeRule {
 
     private RoleChangeRule() {}
@@ -41,6 +41,34 @@ final class RoleChangeRule {
         if (!actor.may(Permission.MANAGE_MEMBERS) || !within(actor, role)) {
             throw new CrmException(ErrorCode.FORBIDDEN);
         }
+    }
+
+    /**
+     * Who may change a member's team or bring a deactivated member back (docs/adr/0023): FORBIDDEN unless the actor
+     * manages members; somebody who is not an admin cannot do it for themselves, nor for a member whose role is not
+     * within their own.
+     */
+    static void checkMemberChange(CurrentMember actor, UUID targetUserId, RoleFacts targetRole) {
+        if (!actor.may(Permission.MANAGE_MEMBERS)) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        if (!actor.admin() && (targetUserId.equals(actor.userId()) || !within(actor, targetRole))) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+    }
+
+    /**
+     * Who may deactivate a member (docs/adr/0023): as for changing a member, and nobody deactivates themselves
+     * (CANNOT_DEACTIVATE_SELF, admins too). The successor must be another active member, checked by the caller.
+     */
+    static void checkDeactivation(CurrentMember actor, UUID targetUserId, RoleFacts targetRole) {
+        if (!actor.may(Permission.MANAGE_MEMBERS)) {
+            throw new CrmException(ErrorCode.FORBIDDEN);
+        }
+        if (targetUserId.equals(actor.userId())) {
+            throw new CrmException(ErrorCode.CANNOT_DEACTIVATE_SELF);
+        }
+        checkMemberChange(actor, targetUserId, targetRole);
     }
 
     /**

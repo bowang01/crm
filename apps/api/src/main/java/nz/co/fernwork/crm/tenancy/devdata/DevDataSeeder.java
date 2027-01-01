@@ -81,8 +81,8 @@ class DevDataSeeder implements ApplicationRunner {
         UUID abc = tenantProvisioningService.createTenant("ABC Builders");
         tenantTransactionRunner.inTenant(abc, () -> {
             Map<String, UUID> roleIds = roleService.findRoleIdsByName();
-            UUID auckland = teamService.create("Auckland");
-            UUID wellington = teamService.create("Wellington");
+            UUID auckland = teamService.seed("Auckland");
+            UUID wellington = teamService.seed("Wellington");
             addMember(olivia, roleIds.get(ADMIN), null, MembershipStatus.ACTIVE);
             addMember(mark, roleIds.get(MANAGER), auckland, MembershipStatus.ACTIVE);
             addMember(wendy, roleIds.get(MANAGER), wellington, MembershipStatus.ACTIVE);
@@ -96,7 +96,7 @@ class DevDataSeeder implements ApplicationRunner {
         UUID xyz = tenantProvisioningService.createTenant("XYZ Plumbing");
         tenantTransactionRunner.inTenant(xyz, () -> {
             Map<String, UUID> roleIds = roleService.findRoleIdsByName();
-            UUID sales = teamService.create("Sales");
+            UUID sales = teamService.seed("Sales");
             addMember(xavier, roleIds.get(ADMIN), null, MembershipStatus.ACTIVE);
             addMember(zoe, roleIds.get(MANAGER), sales, MembershipStatus.ACTIVE);
             addMember(tom, roleIds.get(SALES_REP), sales, MembershipStatus.ACTIVE);

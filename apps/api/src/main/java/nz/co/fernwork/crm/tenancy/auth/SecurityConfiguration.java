@@ -118,7 +118,12 @@ class SecurityConfiguration {
                 // session away; the request that opened it was authorised, so that dispatch is not checked again
                 .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ASYNC)
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/account-setup")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/account-setup",
+                                "/api/v1/auth/password-reset",
+                                "/api/v1/auth/password-reset/confirm")
                         .permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,

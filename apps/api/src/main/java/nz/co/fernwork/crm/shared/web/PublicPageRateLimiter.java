@@ -16,6 +16,7 @@ public class PublicPageRateLimiter {
 
     static final int PER_LINK_PER_MINUTE = 30;
     static final int UNKNOWN_LINKS_PER_ADDRESS_PER_MINUTE = 20;
+    static final int PASSWORD_RESETS_PER_ADDRESS_PER_MINUTE = 5;
     private static final int MAX_BUCKETS = 10_000;
 
     private record Window(long minute, int count) {}
@@ -35,6 +36,14 @@ public class PublicPageRateLimiter {
     /** Counts one request with an existing link; TOO_MANY_REQUESTS over the limit. */
     public void hitLink(String token) {
         hit("link:" + token, PER_LINK_PER_MINUTE);
+    }
+
+    /**
+     * Counts one request for a password reset link from this address (docs/adr/0023); TOO_MANY_REQUESTS over the
+     * limit. Each account also gets at most one link a minute, whoever asks (PasswordResetService).
+     */
+    public void hitPasswordReset(String address) {
+        hit("reset:" + address, PASSWORD_RESETS_PER_ADDRESS_PER_MINUTE);
     }
 
     private void hit(String bucket, int limit) {

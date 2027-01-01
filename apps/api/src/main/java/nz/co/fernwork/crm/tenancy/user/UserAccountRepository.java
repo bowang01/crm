@@ -1,8 +1,10 @@
 package nz.co.fernwork.crm.tenancy.user;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -16,6 +18,15 @@ interface UserAccountRepository extends Repository<UserAccount, UUID> {
 
     @Query("select u from UserAccount u where lower(u.email) = lower(:email) and u.deletedAt is null")
     Optional<UserAccount> findByEmail(String email);
+
+    /** Locked while a reset link is made or used, so two requests at once cannot both make one (docs/adr/0023). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from UserAccount u where lower(u.email) = lower(:email) and u.deletedAt is null")
+    Optional<UserAccount> findAndLockByEmail(String email);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from UserAccount u where u.id = :id")
+    Optional<UserAccount> findAndLockById(UUID id);
 
     @Query("select count(u) > 0 from UserAccount u where u.id = :id and u.active and u.deletedAt is null")
     boolean isActive(UUID id);

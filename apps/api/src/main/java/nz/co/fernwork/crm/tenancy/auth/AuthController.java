@@ -9,11 +9,16 @@ import java.util.UUID;
 import nz.co.fernwork.crm.shared.web.ClientAddress;
 import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
+import nz.co.fernwork.crm.shared.web.PublicPageRateLimiter;
 import nz.co.fernwork.crm.tenancy.auth.dto.AccountSetupRequest;
+import nz.co.fernwork.crm.tenancy.auth.dto.NewPasswordRequest;
+import nz.co.fernwork.crm.tenancy.auth.dto.PasswordResetRequest;
 import nz.co.fernwork.crm.tenancy.auth.dto.SessionResponse;
 import nz.co.fernwork.crm.tenancy.auth.dto.SignInRequest;
 import nz.co.fernwork.crm.tenancy.platform.PlatformAuditService;
 import nz.co.fernwork.crm.tenancy.user.AccountSetupService;
+import nz.co.fernwork.crm.tenancy.user.PasswordResetMailer;
+import nz.co.fernwork.crm.tenancy.user.PasswordResetService;
 import nz.co.fernwork.crm.tenancy.user.PasswordSignInService;
 import nz.co.fernwork.crm.tenancy.user.UserAccountService;
 import org.springframework.http.HttpStatus;
@@ -33,6 +38,9 @@ class AuthController {
     private final AccountSetupService accountSetupService;
     private final UserAccountService userAccountService;
     private final PlatformAuditService platformAuditService;
+    private final PasswordResetService passwordResetService;
+    private final PasswordResetMailer passwordResetMailer;
+    private final PublicPageRateLimiter rateLimiter;
 
     AuthController(
             PasswordSignInService passwordSignInService,
@@ -40,7 +48,13 @@ class AuthController {
             HttpSessionService httpSessionService,
             AccountSetupService accountSetupService,
             UserAccountService userAccountService,
-            PlatformAuditService platformAuditService) {
+            PlatformAuditService platformAuditService,
+            PasswordResetService passwordResetService,
+            PasswordResetMailer passwordResetMailer,
+            PublicPageRateLimiter rateLimiter) {
+        this.passwordResetService = passwordResetService;
+        this.passwordResetMailer = passwordResetMailer;
+        this.rateLimiter = rateLimiter;
         this.passwordSignInService = passwordSignInService;
         this.sessionService = sessionService;
         this.httpSessionService = httpSessionService;
@@ -84,6 +98,30 @@ class AuthController {
     void setUpAccount(@Valid @RequestBody AccountSetupRequest body, HttpServletRequest request) {
         UUID userId = accountSetupService.setUp(body.token(), body.password());
         platformAuditService.recordAccountSetUp(userId, ClientAddress.of(request));
+    }
+
+    /**
+     * Asks for a password reset link (docs/adr/0023). Always 204, whether the email has an account or not; an
+     * account gets at most one link a minute. TOO_MANY_REQUESTS for too many requests from one address.
+     */
+    @PostMapping("/password-reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void requestPasswordReset(@Valid @RequestBody PasswordResetRequest body, HttpServletRequest request) {
+        rateLimiter.hitPasswordReset(request.getRemoteAddr());
+        // The transaction has committed: only now the email goes out
+        passwordResetService.requestReset(body.email()).ifPresent(passwordResetMailer::send);
+    }
+
+    /**
+     * Chooses a new password with a reset link; every session of the account ends, so the person signs in next.
+     * RESET_LINK_INVALID when the link is unknown, used, replaced or expired.
+     */
+    @PostMapping("/password-reset/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetPassword(@Valid @RequestBody NewPasswordRequest body, HttpServletRequest request) {
+        UUID userId = passwordResetService.reset(body.token(), body.password());
+        httpSessionService.endAllSessions(userId);
+        platformAuditService.recordPasswordReset(userId, ClientAddress.of(request));
     }
 
     @PostMapping("/logout")

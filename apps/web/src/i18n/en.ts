@@ -22,6 +22,7 @@ export const en = {
     invoices: "Invoices",
     tasks: "My tasks",
     settings: "Settings",
+    team: "Team",
     collapse: "Collapse or expand the menu",
     badgeOverflow: "{{count}}+",
     switchBusiness: "Switch business",
@@ -38,6 +39,7 @@ export const en = {
     submit: "Sign in",
     emailInvalid: "Enter a valid email address",
     passwordRequired: "Enter your password",
+    forgot: "Forgot password?",
     dev: {
       title: "Quick sign-in",
       badge: "Development only",
@@ -105,6 +107,21 @@ export const en = {
     toSignIn: "Go to sign-in",
     noLink:
       "This page needs the whole set-up link. Open the link from your message again; it still works if you have not used it.",
+  },
+  passwordReset: {
+    title: "Reset your password",
+    intro: "Enter the email you sign in with. We send you a link to choose a new password.",
+    email: "Email",
+    submit: "Send link",
+    sent: "If {{email}} has an account, we have sent it a link. It works for 1 hour. Check your spam folder too.",
+    toSignIn: "Back to sign-in",
+    newTitle: "Choose a new password",
+    newIntro:
+      "Choose a password of at least {{count}} characters. You will be signed out everywhere and sign in with the new one.",
+    newSubmit: "Save new password",
+    done: "Password changed. Sign in with the new one.",
+    noLink: "This page needs the whole link from the email. Open it again, or ask for a new one.",
+    askAgain: "Ask for a new link",
   },
   home: {
     morning: "Good morning, {{name}}",
@@ -243,10 +260,15 @@ export const en = {
     handOverNote: "Note",
     handOverNoteHint: "Saved on the record, and the new owner is told.",
   },
+  team: {
+    title: "Team",
+    section: "Team section",
+    noAccess: "Your role does not open the team's members, teams or roles.",
+  },
   settings: {
     title: "Settings",
     section: "Settings section",
-    groups: { business: "Business", team: "Team", steps: "Steps", data: "Data" },
+    groups: { business: "Business", steps: "Steps", data: "Data" },
     noAccess: "Your role does not open any settings.",
     used: "Used by",
     records_one: "{{count}} record",
@@ -291,7 +313,7 @@ export const en = {
       CORRECT_STAGE: "Correct the stage of a lead",
       DELETE_RECORDS: "Delete leads and customers",
       MANAGE_SETTINGS: "Change business settings, steps and templates",
-      MANAGE_MEMBERS: "Change the role of members",
+      MANAGE_MEMBERS: "Invite members, change their role and team, deactivate them",
       CREATE_INVOICES: "Create and change invoices",
       RECORD_PAYMENTS: "Record payments",
     },
@@ -337,6 +359,47 @@ export const en = {
     roleSaved: "Role changed",
     teamHint:
       "This role works with the records of a team, and {{name}} has no team yet, so they see only their own records.",
+    actions: "Actions for {{name}}",
+    changeTeam: "Change team",
+    changeTeamTitle: "Team of {{name}}",
+    teamMoves: "The records of {{name}} move to the new team as well, so its manager can see them.",
+    teamSaved: "Team changed",
+    deactivate: "Deactivate",
+    deactivateTitle: "Deactivate {{name}}?",
+    deactivateText:
+      "{{name}} can no longer open this business. Past work keeps their name, and you can bring them back later.",
+    openWork:
+      "Moves: customers {{customers}}, open leads {{leads}}, unfinished projects {{projects}}, open tasks {{tasks}}, planned meetings {{meetings}}.",
+    successor: "Give their work to",
+    successorHint:
+      "Their customers, open leads, unfinished projects, open tasks and planned meetings move to this person. Closed leads and finished work stay with them.",
+    successorRequired: "Choose who gets their work",
+    deactivated: "{{name}} is deactivated",
+    reactivate: "Bring back",
+    reactivateTitle: "Bring back {{name}}?",
+    reactivateText:
+      "{{name}} can open the business again with the same role and team. The work that moved to others stays with them.",
+    reactivated: "{{name}} is active again",
+  },
+  teams: {
+    title: "Teams",
+    intro: "Managers, and other roles that see their team, see the records of everybody in it.",
+    add: "Add team",
+    addTitle: "New team",
+    rename: "Rename",
+    renameTitle: "Rename team {{name}}",
+    name: "Team name",
+    nameRequired: "Enter a name",
+    members: "Members",
+    noManager: "No manager",
+    noManagerHint: "Nobody in this team has a role that works with the records of a team.",
+    saved: "Team saved",
+    delete: "Delete",
+    deleteTitle: "Delete team {{name}}?",
+    deleteText: "This cannot be undone.",
+    deleted: "Team deleted",
+    inUse: "Move its members to another team first",
+    empty: "There are no teams yet",
   },
   lifecycle: {
     customer: "Customer lifecycle",
@@ -1900,6 +1963,8 @@ export const en = {
       "The invoice stands differently than you saw, so nothing more was done. You now see how it stands. A payment you just tried to record may already be in it.",
     SETUP_LINK_INVALID:
       "This set-up link does not work any more: it was used, replaced or is older than 7 days. Ask for a new one.",
+    RESET_LINK_INVALID:
+      "This link does not work any more: it was used, replaced or is older than 1 hour. Ask for a new one.",
     INVOICE_SOURCE_CHANGED:
       "An admin has just changed where new invoices are made, so nothing was made. The form has started again.",
     INVOICE_GST_DETAILS:
