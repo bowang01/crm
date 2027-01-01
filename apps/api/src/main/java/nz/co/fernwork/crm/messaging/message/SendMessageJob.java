@@ -26,6 +26,7 @@ import nz.co.fernwork.crm.shared.mail.EmailSender.InlinePart;
 import nz.co.fernwork.crm.shared.mail.EmailSender.OutgoingEmail;
 import nz.co.fernwork.crm.shared.mail.EmailSender.Threading;
 import nz.co.fernwork.crm.shared.persistence.TenantTransactionRunner;
+import nz.co.fernwork.crm.tenancy.spi.DemoTenantService;
 import org.jobrunr.jobs.annotations.Job;
 import org.jobrunr.scheduling.JobScheduler;
 import org.slf4j.Logger;
@@ -62,6 +63,7 @@ public class SendMessageJob {
     private final SmsSender smsSender;
     private final JdbcClient jdbcClient;
     private final Clock clock;
+    private final DemoTenantService demoTenantService;
     private final String inboundDomain;
 
     SendMessageJob(
@@ -77,7 +79,9 @@ public class SendMessageJob {
             SmsSender smsSender,
             JdbcClient jdbcClient,
             Clock clock,
+            DemoTenantService demoTenantService,
             @Value("${crm.messaging.inbound-domain:}") String inboundDomain) {
+        this.demoTenantService = demoTenantService;
         this.jobScheduler = jobScheduler;
         this.tenantTransactionRunner = tenantTransactionRunner;
         this.sentMessageRepository = sentMessageRepository;
@@ -118,9 +122,7 @@ public class SendMessageJob {
         Outgoing outgoing = found.get();
         Delivered delivered;
         try {
-            delivered = outgoing.channel() == MessageChannel.EMAIL
-                    ? sendEmail(tenantId, messageId, outgoing)
-                    : new Delivered(sendSms(tenantId, outgoing), SentVia.PLATFORM);
+            delivered = deliver(tenantId, messageId, outgoing);
         } catch (RuntimeException unexpected) {
             // Not a provider answer (for example the quote PDF could not be made): do not leave it queued for ever
             DeliveryException e = unexpected instanceof DeliveryException delivery
@@ -153,6 +155,19 @@ public class SendMessageJob {
                     .ifPresent(message -> message.markSent(delivered.providerId(), delivered.via(), clock.instant()));
             return null;
         });
+    }
+
+    /**
+     * Hands the message to its provider. The demo business (docs/adr/0024) sends nothing: its message is only marked
+     * sent, so a visitor cannot write to a real person.
+     */
+    private Delivered deliver(UUID tenantId, UUID messageId, Outgoing outgoing) {
+        if (demoTenantService.isDemo(tenantId)) {
+            return new Delivered("demo-" + UUID.randomUUID(), SentVia.PLATFORM);
+        }
+        return outgoing.channel() == MessageChannel.EMAIL
+                ? sendEmail(tenantId, messageId, outgoing)
+                : new Delivered(sendSms(tenantId, outgoing), SentVia.PLATFORM);
     }
 
     /**

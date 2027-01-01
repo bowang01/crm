@@ -42,6 +42,10 @@ public class Tenant {
     @Column(name = "locale", nullable = false, length = 10)
     private String locale;
 
+    /** The public demo business (docs/adr/0024); never changes after the tenant is made. */
+    @Column(name = "demo", nullable = false, updatable = false)
+    private boolean demo;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -84,6 +88,13 @@ public class Tenant {
         return tenant;
     }
 
+    /** The public demo business (docs/adr/0024): active from the start, in the default time zone. */
+    static Tenant openDemo(UUID id, String name, Instant now) {
+        Tenant tenant = open(id, name, "Pacific/Auckland", TenantStatus.ACTIVE, now);
+        tenant.demo = true;
+        return tenant;
+    }
+
     /**
      * A platform admin moves the business between trial, active and suspended. Returns whether anything changed.
      * Suspended, nobody can enter it and its jobs and public addresses stop; nothing is deleted.
@@ -101,7 +112,7 @@ public class Tenant {
         return true;
     }
 
-    /** The business name; the caller checks it. Only TenantProfileService calls it. */
+    /** The business name; the caller checks it. Only TenantProfileService, and the demo reset, call it. */
     public void rename(String newName, Instant now) {
         name = newName;
         updatedAt = now;
@@ -125,5 +136,9 @@ public class Tenant {
 
     public String getCurrency() {
         return currency;
+    }
+
+    public boolean isDemo() {
+        return demo;
     }
 }

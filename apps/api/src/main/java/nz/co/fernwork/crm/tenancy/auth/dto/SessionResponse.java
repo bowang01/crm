@@ -38,7 +38,13 @@ public record SessionResponse(
             Optional<Team> team,
 
             @Schema(description = "False: the member has paused automatic pool assignments", requiredMode = REQUIRED)
-            boolean acceptingWork) {}
+            boolean acceptingWork,
+
+            @Schema(
+                    description = "The public demo business (docs/adr/0024): uploads, integrations and member"
+                            + " changes are off, and nothing it sends is delivered",
+                    requiredMode = REQUIRED)
+            boolean demo) {}
 
     /** The role in the current tenant, with what it allows. */
     public record Role(

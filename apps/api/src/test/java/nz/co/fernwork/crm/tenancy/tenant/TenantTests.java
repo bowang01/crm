@@ -16,6 +16,15 @@ class TenantTests {
     private static final Instant NOW = Instant.parse("2026-12-25T01:00:00Z");
 
     @Test
+    void onlyTheDemoBusinessIsMarkedDemoAndItStartsActive() {
+        Tenant demo = Tenant.openDemo(UUID.randomUUID(), "Fernwork Demo Builders", NOW);
+
+        assertTrue(demo.isDemo());
+        assertEquals(TenantStatus.ACTIVE, demo.getStatus());
+        assertFalse(open(TenantStatus.ACTIVE).isDemo());
+    }
+
+    @Test
     void aBusinessCannotBeOpenedSuspended() {
         assertThrows(IllegalArgumentException.class, () -> open(TenantStatus.SUSPENDED));
     }

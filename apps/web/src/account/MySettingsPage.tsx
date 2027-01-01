@@ -26,6 +26,7 @@ import {
 } from "../api/generated/endpoints/signature-controller/signature-controller";
 import type { SignatureResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { useIsDemo } from "../shared/permissions/useMay";
 import { EmailEditor } from "../shared/ui/EmailEditor";
 import { useEmailEditor } from "../shared/ui/useEmailEditor";
 import { isBlankHtml } from "../shared/ui/emailHtml";
@@ -121,6 +122,8 @@ function SignatureCard({ signature }: { signature: SignatureResponse }) {
   });
   const html = editor?.getHTML() ?? "";
   const full = signature.images.length >= MAX_PICTURES;
+  // The demo business takes no uploads (docs/adr/0024)
+  const demo = useIsDemo();
 
   return (
     <SectionCard title={t("mySettings.signature")}>
@@ -165,32 +168,34 @@ function SignatureCard({ signature }: { signature: SignatureResponse }) {
                 </Stack>
               </Paper>
             ))}
-            <FileButton
-              accept="image/png,image/jpeg"
-              disabled={full}
-              onChange={(file) => {
-                if (file === null) return;
-                if (file.size > MAX_PICTURE_BYTES) {
-                  notifications.show({ color: "red", message: t("mySettings.pictureTooLarge") });
-                  return;
-                }
-                addImage.mutate({ data: { file } });
-              }}
-            >
-              {(buttonProps) => (
-                <Button
-                  {...buttonProps}
-                  size="xs"
-                  variant="default"
-                  leftSection={<ImagePlus size={14} />}
-                  loading={addImage.isPending}
-                  disabled={full}
-                  title={full ? t("mySettings.pictureLimit") : undefined}
-                >
-                  {t("mySettings.addPicture")}
-                </Button>
-              )}
-            </FileButton>
+            {!demo && (
+              <FileButton
+                accept="image/png,image/jpeg"
+                disabled={full}
+                onChange={(file) => {
+                  if (file === null) return;
+                  if (file.size > MAX_PICTURE_BYTES) {
+                    notifications.show({ color: "red", message: t("mySettings.pictureTooLarge") });
+                    return;
+                  }
+                  addImage.mutate({ data: { file } });
+                }}
+              >
+                {(buttonProps) => (
+                  <Button
+                    {...buttonProps}
+                    size="xs"
+                    variant="default"
+                    leftSection={<ImagePlus size={14} />}
+                    loading={addImage.isPending}
+                    disabled={full}
+                    title={full ? t("mySettings.pictureLimit") : undefined}
+                  >
+                    {t("mySettings.addPicture")}
+                  </Button>
+                )}
+              </FileButton>
+            )}
           </Group>
         </Stack>
         <Group justify="space-between">

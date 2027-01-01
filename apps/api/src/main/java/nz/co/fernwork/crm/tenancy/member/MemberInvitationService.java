@@ -15,6 +15,7 @@ import nz.co.fernwork.crm.tenancy.role.RoleService.RoleFacts;
 import nz.co.fernwork.crm.tenancy.spi.TenantProfileService;
 import nz.co.fernwork.crm.tenancy.team.TeamService;
 import nz.co.fernwork.crm.tenancy.user.AccountSetupService;
+import nz.co.fernwork.crm.tenancy.user.DemoAccounts;
 import nz.co.fernwork.crm.tenancy.user.UserAccountService;
 import nz.co.fernwork.crm.tenancy.user.UserAccountService.UserSummary;
 import org.springframework.stereotype.Service;
@@ -85,6 +86,9 @@ public class MemberInvitationService {
         RoleFacts role = roleService.lockForMember(roleId).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
         RoleChangeRule.checkInvitation(actor, role);
         String address = email.strip();
+        if (DemoAccounts.isDemoEmail(address)) {
+            throw new CrmException(ErrorCode.CONFLICT, "This email belongs to the demo business");
+        }
         Optional<UUID> existing = userAccountService.findIdByEmail(address);
         if (existing.isPresent() && !userAccountService.isActive(existing.get())) {
             throw new CrmException(ErrorCode.CONFLICT, "The account with this email is deactivated");

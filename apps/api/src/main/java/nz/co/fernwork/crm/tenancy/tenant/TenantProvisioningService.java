@@ -11,6 +11,8 @@ import nz.co.fernwork.crm.tenancy.role.RoleService;
 import nz.co.fernwork.crm.tenancy.spi.TenantCreatedListener;
 import org.hibernate.id.uuid.UuidVersion7Strategy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Creates a tenant with everything it starts with: the roles Sales rep, Manager and Admin, and
@@ -48,9 +50,33 @@ public class TenantProvisioningService {
      * (its first admin and the audit entry). Returns what thenInTenant returned.
      */
     public <T> T openTenant(String name, String timeZone, TenantStatus status, Function<UUID, T> thenInTenant) {
+        return open(id -> Tenant.open(id, name, timeZone, status, clock.instant()), thenInTenant);
+    }
+
+    /** Opens the public demo business (docs/adr/0024) like any other; the database allows only one. */
+    public <T> T openDemoTenant(String name, Function<UUID, T> thenInTenant) {
+        return open(id -> Tenant.openDemo(id, name, clock.instant()), thenInTenant);
+    }
+
+    /**
+     * Gives the demo business its roles, settings and stages again, in the caller's transaction of that tenant, after
+     * its rows were purged (docs/adr/0024), with its name again in case a visitor changed it. Only for the demo.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void provisionAgain(UUID tenantId, String name) {
+        Tenant tenant = tenantRepository
+                .findAndLockById(tenantId)
+                .filter(Tenant::isDemo)
+                .orElseThrow(() -> new IllegalArgumentException("Only the demo business is provisioned again"));
+        tenant.rename(name, clock.instant());
+        roleService.createDefaultRoles();
+        tenantCreatedListeners.forEach(listener -> listener.tenantCreated(tenantId));
+    }
+
+    private <T> T open(Function<UUID, Tenant> tenant, Function<UUID, T> thenInTenant) {
         UUID tenantId = UuidVersion7Strategy.INSTANCE.generateUuid(null);
         return tenantTransactionRunner.inTenant(tenantId, () -> {
-            tenantRepository.save(Tenant.open(tenantId, name, timeZone, status, clock.instant()));
+            tenantRepository.save(tenant.apply(tenantId));
             roleService.createDefaultRoles();
             tenantCreatedListeners.forEach(listener -> listener.tenantCreated(tenantId));
             return thenInTenant.apply(tenantId);

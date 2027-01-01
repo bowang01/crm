@@ -496,6 +496,50 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/auth/demo" : {
+      "get" : {
+        "operationId" : "demo",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DemoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      },
+      "post" : {
+        "operationId" : "enterDemo",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemoSignInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -1261,6 +1305,17 @@
           }
         },
         "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/demo/reset" : {
+      "post" : {
+        "operationId" : "resetDemo",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "demo-controller" ]
       }
     },
     "/api/v1/dev/accounts" : {
@@ -9109,6 +9164,10 @@
           "currency" : {
             "type" : "string"
           },
+          "demo" : {
+            "type" : "boolean",
+            "description" : "The public demo business (docs/adr/0024): uploads, integrations and member changes are off, and nothing it sends is delivered"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -9129,7 +9188,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "acceptingWork", "currency", "id", "locale", "name", "role", "timeZone" ]
+        "required" : [ "acceptingWork", "currency", "demo", "id", "locale", "name", "role", "timeZone" ]
       },
       "CustomerLifecycleSettingsResponse" : {
         "type" : "object",
@@ -9406,6 +9465,25 @@
           }
         },
         "required" : [ "defaultChecklistItems", "reviewAutoRequest", "version" ]
+      },
+      "DemoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled" ]
+      },
+      "DemoSignInRequest" : {
+        "type" : "object",
+        "properties" : {
+          "role" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "MANAGER", "SALES_REP" ]
+          }
+        },
+        "required" : [ "role" ]
       },
       "DevAccountResponse" : {
         "type" : "object",
@@ -11226,12 +11304,9 @@
             "items" : {
               "$ref" : "#/components/schemas/MetaPageResponse"
             }
-          },
-          "webhookUrl" : {
-            "type" : "string"
           }
         },
-        "required" : [ "available", "local", "pages", "webhookUrl" ]
+        "required" : [ "available", "local", "pages" ]
       },
       "MetaPageResponse" : {
         "type" : "object",

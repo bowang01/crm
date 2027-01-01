@@ -11,10 +11,13 @@ import nz.co.fernwork.crm.shared.web.CrmException;
 import nz.co.fernwork.crm.shared.web.ErrorCode;
 import nz.co.fernwork.crm.shared.web.PublicPageRateLimiter;
 import nz.co.fernwork.crm.tenancy.auth.dto.AccountSetupRequest;
+import nz.co.fernwork.crm.tenancy.auth.dto.DemoResponse;
+import nz.co.fernwork.crm.tenancy.auth.dto.DemoSignInRequest;
 import nz.co.fernwork.crm.tenancy.auth.dto.NewPasswordRequest;
 import nz.co.fernwork.crm.tenancy.auth.dto.PasswordResetRequest;
 import nz.co.fernwork.crm.tenancy.auth.dto.SessionResponse;
 import nz.co.fernwork.crm.tenancy.auth.dto.SignInRequest;
+import nz.co.fernwork.crm.tenancy.demo.DemoBusinessService;
 import nz.co.fernwork.crm.tenancy.platform.PlatformAuditService;
 import nz.co.fernwork.crm.tenancy.user.AccountSetupService;
 import nz.co.fernwork.crm.tenancy.user.PasswordResetMailer;
@@ -22,6 +25,7 @@ import nz.co.fernwork.crm.tenancy.user.PasswordResetService;
 import nz.co.fernwork.crm.tenancy.user.PasswordSignInService;
 import nz.co.fernwork.crm.tenancy.user.UserAccountService;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,6 +45,7 @@ class AuthController {
     private final PasswordResetService passwordResetService;
     private final PasswordResetMailer passwordResetMailer;
     private final PublicPageRateLimiter rateLimiter;
+    private final DemoBusinessService demoBusinessService;
 
     AuthController(
             PasswordSignInService passwordSignInService,
@@ -51,7 +56,9 @@ class AuthController {
             PlatformAuditService platformAuditService,
             PasswordResetService passwordResetService,
             PasswordResetMailer passwordResetMailer,
-            PublicPageRateLimiter rateLimiter) {
+            PublicPageRateLimiter rateLimiter,
+            DemoBusinessService demoBusinessService) {
+        this.demoBusinessService = demoBusinessService;
         this.passwordResetService = passwordResetService;
         this.passwordResetMailer = passwordResetMailer;
         this.rateLimiter = rateLimiter;
@@ -122,6 +129,29 @@ class AuthController {
         UUID userId = passwordResetService.reset(body.token(), body.password());
         httpSessionService.endAllSessions(userId);
         platformAuditService.recordPasswordReset(userId, ClientAddress.of(request));
+    }
+
+    /** Whether the landing page offers the demo business (docs/adr/0024). No session needed. */
+    @GetMapping("/demo")
+    DemoResponse demo() {
+        return new DemoResponse(demoBusinessService.enabled());
+    }
+
+    /**
+     * Enters the demo business as its invented member with the chosen role, without a password (docs/adr/0024). A
+     * session that was there is ended first. NOT_FOUND when the demo is off; TOO_MANY_REQUESTS for too many entries
+     * from one address.
+     */
+    @PostMapping("/demo")
+    SessionResponse enterDemo(
+            @Valid @RequestBody DemoSignInRequest body, HttpServletRequest request, HttpServletResponse response) {
+        rateLimiter.hitDemoSignIn(request.getRemoteAddr());
+        DemoBusinessService.DemoAccount account =
+                demoBusinessService.account(body.role()).orElseThrow(() -> new CrmException(ErrorCode.NOT_FOUND));
+        httpSessionService.signIn(account.userId(), request, response);
+        sessionService.enterTenant(account.userId(), account.tenantId(), ClientAddress.of(request));
+        httpSessionService.enterTenant(account.tenantId(), request, response);
+        return sessionService.describeSession(account.userId(), Optional.of(account.tenantId()));
     }
 
     @PostMapping("/logout")

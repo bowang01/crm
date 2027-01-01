@@ -27,6 +27,7 @@ import { useListLeadSources } from "../api/generated/endpoints/lead-source-contr
 import type { ImportJobResponse } from "../api/generated/model";
 import { ApiError, apiErrorKey } from "../api/http";
 import { useFormatDateTime } from "../shared/format";
+import { useIsDemo } from "../shared/permissions/useMay";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const TEMPLATE =
@@ -38,6 +39,8 @@ export function ImportSettings() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const formatDateTime = useFormatDateTime();
+  // The demo business takes no uploads (docs/adr/0024)
+  const demo = useIsDemo();
   const sources = useListLeadSources({ active: true, pageSize: 100 });
   const history = useListImports({ pageSize: 10 });
   const [file, setFile] = useState<File | null>(null);
@@ -102,6 +105,8 @@ export function ImportSettings() {
         label={t("import.file")}
         accept=".csv,text/csv"
         placeholder={t("import.choose")}
+        description={demo ? t("demo.uploadsOff") : undefined}
+        disabled={demo}
         clearable
         value={file}
         onChange={setFile}

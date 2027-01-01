@@ -141,7 +141,7 @@ public class CampaignSendJob {
         }
         try {
             var branding = campaignBrandingService.current();
-            campaignEmail.checkReady(branding);
+            campaignEmail.checkReady(message, branding);
             String replyTo = branding.inboxAddress().orElse(owner.get().email());
             String providerId = campaignEmail.send(
                     message, recipient, branding, contact.get().name(), replyTo);

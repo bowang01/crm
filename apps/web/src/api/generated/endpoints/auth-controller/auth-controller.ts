@@ -5,17 +5,28 @@
  * OpenAPI spec version: v1
  */
 import {
-  useMutation
+  useMutation,
+  useQuery
 } from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
   QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
-  UseMutationResult
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
   AccountSetupRequest,
+  DemoResponse,
+  DemoSignInRequest,
   NewPasswordRequest,
   PasswordResetRequest,
   SessionResponse,
@@ -48,6 +59,21 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
   return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
 
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
 
 export const getSetUpAccountUrl = () => {
 
@@ -115,6 +141,167 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSetUpAccountMutationOptions(options), queryClient);
+    }
+    export const getDemoUrl = () => {
+
+
+
+
+  return `/api/v1/auth/demo`
+}
+
+export const demo = async ( options?: Parameters<typeof apiFetch>[1]): Promise<DemoResponse> => {
+
+  return apiFetch<DemoResponse>(getDemoUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDemoQueryKey = () => {
+    const queryKey = [
+    `/api/v1/auth/demo`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof demo>>, unknown>;
+    }
+
+
+export const getDemoQueryOptions = <TData = Awaited<ReturnType<typeof demo>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof demo>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDemoQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof demo>>> = ({ signal }) => demo({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof demo>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof demo>>, TError> }
+}
+
+export type DemoQueryResult = NonNullable<Awaited<ReturnType<typeof demo>>>
+export type DemoQueryError = unknown
+
+
+export function useDemo<TData = Awaited<ReturnType<typeof demo>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof demo>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof demo>>,
+          TError,
+          Awaited<ReturnType<typeof demo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof demo>>, TError> }
+export function useDemo<TData = Awaited<ReturnType<typeof demo>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof demo>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof demo>>,
+          TError,
+          Awaited<ReturnType<typeof demo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof demo>>, TError> }
+export function useDemo<TData = Awaited<ReturnType<typeof demo>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof demo>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof demo>>, TError> }
+export function useDemo<TData = Awaited<ReturnType<typeof demo>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof demo>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof demo>>, TError> } {
+
+  const queryOptions = getDemoQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof demo>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getEnterDemoUrl = () => {
+
+
+
+
+  return `/api/v1/auth/demo`
+}
+
+export const enterDemo = async (demoSignInRequest: DemoSignInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SessionResponse> => {
+
+  return apiFetch<SessionResponse>(getEnterDemoUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(demoSignInRequest)
+  }
+);}
+
+
+
+
+
+export const getEnterDemoMutationKey = () => ['enterDemo'] as const;
+
+export const getEnterDemoMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enterDemo>>, TError,EnterDemoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof enterDemo>>, TError,EnterDemoMutationVariables, TContext> => {
+
+const mutationKey = getEnterDemoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof enterDemo>>, EnterDemoMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  enterDemo(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EnterDemoMutationResult = NonNullable<Awaited<ReturnType<typeof enterDemo>>>
+    export type EnterDemoMutationBody = DemoSignInRequest
+    export type EnterDemoMutationError = unknown
+    export type EnterDemoMutationVariables = {data: DemoSignInRequest}
+
+    export const useEnterDemo = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enterDemo>>, TError,EnterDemoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof enterDemo>>,
+        TError,
+        EnterDemoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEnterDemoMutationOptions(options), queryClient);
     }
     export const getLoginUrl = () => {
 

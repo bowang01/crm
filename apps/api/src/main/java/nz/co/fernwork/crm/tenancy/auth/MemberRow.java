@@ -28,7 +28,8 @@ record MemberRow(
         UUID membershipTeamId,
         UUID teamId,
         String teamName,
-        boolean acceptingWork) {
+        boolean acceptingWork,
+        boolean demo) {
 
     CurrentMember toCurrentMember() {
         // The team id of the membership itself, also when the team row is no longer visible
@@ -52,6 +53,6 @@ record MemberRow(
         Optional<SessionResponse.Team> team =
                 Optional.ofNullable(teamId).map(id -> new SessionResponse.Team(id, teamName));
         return new SessionResponse.CurrentTenant(
-                tenantId, tenantName, timeZone, currency, locale, role, team, acceptingWork);
+                tenantId, tenantName, timeZone, currency, locale, role, team, acceptingWork, demo);
     }
 }

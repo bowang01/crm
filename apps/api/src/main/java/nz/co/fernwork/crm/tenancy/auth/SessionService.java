@@ -13,6 +13,8 @@ import nz.co.fernwork.crm.tenancy.auth.dto.SessionResponse;
 import nz.co.fernwork.crm.tenancy.member.MembershipService;
 import nz.co.fernwork.crm.tenancy.user.UserAccountService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Who is signed in and which tenant they work in. Every step binds its tenant before the transaction. */
 @Service
@@ -45,6 +47,15 @@ public class SessionService {
     public Optional<CurrentMember> currentMember(UUID userId, UUID tenantId) {
         return tenantTransactionRunner.inTenant(
                 tenantId, () -> sessionQueries.findActiveMember(userId).map(MemberRow::toCurrentMember));
+    }
+
+    /**
+     * The active membership in the caller's transaction of the bound tenant, also one that transaction just made: for
+     * the reset of the demo business, which acts as its Admin before it commits (docs/adr/0024).
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public Optional<CurrentMember> memberInThisTransaction(UUID userId) {
+        return sessionQueries.findActiveMember(userId).map(MemberRow::toCurrentMember);
     }
 
     /**

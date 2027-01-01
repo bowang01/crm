@@ -9,6 +9,7 @@ import {
 } from "../api/generated/endpoints/message-attachment-controller/message-attachment-controller";
 import type { MessageAttachmentResponse } from "../api/generated/model";
 import { apiErrorKey } from "../api/http";
+import { useIsDemo } from "../shared/permissions/useMay";
 import { attachmentLimitError, fileSize } from "./attachments";
 
 /** Files for an email: uploaded at once, sent with the email by their ids (docs/adr/0018). */
@@ -17,6 +18,8 @@ export function AttachmentsField(props: {
   onChange: (files: MessageAttachmentResponse[]) => void;
 }) {
   const { t, i18n } = useTranslation();
+  // The demo business takes no uploads (docs/adr/0024)
+  const demo = useIsDemo();
   const [uploading, setUploading] = useState(false);
   const { files, onChange } = props;
 
@@ -66,20 +69,22 @@ export function AttachmentsField(props: {
           </ActionIcon>
         </Group>
       ))}
-      <FileButton multiple onChange={(chosen) => void add(chosen)}>
-        {(buttonProps) => (
-          <Button
-            {...buttonProps}
-            size="compact-sm"
-            variant="subtle"
-            leftSection={<Paperclip size={14} />}
-            loading={uploading}
-            style={{ alignSelf: "flex-start" }}
-          >
-            {t("messaging.attach")}
-          </Button>
-        )}
-      </FileButton>
+      {!demo && (
+        <FileButton multiple onChange={(chosen) => void add(chosen)}>
+          {(buttonProps) => (
+            <Button
+              {...buttonProps}
+              size="compact-sm"
+              variant="subtle"
+              leftSection={<Paperclip size={14} />}
+              loading={uploading}
+              style={{ alignSelf: "flex-start" }}
+            >
+              {t("messaging.attach")}
+            </Button>
+          )}
+        </FileButton>
+      )}
     </Stack>
   );
 }

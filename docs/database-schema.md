@@ -106,18 +106,19 @@ These do not follow the common columns; all their columns are listed.
 
 ### tenants
 
-| Column                 | Type         | Null | Notes                                        |
-| ---------------------- | ------------ | ---- | -------------------------------------------- |
-| id                     | uuid         | no   | Primary key                                  |
-| name                   | varchar(200) | no   | Shown in the app and when switching business |
-| plan                   | varchar(30)  | no   |                                              |
-| status                 | varchar(30)  | no   | TRIAL, ACTIVE, SUSPENDED                     |
-| time_zone              | varchar(60)  | no   | Default Pacific/Auckland                     |
-| currency               | varchar(3)   | no   | Default NZD                                  |
-| locale                 | varchar(10)  | no   | Default en-NZ                                |
-| created_at, updated_at | timestamptz  | no   |                                              |
-| deleted_at             | timestamptz  | yes  |                                              |
-| version                | integer      | no   |                                              |
+| Column                 | Type         | Null | Notes                                                                                  |
+| ---------------------- | ------------ | ---- | -------------------------------------------------------------------------------------- |
+| id                     | uuid         | no   | Primary key                                                                            |
+| name                   | varchar(200) | no   | Shown in the app and when switching business                                           |
+| plan                   | varchar(30)  | no   |                                                                                        |
+| status                 | varchar(30)  | no   | TRIAL, ACTIVE, SUSPENDED                                                               |
+| time_zone              | varchar(60)  | no   | Default Pacific/Auckland                                                               |
+| currency               | varchar(3)   | no   | Default NZD                                                                            |
+| locale                 | varchar(10)  | no   | Default en-NZ                                                                          |
+| demo                   | boolean      | no   | The public demo business (docs/adr/0024); default false, at most one (ux_tenants_demo) |
+| created_at, updated_at | timestamptz  | no   |                                                                                        |
+| deleted_at             | timestamptz  | yes  |                                                                                        |
+| version                | integer      | no   |                                                                                        |
 
 Creating a tenant also creates its tenant_settings row, the roles Sales rep, Manager and Admin, and the default lifecycle stages.
 
